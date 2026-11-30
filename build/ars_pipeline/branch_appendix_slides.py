@@ -134,15 +134,42 @@ def rege_new_rows(M):
 
 
 # ----------------------------------------------------------------------------- slides
+# The table never runs past the slide's 0.5in side margins. Austin Bank 1075, 2026.11: "Online Account
+# Opening" took the first column to 2.05in, and fourteen 0.78in columns (11 months, Cards, Elig, Take%) made
+# the Take Rate table 12.97in wide from 0.50in, to 13.47in on a 13.33in slide (3 FAIL, the deck held back).
+_MAX_W = 13.333 - 2 * 0.5
+_CELL_PAD = 0.25                                 # add_table's 5 + 4 pt side margins, plus room to spare
+
+
 def _widths(header, rows, first_min=1.7, other=0.0):
     """Column widths in inches: the first fits its longest label (measured, not eyeballed), the rest share
-    what is left. -> (widths, table width)."""
-    need = max(text_width_in(str(r[0]), TABLE_PT, "Carlito", True) for r in [header] + rows) + 0.3
+    what is left, and the table fits inside the slide's margins (`_MAX_W`). -> (widths, table width)."""
+    lines = [header] + rows
+    need = max(text_width_in(str(r[0]), TABLE_PT, "Carlito", True) for r in lines) + 0.3
     first = max(first_min, need)
     n = len(header) - 1
     each = 0.95 if n <= 5 else 0.78
     each = max(each, max(text_width_in(h, TABLE_PT, "Carlito", True) for h in header[1:]) + 0.3)
-    return [first] + [each] * n, first + each * n
+    if first + each * n <= _MAX_W:
+        return [first] + [each] * n, first + each * n
+    # Too wide: the figure columns come down toward what their own contents measure (header and values,
+    # bold, the wider face), evenly while they can, and the first column keeps its measured width.
+    floors = [max(text_width_in(str(r[j]), TABLE_PT, "Carlito", True) for r in lines) + _CELL_PAD
+              for j in range(1, n + 1)]
+    room = _MAX_W - first
+    if room / n >= max(floors):
+        cols = [room / n] * n
+    elif sum(floors) <= room:
+        spare = (room - sum(floors)) / n
+        cols = [f + spare for f in floors]
+    else:
+        # Even the figures at their own width leave the first column short: it takes what is left and its
+        # longest labels wrap. Said in the build log, never pushed off the slide.
+        cols = floors
+        first = _MAX_W - sum(floors)
+        print(f"!! branch appendix: {n} figure columns leave the branch column {first:.2f}in "
+              f"of the {need:.2f}in its longest name needs; long names wrap")
+    return [first] + cols, first + sum(cols)
 
 
 def _one_line(candidates, pt=16):

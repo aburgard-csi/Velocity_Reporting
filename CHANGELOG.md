@@ -15,6 +15,19 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+### 2026-11-30 — The branch appendix tables stay on the slide (`build/ars_pipeline/branch_appendix_slides.py`)
+
+Summary: The Take Rate by Branch appendix table could run past the slide's right edge when a branch has a long name. Austin Bank's November deck was held back for it. The table now always fits inside the slide's margins: the figure columns narrow to fit, and every figure keeps room in its column.
+
+Austin Bank 1075, 2026.11: the build stopped at 3 FAIL, "runs off the slide (right=13.47")" on Appendix: Take Rate by Branch (1-3 of 3).
+- **Why it ran off:** "Online Account Opening", a branch name the ODD now resolves, took the first column to 2.05". The eleven month columns and Cards, Elig and Take% each got a fixed 0.78". The table came to 12.97" wide, starting at 0.50", on a 13.33" slide.
+- **The fix:** `_widths` now caps every branch-detail table at the slide less its 0.5" margins (`_MAX_W`, 12.33").
+  - When the fixed widths don't fit, the figure columns share what is left, never narrower than their own widest header or value plus margins.
+  - If even that is not enough, the branch column takes what is left, its longest names wrap, and the build log says so.
+  - A table that already fitted keeps its widths.
+- **Result:** Austin's month columns are 0.73", and the table ends at 12.83".
+- **Tests:** `tests/test_branch_appendix_slides.py` covers 11 and 12 months with long branch names inside the margins, with every figure fitting its column. A fitting table is unchanged.
+
 ### 2026-11-30 — The gate sees a table grown by short rows and empty cells; Excluded Accounts' table fits at 16 pt (`validation/validate_deck.py`, `build/ars_pipeline/excluded_accounts_slide.py`)
 
 Summary: The deck check that catches a table running into the shape below it now also counts rows set shorter than one line of their text and empty cells, which PowerPoint draws at the deck's default size. It found the Excluded Accounts table on Rally CU's and First American Bank's ARS decks overlapping the note under it; that table now names only as many products as fit, with the rest in "All other excluded products" and the Total unchanged.
