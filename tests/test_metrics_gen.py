@@ -73,6 +73,22 @@ def test_take_rate_parts_sum_to_the_whole(metrics):
     assert metrics["take_new_cards"] + metrics["take_new_nocard"] == metrics["take_new_total"]
 
 
+def test_take_rate_month_columns_cover_the_whole_window(metrics):
+    """One column for every month the cohort was opened in, and each row's months add to its cards.
+
+    The columns were the extract's last 11 activity months while the cohort is 12 opening months, so the first
+    month had no column on any ARS deck (Austin Bank 1075, 2026.11: 6,383 in the months against 6,755 cards).
+    """
+    if not metrics.get("take_branch_monthly"):
+        pytest.skip("fixture has no branch with 15+ new eligible accounts")
+    months, win = metrics["take_months"], metrics["take_window"]
+    assert len(months) == win[2] == len(metrics["take_col_totals"])
+    assert sum(metrics["take_col_totals"]) == metrics["take_new_cards"]
+    k = len(months)
+    for r in metrics["take_branch_monthly"]:
+        assert sum(r[1:1 + k]) == r[-3], r[0]
+
+
 def test_take_new_pct_matches_its_parts(metrics):
     if "take_new_total" not in metrics or not metrics["take_new_total"]:
         pytest.skip("no new-account cohort")

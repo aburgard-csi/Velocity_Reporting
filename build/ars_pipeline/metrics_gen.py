@@ -502,22 +502,37 @@ M['take_new_nocard']=M['take_new_total']-M['take_new_cards']
 M['take_new_pct']=round(100*M['take_new_cards']/M['take_new_total'],1) if new_elig else 0
 M['take_hist_pct']=M['overall_take']  # overall book take rate (card-holding / eligible)
 M['take_branch']=tbl  # (branch, cards, elig, pct)
-# monthly new-card counts by branch (Aug25-Jun26) for slide 20 table
-tmonths=smonths[-11:]  # Aug25..Jun26
-def opened_month(r,m):
+# Monthly new-card counts by branch: one column for EVERY month the cohort was opened in, J25 through J26,
+# so a row's months add to its Cards. The columns used to be the extract's last 11 ACTIVITY months
+# (smonths[-11:], written for a pull whose table ran Aug25..Jun26) while the cohort is 12 opening months,
+# so its first month had no column: Austin Bank 1075's 2026.11 appendix ran Dec..Oct, the months summed to
+# 6,383 against 6,755 cards, and Nov 2025's 372 were nowhere on the page.
+def _months_between(a,b):
+    out=[]; y,m=a.year,a.month
+    while (y,m)<=(b.year,b.month):
+        out.append(datetime.datetime(y,m,1).strftime('%b%y'))
+        y,m=(y+1,1) if m==12 else (y,m+1)
+    return out
+tmonths=_months_between(J25,J26)
+_open_tok={}
+for r in new_elig:
     d=parsed(r,'Date Opened')
-    if not d: return False
-    return d.strftime('%b%y')==m
+    _open_tok[id(r)]=d.strftime('%b%y') if d else None
 brmonthly=[]
 for (b,cards,elign,pct) in tbl:
-    row=[b]
-    for m in tmonths:
-        row.append(sum(1 for r in new_elig if g(r,'Branch')==b and opened_month(r,m) and hascard(r)))
-    row+= [cards,elign,pct]
-    brmonthly.append(row)
-M['take_branch_monthly']=brmonthly; M['take_months']=[mkey(m).strftime('%b') for m in tmonths]
-# full monthly column totals across ALL new eligible (for table reconciliation to 792)
-M['take_col_totals']=[sum(1 for r in new_elig if opened_month(r,m) and hascard(r)) for m in tmonths]
+    _cnt=Counter(_open_tok[id(r)] for r in new_elig if g(r,'Branch')==b and hascard(r))
+    brmonthly.append([b]+[_cnt.get(m,0) for m in tmonths]+[cards,elign,pct])
+_lbl=[mkey(m).strftime('%b') for m in tmonths]
+if len(set(_lbl))<len(_lbl):        # a window past 12 months names a month twice: say which year
+    _lbl=[mkey(m).strftime("%b %y") for m in tmonths]
+M['take_branch_monthly']=brmonthly; M['take_months']=_lbl
+M['take_window']=[J25.strftime('%b %Y'), J26.strftime('%b %Y'), len(tmonths)]
+# full monthly column totals across ALL new eligible: they add to take_new_cards, the appendix Total
+_all=Counter(_open_tok[id(r)] for r in new_elig if hascard(r))
+M['take_col_totals']=[_all.get(m,0) for m in tmonths]
+if sum(M['take_col_totals'])!=M['take_new_cards']:   # the deck gate FAILs the table too (take_month_sum_findings)
+    print(f"!! take-rate month columns add to {sum(M['take_col_totals']):,}, not the "
+          f"{M['take_new_cards']:,} new cards they split")
 # ---- NSF/OD over time (slide 22): monthly items + accounts w/ activity ----
 nmonths=smonths[2:]  # Sep23..Jun26 (skip first 2 for parity w/ 1038 Sep start)
 # One pass over the rows accumulating every month, instead of two full scans per month
