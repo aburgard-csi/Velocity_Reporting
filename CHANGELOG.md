@@ -15,6 +15,16 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-11-30 — Excluded Accounts: the Code column fits long product codes
+
+Summary: The Excluded Accounts table's Code column now widens to fit long product codes, taking the room from the product names, so a deck with nine-digit codes no longer fails the gate.
+
+- One client's November rebuild stopped at the gate: two nine-digit product codes were wider at 16 pt than the
+  Code column's fixed 1.07" share, and a code cannot wrap. `excluded_accounts_slide._col_widths` now gives Code
+  and Accounts their fixed share or their widest cell, whichever is more, and the product name the rest; row
+  heights are measured at those widths, so the table still stops above the note. Short codes keep the old layout.
+- `tests/test_account_population.py::test_long_product_codes_widen_their_column_rather_than_break`.
+
 ### 2026-11-30 — ILS Scoring Summary: % Fatal Notices, not a default rate (`build/ils_analysis/ils_review/scoring_summary.py`)
 
 Summary: The Scoring Summary slides in the ILS analysis deck now show % Fatal Notices, the same measure as the not-repaid slides and the R scripts, in place of a "Default Rate". The old figure counted every notice a charged-off account had after its last positive balance and ran four to ten times the fatal notice rate. The new one counts each charged-off account once.

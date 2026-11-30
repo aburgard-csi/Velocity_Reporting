@@ -316,10 +316,24 @@ TBL_COLW = (2.0, 0.6, 0.8)
 _TBL_MARGIN_LR, _TBL_MARGIN_TB = (5 + 4) / 72, (2 + 2) / 72     # shapes.add_table's cell margins
 
 
+def _col_widths(rows, fs=TBL_FS):
+    """Column widths in inches, summing to TBL_W. Code and Accounts take their TBL_COLW share, or the width of
+    their widest cell when that is more, and the product name gets the rest: 1441's codes are nine digits
+    (301100110), wider at 16 pt than the 1.07in share, and a code cannot wrap (2026-11-30)."""
+    base = [TBL_W * w / sum(TBL_COLW) for w in TBL_COLW]
+    widths = list(base)
+    for c in (1, 2):
+        need = max(text_width_in(str(r[c]), fs, "Carlito", i in (0, len(rows) - 1))
+                   for i, r in enumerate(rows) if str(r[c]).strip())
+        widths[c] = max(base[c], need + _TBL_MARGIN_LR + 0.06)
+    widths[0] = TBL_W - widths[1] - widths[2]
+    return widths
+
+
 def _row_heights(rows, fs=TBL_FS):
     """Each row's drawn height at `fs`: its tallest cell's lines plus margins. The header and the Total are
     bold, as add_table draws them; the product rows are not."""
-    widths = [TBL_W * w / sum(TBL_COLW) for w in TBL_COLW]
+    widths = _col_widths(rows, fs)
     out = []
     for i, row in enumerate(rows):
         bold = i in (0, len(rows) - 1)
@@ -409,7 +423,7 @@ def add_excluded_accounts_slide(prs, odd_source, assets_dir,
         PP_ALIGN.LEFT, HEAD, MSO_ANCHOR.MIDDLE)
     rows, highlight, hs = _fitted_product_rows(data)
     gf = _add_table(s, TBL_L, TBL_TOP, TBL_W, sum(hs), rows,
-                    list(TBL_COLW), highlight=highlight, fs=TBL_FS)
+                    _col_widths(rows), highlight=highlight, fs=TBL_FS)
     for r, h in zip(gf.table.rows, hs):
         r.height = Inches(h)
 
