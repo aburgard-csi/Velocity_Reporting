@@ -618,6 +618,15 @@ def test_the_scoring_summary_shows_fatal_notices_one_per_charged_off_account():
     assert sum(res.losses) == 15.0                                # the charge-off once, on the fatal notice
 
 
+def test_the_command_line_parses(capsys):
+    """A "%" in an argparse help string is a format code: "% Fatal Notices" in --default-basis's help stopped every
+    ILS Review build at argument parsing ("badly formed help string", 2026-11-30, Pointbank 1174), and nothing in the
+    suite ran the parser."""
+    from ils_review import cli
+    assert cli.main(["--list-sections"]) == 0
+    assert "scoring_personal" in capsys.readouterr().out
+
+
 def test_the_other_bases_keep_the_default_rate_label():
     class Cfg:
         default_basis = "deck"
