@@ -161,3 +161,42 @@ def test_the_population_label_fits_a_tile_at_the_size_it_renders():
         "because PowerPoint lays these out a shade wider than the estimate")
     # One line, so it cannot reach the bottom of a 1.28in tile.
     assert TILE_LABEL_TOP + 0.25 < TILE_BOTTOM
+
+
+def test_the_product_table_fits_above_the_footnote_at_the_size_it_ships(tmp_path):
+    """Seven excluded products with long names, rendered at the 16 pt restyle_fonts gives them.
+
+    Built at 11 pt in 0.287in rows, the table came out of restyle_fonts at 16 pt; on 1100 Rally CU and
+    1800 First American Bank its eight rows (one wrapped) ran to ~6.29in, over the note at 6.05in
+    (2026-11-30). The builder now measures at 16 pt and names fewer products; the Total stays whole.
+    """
+    import sys
+    from pptx import Presentation
+    from pptx.util import Inches
+    import excluded_accounts_slide as E
+    import restyle_fonts
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "validation"))
+    import validate_deck as V
+
+    long = ["Basic Checking - Legacy Product Value", "Liberty Checking - Legacy Product Value",
+            "Flag Checking - Legacy Product Value", "Business Premium Yield Money Market",
+            "Commercial Optimal Money Market", "Private Banking Money Market", "Liberty"]
+    data = {"excl_products": [{"desc": d, "code": f"C{i}", "live": 1000 - i} for i, d in enumerate(long)],
+            "n_prod_excluded": sum(1000 - i for i in range(len(long)))}
+    rows, highlight, hs = E._fitted_product_rows(data)
+    assert rows[-1][-1] == f"{data['n_prod_excluded']:,}", "the Total row is always the whole figure"
+    assert rows[-2][0].startswith("All other excluded products"), "the products that do not fit are rolled up"
+    assert E.TBL_TOP + sum(hs) <= FOOTNOTE_TOP - 0.05
+
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    from shapes import add_table, textbox
+    gf = add_table(s, E.TBL_L, E.TBL_TOP, E.TBL_W, sum(hs), rows, list(E.TBL_COLW),
+                   highlight=highlight, fs=E.TBL_FS)
+    for r, h in zip(gf.table.rows, hs):
+        r.height = Inches(h)
+    textbox(s, 0.5, FOOTNOTE_TOP, 12.3, 0.62, "$0 average balance is not an exclusion.", 10.5, E.GREYT, False)
+    # Built at the size restyle_fonts floors every run to, so nothing grows after the builder
+    assert E.TBL_FS >= restyle_fonts.MIN
+    assert V.table_growth_overlap_findings(prs) == []
