@@ -44,6 +44,7 @@ Public entry point
 ------------------
     add_excluded_accounts_slide(prs, odd, assets_dir, after_title="Product Mix")
 """
+import math
 import os
 import sys
 from collections import defaultdict
@@ -305,6 +306,41 @@ def render_chart(data, assets_dir):
 
 
 # ----------------------------------------------------------------------------- table
+# The table is laid out at the size it SHIPS at. It was built at 11 pt, restyle_fonts floors every run at 16 pt
+# (STYLE.md), and on 1100 Rally CU and 1800 First American Bank eight 16 pt rows, one of them wrapped, ran from
+# 5.75" to ~6.29", over the note at 6.05" (2026-11-30, caught once the gate counted one-line rows). So each row
+# is measured at 16 pt, the table is given the height its rows need, and fewer products are named when they do
+# not all fit: the rest go into the "All other excluded products" row, and the Total is unchanged.
+TBL_L, TBL_TOP, TBL_W, TBL_BOTTOM, TBL_FS = 6.75, 3.45, 6.05, 5.95, 16
+TBL_COLW = (2.0, 0.6, 0.8)
+_TBL_MARGIN_LR, _TBL_MARGIN_TB = (5 + 4) / 72, (2 + 2) / 72     # shapes.add_table's cell margins
+
+
+def _row_heights(rows, fs=TBL_FS):
+    """Each row's drawn height at `fs`: its tallest cell's lines plus margins. The header and the Total are
+    bold, as add_table draws them; the product rows are not."""
+    widths = [TBL_W * w / sum(TBL_COLW) for w in TBL_COLW]
+    out = []
+    for i, row in enumerate(rows):
+        bold = i in (0, len(rows) - 1)
+        lines = 1
+        for txt, w in zip(row, widths):
+            avail = w - _TBL_MARGIN_LR
+            if str(txt).strip() and avail > 0:
+                lines = max(lines, math.ceil(text_width_in(str(txt), fs, "Carlito", bold) / avail))
+        out.append(lines * fs * 1.2 / 72 + _TBL_MARGIN_TB + 0.01)
+    return out
+
+
+def _fitted_product_rows(data, budget=TBL_BOTTOM - TBL_TOP):
+    """The product table with as many products named as fit in `budget` inches, and each row's height."""
+    for n in range(5, -1, -1):
+        rows, highlight = _product_rows(data, max_rows=n)
+        hs = _row_heights(rows)
+        if sum(hs) <= budget or n == 0:
+            return rows, highlight, hs
+
+
 def _product_rows(data, max_rows=5):
     rows = [["Excluded product", "Code", "Accounts"]]
     shown = data["excl_products"][:max_rows]
@@ -371,9 +407,11 @@ def add_excluded_accounts_slide(prs, odd_source, assets_dir,
 
     _tb(s, 6.75, 3.10, 6.1, 0.35, "Products Not Carried by ARS", 13.5, NAVY, True,
         PP_ALIGN.LEFT, HEAD, MSO_ANCHOR.MIDDLE)
-    rows, highlight = _product_rows(data)
-    _add_table(s, 6.75, 3.45, 6.05, min(0.30 * len(rows), 2.30), rows,
-               [2.0, 0.6, 0.8], highlight=highlight, fs=11)
+    rows, highlight, hs = _fitted_product_rows(data)
+    gf = _add_table(s, TBL_L, TBL_TOP, TBL_W, sum(hs), rows,
+                    list(TBL_COLW), highlight=highlight, fs=TBL_FS)
+    for r, h in zip(gf.table.rows, hs):
+        r.height = Inches(h)
 
     # Observations that are NOT exclusions. Stated in words rather than drawn as a
     # 0% bar, because a bar would read as a reason the data does not support.
