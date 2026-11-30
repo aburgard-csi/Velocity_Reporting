@@ -15,6 +15,32 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+### 2026-11-30 — ILS Scoring Summary: % Fatal Notices, not a default rate (`build/ils_analysis/ils_review/scoring_summary.py`)
+
+Summary: The Scoring Summary slides in the ILS analysis deck now show % Fatal Notices, the same measure as the not-repaid slides and the R scripts, in place of a "Default Rate". The old figure counted every notice a charged-off account had after its last positive balance and ran four to ten times the fatal notice rate. The new one counts each charged-off account once.
+
+Aaron, 2026-11-30:
+- "For the ILS decks, you're showing default rate, is that the fatal notice % from the R scripts? If so, keep the Fatal Notice language."
+- "fatal notice rate tops out at 2% at the highest limits. we would expect lower limits to have higher fatal notice rates because those accounts have more risk."
+- "yes, switch it to % Fatal Notices."
+
+**What it was.**
+- **The rule:** on the default basis (`default_basis="notebook"`), each band's rate was the analysis notebook's `CURE` flag: every notice on a charged-off account dated on or after the account's last positive date. One account could count several times.
+- **What it reproduced:** Tim Barrett's Northwest Bank 1245 tables, band for band (2026-11-13).
+- **Why it was wrong:** it was not a fatal notice rate. On Pointbank 1174 it read 4.98% in the 2,000+ personal band against 0.44% fatal, and 7.43% across all personal notices against 1.17%.
+
+**What it is now.**
+- **The measure:** fatal notices over all notices in the band. A fatal notice is a charged-off account's ONE notice nearest its last positive date: the R scripts' `FATAL2`, the flag the not-repaid slides already use.
+- **The labels:** the table column, the chart title and axis, the speaker notes and the Data Notes slide all say "% Fatal Notices".
+- **Unchanged:** the window (425 to 60 days before the newest notice), the population (limit at or under the matrix maximum) and the losses. Losses were already the account's charge-off amount once, on its fatal notice.
+- **Checked against 1174:** the fatal rate falls as the limit rises, as expected. Personal runs 4.66% at 1–50 and 2.22% at 501–750, down to 0.44% at 2,000+. Business runs 2.45% at 501–750, down to 0.31% at 2,000+.
+- **The other bases:** the 40-day fit (`--default-basis deck`) and the README rule (`--default-basis readme`) keep their repayment-day default and the "Default Rate" label.
+- **The figure sidecar** now carries `rate_label`, `rate_pct` and `avg_rate_pct`.
+
+**Tests:** `tests/test_ils_analysis.py`.
+- A charged-off account with two notices after its last positive date counts once, giving 25% of four notices where CURE read 50%.
+- The other bases keep their label.
+
 ### 2026-11-30 — Take Rate by Branch: a column for every month of the window (`build/ars_pipeline/metrics_gen.py`, `validation/validate_deck.py`)
 
 Summary: The Take Rate by Branch tables in the ARS appendix left out the first month of their 12-month window. Each branch's monthly figures added up to less than its Cards total, on every ARS deck. The table now has a column for every month, the months add up to the Cards, and the deck check fails a table whose months don't.

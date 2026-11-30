@@ -6,9 +6,17 @@ PROVENANCE: the analysis team's `scoring_summary.py`, whose `compute_predictor` 
 documented definitions where they hold and from the hand-built deck where they do not:
 
     WHAT EACH SLIDE SHOWS
-        A band table:   band | # Notices | Collected Fees | Losses | Default Rate | Loss Rate
-        A bubble chart: default rate per band, bubble area = # notices, dashed line at the
+        A band table:   band | # Notices | Collected Fees | Losses | % Fatal Notices | Loss Rate
+        A bubble chart: % fatal notices per band, bubble area = # notices, dashed line at the
                         portfolio average.
+
+    % FATAL NOTICES (the default basis, "notebook", since 2026-11-30; Aaron: "switch it to % Fatal
+    Notices"): a charged-off account's ONE notice nearest its last positive date (the R scripts'
+    FATAL2, the not-repaid slides' flag), over all notices in the band. Until then this basis
+    counted every notice on or after that date (the notebook's CURE flag, Tim Barrett's Northwest
+    tables), four to ten times the fatal rate. Fatal notice rates run 2% or less at the highest
+    limits and higher at the lower ones. The "deck" and "readme" bases below keep their
+    repayment-day default and its "Default Rate" label.
 
     DEFINITIONS (what this implementation does, and where it departs from the README)
         Notice      One account on one notice date. The ZTrend extract has one row per ITEM, and
@@ -52,6 +60,9 @@ from . import theme as T
 from .ils_data import count, money, pct
 
 DEFAULT_DAYS_NOTE = "40 days, never-repaid excluded (README: 30 days, never-repaid included)"
+FATAL_LABEL = "% Fatal Notices"        # the notebook basis's rate (Aaron, 2026-11-30)
+FATAL_RULE = ("% Fatal Notices: a charged-off account's one notice nearest its last positive date (the R scripts' "
+              "FATAL2), over all notices; losses = its charge-off amount, once, on that notice")
 
 
 # ── predictor registry ──────────────────────────────────────────────────────
@@ -177,6 +188,7 @@ class PredictorResult:
     loss_rate: list                     # float, percent
     avg_default_rate: Optional[float] = None
     window_label: str = ""
+    rate_label: str = "Default Rate"    # "% Fatal Notices" on the notebook basis (the R scripts' FATAL2)
     notes: list = field(default_factory=list)
 
     def validate(self):
@@ -244,8 +256,14 @@ def compute_predictor(predictor, fr, cfg, accttype):
     idx = np.clip(idx, 0, len(labels) - 1)
     w = w.assign(band=idx)
     days = None
-    if basis == "notebook" and "nb_default" in w.columns:
-        w["dflt"] = w["nb_default"]
+    fatal = basis == "notebook" and "nb_fatal" in w.columns
+    if fatal:
+        # % Fatal Notices (Aaron, 2026-11-30: "switch it to % Fatal Notices"): ONE notice per charged-off account, the
+        # one nearest its last positive date (the R scripts' FATAL2, the same flag as the not-repaid slides). It used to
+        # count every notice on or after that date (nb_default, the notebook's CURE flag), which ran four to ten times
+        # the fatal rate in every band: 1174's 2,000+ personal band read 4.98% against 0.44% fatal, where fatal notice
+        # rates are expected at 2% or less at the highest limits and higher at the lower ones.
+        w["dflt"] = w["nb_fatal"]
         loss_by = w.groupby("band")["nb_loss"].sum()      # fatal notices, plus the earliest notice of an account with no last positive date
     else:
         if basis == "readme":
@@ -268,11 +286,13 @@ def compute_predictor(predictor, fr, cfg, accttype):
         default_rate=[float(g.loc[i, "d"] / g.loc[i, "n"] * 100) for i in rows],
         loss_rate=[float(loss_by.get(i, 0.0) / g.loc[i, "fees"] * 100) if g.loc[i, "fees"] else 0.0 for i in rows],
         avg_default_rate=float(w["dflt"].mean() * 100),
-        window_label=f"{str(lo)[:10]} to {str(hi)[:10]}")
+        window_label=f"{str(lo)[:10]} to {str(hi)[:10]}",
+        rate_label=FATAL_LABEL if fatal else "Default Rate")
     if days is None:
-        res.notes.append(f"{predictor.title} ({accttype}): window {res.window_label}; default = a notice on a charged-off "
-                         "account dated on or after the account's last positive date (the analysis notebook's rule); "
-                         "losses = the account's charge-off amount, once, on the notice nearest that date.")
+        res.notes.append(f"{predictor.title} ({accttype}): window {res.window_label}; {FATAL_LABEL} = fatal notices over all "
+                         "notices in the band, a fatal notice being a charged-off account's one notice nearest its last "
+                         "positive date (the R scripts' FATAL2, as on the not-repaid slides); losses = the account's "
+                         "charge-off amount, once, on that notice.")
     else:
         res.notes.append(f"{predictor.title} ({accttype}): window {res.window_label}; default = repayment more than "
                          f"{days} days after the notice" + ("" if basis == "readme" else ", never-repaid notices excluded") + ".")
@@ -317,7 +337,7 @@ def _render_table(dk, slide, result, losses_withheld=False):
     import shapes
     p = result.predictor
     heads = [""] + ["# Notices", "Collected Fees"] + (["Losses"] if p.losses else []) + \
-        ["Default Rate"] + (["Loss Rate"] if p.losses else [])
+        [result.rate_label] + (["Loss Rate"] if p.losses else [])
     rows = []
     for i, band in enumerate(result.bands):
         r = [band, count(result.notices[i]), money(result.collected_fees[i])]
@@ -390,12 +410,11 @@ def add_scoring_section(dk, cfg, loaded, accttype, *, section, divider=False, pr
         # carry no notice history in the extract, every band reads near zero for want of data, not for want of losses;
         # the analysis team's deck showed the same zeros on such a pull, unexplained.
         notes.append(f"ILS Scoring Summary ({accttype}): only {cov['with_notices']:,} of {cov['accounts']:,} charged-off "
-                     f"{accttype.lower()} accounts have any notice in the ZTrend extract, so default and loss rates read near "
+                     f"{accttype.lower()} accounts have any notice in the ZTrend extract, so fatal notice and loss rates read near "
                      "zero because the charged-off accounts' notice history is not in the extract; ask for a ZTrend pull "
                      "that keeps closed and charged-off accounts.")
     rule = {"deck": DEFAULT_DAYS_NOTE, "readme": "README rule (30 days, never-repaid counted)",
-            "notebook": ("the analysis notebook's rule: a notice on a charged-off account dated on or after the "
-                         "account's last positive date; losses = its charge-off amount, once, on the notice nearest that date")}[basis]
+            "notebook": FATAL_RULE}[basis]
     for p in predictors(getattr(cfg, "predictor_bands", "deck")):
         result = None
         try:
@@ -408,7 +427,7 @@ def add_scoring_section(dk, cfg, loaded, accttype, *, section, divider=False, pr
         say(f"  {accttype}: scoring summary — {p.title}…")
         subtitle = f"{accttype} accounts  ·  {p.note}"
         src = (f"{os.path.basename(str(cfg.ztrend_path))} (notices {result.window_label}) joined to "
-               f"{os.path.basename(str(cfg.zaccounts_path))}; {p.source}. Default: {rule}.")
+               f"{os.path.basename(str(cfg.zaccounts_path))}; {p.source}. {'' if basis == 'notebook' else 'Default: '}{rule}.")
         if bad_co:
             src += " " + bad_co
         cap = (getattr(fr, "max_limit", None) or {}).get(accttype)
@@ -420,22 +439,23 @@ def add_scoring_section(dk, cfg, loaded, accttype, *, section, divider=False, pr
         if bad_co:
             import shapes
             shapes.textbox(slide, CHART_L, BODY_BOTTOM - 0.40, CHART_W, 0.38,
-                           fr.co_slide_line("default rates"), 12, T.SUBTLE, False, T.PP_ALIGN.LEFT, T.BODY,
-                           T.MSO_ANCHOR.TOP)
+                           fr.co_slide_line("fatal notice rates" if basis == "notebook" else "default rates"),
+                           12, T.SUBTLE, False, T.PP_ALIGN.LEFT, T.BODY, T.MSO_ANCHOR.TOP)
         png = os.path.join(dk.chart_dir, f"scoring_{p.key}_{accttype.lower()}.png")
+        chart_label = result.rate_label if result.rate_label.startswith("%") else f"% {result.rate_label}"
         C.predictor_bubble(result.bands, result.default_rate, result.notices, png,
-                           title=f"% Default Rate by {p.title}  ·  {result.window_label}", xlabel=p.xlabel,
-                           avg_line=result.avg_default_rate, figsize=(CHART_W, chart_h - 0.05))
+                           title=f"{chart_label} by {p.title}  ·  {result.window_label}", xlabel=p.xlabel,
+                           ylabel=chart_label, avg_line=result.avg_default_rate, figsize=(CHART_W, chart_h - 0.05))
         T.image_real(slide, png, CHART_L, BODY_TOP, CHART_W, chart_h)
         dk.sidecars.append({"key": f"scoring_{p.key}_{accttype.lower()}",
                             "title": f"Scoring Summary: {p.title} ({accttype})", "png": os.path.basename(png),
                             "numbers": {"window": result.window_label, "bands": result.bands,
                                         "notices": result.notices, "collected_fees": result.collected_fees,
-                                        "losses": result.losses, "default_rate_pct": result.default_rate,
-                                        "loss_rate_pct": result.loss_rate,
-                                        "avg_default_rate_pct": result.avg_default_rate},
+                                        "losses": result.losses, "rate_label": result.rate_label,
+                                        "rate_pct": result.default_rate, "loss_rate_pct": result.loss_rate,
+                                        "avg_rate_pct": result.avg_default_rate},
                             "notes": result.notes})
         rendered += 1
     if rendered:
-        notes.append(f"Scoring Summary ({accttype}): {rendered} predictor slides. Default: {rule}.")
+        notes.append(f"Scoring Summary ({accttype}): {rendered} predictor slides. {'' if basis == 'notebook' else 'Default: '}{rule}.")
     return notes
