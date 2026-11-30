@@ -219,7 +219,7 @@ class BuildConfig:
     growth_year: Optional[int] = None       # None -> last full calendar year
     min_periods_for_volatility: int = 8
     default_repayment_days: int = 30
-    default_basis: str = "notebook"         # Scoring Summary default rule: "notebook" (the analysis notebook's CURE flag), "deck" (40 days) or "readme"
+    default_basis: str = "notebook"         # Scoring Summary rate: "notebook" (% Fatal Notices, the R scripts' FATAL2), "deck" (40-day default) or "readme"
     predictor_bands: str = "deck"           # "deck" = the hand-built deck's bands, "readme" = the analysis registry
     branch_core_only: bool = True           # branch section: overview + three ranked charts only
     include_not_repaid: bool = True         # the notebook's fatal-notice slides (Aaron, 2026-11-17: reproduce William's)
