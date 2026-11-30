@@ -200,3 +200,32 @@ def test_the_product_table_fits_above_the_footnote_at_the_size_it_ships(tmp_path
     # Built at the size restyle_fonts floors every run to, so nothing grows after the builder
     assert E.TBL_FS >= restyle_fonts.MIN
     assert V.table_growth_overlap_findings(prs) == []
+
+
+def test_long_product_codes_widen_their_column_rather_than_break():
+    """Nine-digit product codes at 16 pt are wider than the Code column's 1.07in share, and the gate FAILed
+    a deck on them (2026-11-30). The Code column now takes its widest code's width from the product names."""
+    import sys
+    from pptx import Presentation
+    from pptx.util import Inches
+    import excluded_accounts_slide as E
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "validation"))
+    import validate_deck as V
+
+    data = {"excl_products": [{"desc": f"Product {i}", "code": f"30110{i}110", "live": 500 - i} for i in range(3)],
+            "n_prod_excluded": sum(500 - i for i in range(3))}
+    rows, highlight, hs = E._fitted_product_rows(data)
+    widths = E._col_widths(rows)
+    assert abs(sum(widths) - E.TBL_W) < 1e-9
+    assert widths[1] > E.TBL_W * E.TBL_COLW[1] / sum(E.TBL_COLW), "the Code column grew to fit its codes"
+
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    from shapes import add_table
+    add_table(s, E.TBL_L, E.TBL_TOP, E.TBL_W, sum(hs), rows, widths, highlight=highlight, fs=E.TBL_FS)
+    assert V.table_word_break_findings(prs) == []
+
+    short = {"excl_products": [{"desc": "Product", "code": "C1", "live": 5}], "n_prod_excluded": 5}
+    srows = E._fitted_product_rows(short)[0]
+    assert E._col_widths(srows)[1] == E.TBL_W * E.TBL_COLW[1] / sum(E.TBL_COLW), "short codes keep the old layout"
