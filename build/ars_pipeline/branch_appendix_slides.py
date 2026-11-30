@@ -242,9 +242,10 @@ def add_branch_appendix(prs, M, assets_dir, month_label, window_pill, window_tex
              f"New ARS-eligible personal accounts opened {window_text}; debit cards by month opened."],
             f"Debit cards held on ARS-eligible personal accounts "
             f"opened {window_text}, by branch and month opened. Branches with at least 15 such accounts are "
-            f"listed; the rest are one row, and the Total is every such account. Monthly columns run "
-            f"{(M.get('take_months') or ['?'])[0]} to {(M.get('take_months') or ['?'])[-1]}, the months of "
-            f"activity this extract carries.",
+            f"listed; the rest are one row, and the Total is every such account. The monthly columns are the "
+            f"month each account was opened, {(M.get('take_months') or ['?'])[0]} to "
+            f"{(M.get('take_months') or ['?'])[-1]}, one for every month of the window, so each row's months "
+            f"add to its Cards.",
             header, body, total, other,
             "Branches with under 15 new accounts are grouped as All other branches.", logo, M)
     else:

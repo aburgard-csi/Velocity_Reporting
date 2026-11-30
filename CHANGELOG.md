@@ -15,6 +15,39 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+### 2026-11-30 — Take Rate by Branch: a column for every month of the window (`build/ars_pipeline/metrics_gen.py`, `validation/validate_deck.py`)
+
+Summary: The Take Rate by Branch tables in the ARS appendix left out the first month of their 12-month window. Each branch's monthly figures added up to less than its Cards total, on every ARS deck. The table now has a column for every month, the months add up to the Cards, and the deck check fails a table whose months don't.
+
+Aaron, 2026-11-30: "Look at that take rate chart logic, and other similar charts, and make the necessary corrections."
+
+**The defect.**
+- **Where it came from:** the take-rate cohort is the ARS-eligible personal accounts opened in the 12 months from J25 to J26. The month columns were `smonths[-11:]`, the extract's last eleven activity months, a count written for a pull whose table ran Aug25..Jun26. The cohort's first month had no column.
+- **How it showed:** on Austin Bank 1075's 2026.11 appendix the columns ran Dec to Oct under a "Nov 2025 – Oct 2026" heading. The Total's months came to 6,383 against 6,755 cards, and November's 372 were nowhere on the page.
+- **Scope:** every ARS deck in Outputs carries it: 21 of the 45 decks for 2026.11 (each one with an ARS section) and 26 of the 50 for 2026.10 (the 2026.10 decks on the old "12-Month Take Rate by Branch" slide). The same series feeds Live Review's take-rate table, which had the same gap.
+
+**The fix.**
+- **The columns:** `metrics_gen` now takes them from the cohort's own window, one per calendar month from J25 to J26 (`take_window` records it). A window longer than 12 months labels each column with its year.
+- **Each count:** each account's opening month is read once.
+- **A guard:** the build log says so if the columns ever fail to add to `take_new_cards`.
+- **The appendix notes** now say the columns are the month each account was opened and that each row's months add to its Cards.
+
+**The check.** `validate_deck.take_month_sum_findings` FAILs a branch-detail table (shape "Branch Detail Table") whose month columns do not add to its Cards column, row by row, Total included. The template shells' old "12-Month Take Rate by Branch" slide carries dummy figures and is dropped by every build, so it is not read.
+
+**Other similar charts.**
+- **Correct already, so unchanged:**
+  - the other branch tables in the appendix, Reg E Opt-In and Reg E New Accounts, have no month columns;
+  - the Transaction Intelligence take-rate matrix already uses 12 trailing months (`trailing(anchor, 12)`);
+  - the remaining `smonths[-n:]` reads are activity windows (swipes, spend), where the latest n months is what is meant.
+- **Table width:** a 12th column fits under the width rule merged earlier today (#213).
+
+**Checked.**
+- Austin Bank's extract now gives 12 columns, Nov to Oct, adding to 6,755 cards, with every branch row reconciling.
+- Tests: `tests/test_metrics_gen.py` (the columns cover the window and add up on the synthetic ODD), `tests/test_take_month_sum.py` (the gate check).
+- The full suite passes, and `qa_all.py` passes with 0 drifts.
+
+Decks already in Outputs change only on rebuild.
+
 ### 2026-11-30 — The branch appendix tables stay on the slide (`build/ars_pipeline/branch_appendix_slides.py`)
 
 Summary: The Take Rate by Branch appendix table could run past the slide's right edge when a branch has a long name. Austin Bank's November deck was held back for it. The table now always fits inside the slide's margins: the figure columns narrow to fit, and every figure keeps room in its column.

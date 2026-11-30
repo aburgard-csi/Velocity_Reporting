@@ -1915,6 +1915,46 @@ def _ptd_ratio_statements(prs):
     return out
 
 
+_MONTH_HDR = re.compile(r"^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( \d{2})?$")
+
+
+def take_month_sum_findings(prs):
+    """FAIL when a branch table's month columns do not add up to its Cards column.
+
+    Added 2026-11-30. Austin Bank 1075's 2026.11 "Appendix: Take Rate by Branch" split a 12-month cohort
+    (Nov 2025 to Oct 2026) into only 11 month columns, Dec to Oct: the Total's months summed to 6,383 against
+    6,755 cards, and November's 372 cards were on no column. Every other rule read the page as a correct table.
+    Reads the branch-detail tables the builder writes (shape "Branch Detail Table", branch_appendix_slides) whose
+    header has month columns followed by "Cards", every row, total included. The template shells' old
+    "12-Month Take Rate by Branch" slide carries dummy figures and is dropped by every build, so it is not read.
+    """
+    out = []
+    for idx, slide in enumerate(prs.slides, 1):
+        for sh in slide.shapes:
+            if not sh.has_table or sh.name != "Branch Detail Table":
+                continue
+            rows = [[c.text_frame.text.strip() for c in r.cells] for r in sh.table.rows]
+            if not rows or "Cards" not in rows[0]:
+                continue
+            hdr = rows[0]
+            mcols = [j for j, h in enumerate(hdr) if _MONTH_HDR.match(h)]
+            cj = hdr.index("Cards")
+            if not mcols or max(mcols) > cj:
+                continue
+            for r in rows[1:]:
+                try:
+                    months = sum(int(r[j].replace(",", "")) for j in mcols)
+                    cards = int(r[cj].replace(",", ""))
+                except ValueError:
+                    continue
+                if months != cards:
+                    out.append(("FAIL", idx, f"'{_title(slide)}': the {len(mcols)} month columns of '{r[0]}' add to "
+                                             f"{months:,}, not its {cards:,} Cards: a month of the window has no "
+                                             f"column, or the columns count something else"))
+                    break
+    return out
+
+
 def ptd_ratio_findings(prs):
     """FAIL when the deck states the program-to-date profitability ratio two different ways.
 
@@ -2088,6 +2128,7 @@ def run(path, extract=None):
     findings += tile_label_findings(prs)
     findings += account_population_findings(prs)
     findings += ptd_ratio_findings(prs)
+    findings += take_month_sum_findings(prs)
     findings += figure_sidecar_findings(path)
     findings += claim_consistency_findings(prs)
     findings += text_rule_findings(prs, texts)
