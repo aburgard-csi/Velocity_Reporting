@@ -146,3 +146,45 @@ def test_a_deck_without_an_appendix_divider_adds_nothing():
     from pptx import Presentation
     prs = Presentation(os.path.join(_HERE, os.pardir, "templates", "mrpc_template.pptx"))
     assert B.add_branch_appendix(prs, _m(3), ASSETS, "October 2026", "p", "w", renumber=False) == []
+
+
+def _wide_m(months, name):
+    """A take-rate table as wide as a real one: `months` monthly columns, a long branch name, four-digit counts."""
+    m = _m(3, small=False)
+    m["take_months"] = months
+    m["take_branch_monthly"] = [[name if i == 0 else str(i + 1)] + [740] * len(months) + [7859, 9999, 79]
+                                for i in range(3)]
+    m["take_col_totals"] = [740 * 3] * len(months)
+    m["take_new_cards"], m["take_new_total"] = 7859 * 3, 9999 * 3
+    return m
+
+
+def test_the_take_table_stays_inside_the_slide_margins(tmp_path):
+    """Austin Bank 1075, 2026.11: "Online Account Opening" took the branch column to 2.05in and fourteen
+    0.78in figure columns ran the table to 13.47in on a 13.33in slide. The figure columns now come down to fit."""
+    from pptx import Presentation
+    from pptx.util import Emu
+    months12 = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct"]
+    for months, name in ((months12[1:], "Online Account Opening"), (months12, "Online Account Opening"),
+                         (months12, "Southwest Regional Operations Center Branch")):
+        header, body, total, _ = B.take_rows(_wide_m(months, name))
+        colw, w = B._widths(header, body + [total])
+        assert w <= B._MAX_W + 1e-6 and abs(sum(colw) - w) < 1e-6, (len(months), name, w)
+        widest = max(B.text_width_in(str(r[j]), B.TABLE_PT, "Carlito", True)
+                     for r in [header] + body + [total] for j in range(1, len(header)))
+        assert min(colw[1:]) >= widest + 0.1, "every figure still fits its column"
+        prs = Presentation(os.path.join(_HERE, os.pardir, "templates", "ars_template.pptx"))
+        made = B.add_branch_appendix(prs, _wide_m(months, name), ASSETS, "October 2026", "p",
+                                     "Nov 2025 – Oct 2026", renumber=False)
+        for sl in made:
+            for sh in sl.shapes:
+                if sh.has_table:
+                    assert Emu(sh.left).inches >= 0.5 - 1e-3
+                    assert Emu(sh.left + sh.width).inches <= 13.333 - 0.5 + 1e-3
+
+
+def test_a_table_that_fits_keeps_its_widths():
+    # Nothing moves for a client whose table already fitted: three months, short names.
+    header, body, total, _ = B.take_rows(_m(5))
+    colw, w = B._widths(header, body + [total])
+    assert colw[1:] == [0.78] * (len(header) - 1) or colw[1:] == [0.95] * (len(header) - 1)
