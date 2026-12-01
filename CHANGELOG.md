@@ -15,6 +15,40 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-01 — ILS Analysis deck: eligibility, branch, Reg E and debit-decline slides follow the analysts' notebook
+
+Summary: The ILS Analysis deck's eligibility, branch, Reg E and debit-decline slides now count the same accounts the analysts' notebook counts, and each slide says which accounts those are. The deck gains the debit-decline slides, a POS and ATM by branch slide and a "Business Account Summary Details" divider. The branch-behaviour slides no longer set a branch aside for being large.
+
+A comparison of one client's deck with the analysts' delivered deck for the same pull found the account slides counting different populations. Each change below matches the analysis notebook (`ILS Analysis - Python Script.ipynb`) or its helper `debit_decline_file.py`, not the delivered deck's labels. Every slide states its population on its face and in its notes.
+- **Eligibility tables** (`r_accounts.eligibility_tables`, the notebook's `199_OD_BETA` / `201_HU_BETA`):
+  - a blank 33- or 365-day deposit counts as $0 in the medians, as the notebook fills the extract's numeric columns with 0 before any table;
+  - a Pay Rate column (paid items over items presented, `PD_365 / items365`);
+  - the segment table's Reg E Opt In counts every opted-in account, not only those that can overdraft;
+  - the notebook's `REGE_OUT` is opted in AND cannot overdraft. The delivered deck heads it "Reg E Opt Out"; here it reads "Opted In, Cannot Overdraft";
+  - the median 33- and 365-day deposit and pay rate columns;
+  - medians round half up at the cent, as the analysts' Excel tables do.
+- **Debit declines** join the default sections:
+  - the personal segmentation follows `debit_decline_file.py`: accounts that can overdraft, updated in 365 days, Reg E D or N, any status; its deposit averages are over accounts with a deposit;
+  - the business segmentation is gone; the analysts build none;
+  - the limit-band tables (`230_Rege_Lim`) gain a Scored column and stop at the matrix maximum, and an account with no limit is no longer counted as Zero Score;
+  - business bands run on past 2,500 (2501-3000, 3001-3500, 3500+) through a new `DECLINE_LIMIT_BANDS`; `SCORE_BANDS`, which the Scoring Summary's limit profile also reads, is unchanged.
+- **Branch summary** (`r_accounts.branch_report`, the notebook's `300_branch_report` and `TS_b_px`):
+  - branches with 100 or more open accounts, every one of them, where a floor of 0.14% of accounts had let a small digital branch rank first;
+  - the top-ten tables show NSF/OD users of every account status, from the notices of the 365 days to the newest notice, under an "NSF/OD Users" heading. They had shown open active accounts headed "Accounts";
+  - Reg E opt-in is over all open accounts;
+  - accounts opened in 365 days count every status, and the new-account opt-in is the notebook's `REGE_NEW_90`; the bars and points are labelled.
+- **New section `branch_atm`:** the notebook's `107_rank_atm` / `126_br_pos_atm`, the POS and ATM share of NSF/OD items against Reg E opt-in, with the top ten.
+- **Reg E:**
+  - by year opened counts every account of the type, closed and charged-off included (`112_REG2`), in the notebook's year bands;
+  - the election table (`111_REGE`, open active accounts) shows every column: % Can OD, collected fees, users, heavy users and their fees;
+  - the notebook's ribbon of items and declines by election, every status, sits beneath it.
+- **Branch classification** (`ils_data.classify_branches`):
+  - a code is no longer set aside as back-office for holding more than 20% of open accounts: on one client that held out its largest real branch from the branch-behaviour slides while the rankings kept it;
+  - a code is back-office by its name, or by holding open accounts with none opened in 365 days; the rule is skipped when the extract has no open dates.
+- **Fees per user** on the branch overview now uses the deck's user definition (an NSF/OD item in 365 days). The card names its user count, and the subtitle names the back-office codes held out.
+- **Business divider:** a fifth agenda part, "Business Account Summary Details", opens the business Scoring Summary, as the analysts' divider does. The pullback slide moves ahead of it, so the part holds business slides only.
+- `tests/test_ils_accounts_notebook.py`; `tests/test_ils_analysis.py` updated for the fifth part and the Scored column.
+
 ## 2026-12-01 — ILS Analysis decks: no "-ANL-" in the file name
 
 Summary: The ILS Analysis deck Sheila puts in Outputs is now named `<id>-<yyyy.mm>-ILS-<Client> ILS Analysis.pptx`, without the "-ANL-" tag. A deck already delivered under the old name is archived when it is rebuilt.

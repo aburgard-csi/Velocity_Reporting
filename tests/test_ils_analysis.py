@@ -307,11 +307,12 @@ def test_a_decline_extract_that_ends_before_the_window_reads_na_not_zero():
     d = RA.debit_decline_tables(R.Frame(ld), "Personal")
     assert d["declines_stale"] and d["declines_end"] == pd.Timestamp("2025-02-01")
     rows = d["score_bands"]["rows"]
-    assert rows and all(r[3] == "n/a" and r[4] == "n/a" for r in rows)
+    di = d["score_bands"]["headers"].index("Declines, Last 90 Days")
+    assert rows and all(r[di] == "n/a" and r[di + 1] == "n/a" for r in rows)
     # a current extract still counts
     ld.declines["decline_date"] = pd.to_datetime([ASOF - pd.Timedelta(days=5)] * 2)
     d = RA.debit_decline_tables(R.Frame(ld), "Personal")
-    assert not d["declines_stale"] and any(r[3] != "n/a" for r in d["score_bands"]["rows"])
+    assert not d["declines_stale"] and any(r[di] != "n/a" for r in d["score_bands"]["rows"])
 
 
 def test_charged_off_accounts_without_notice_history_are_counted():
@@ -581,18 +582,19 @@ def test_cure_is_sixty_days_and_the_default_basis_is_separate():
     assert w["cured"].tolist() == [True, True, False] or w["cured"].dtype == bool
 
 
-def test_the_default_story_sits_in_the_four_agenda_parts():
+def test_the_default_story_sits_in_the_agenda_parts():
     """Aaron, 2026-11-05: the agenda is four parts, no descriptions; every default section belongs to one, and the
-    matrix sections are the ones built after Contact Us (the appendix)."""
+    matrix sections are the ones built after Contact Us (the appendix). 2026-12-01: a fifth, the business block's
+    "Business Account Summary Details" part, as the analysts' deck opens its business slides with that divider."""
     from ils_review import config as C
-    parts = {C.PART_INDUSTRY, C.PART_PERFORMANCE, C.PART_OBSERVATIONS, C.PART_APPENDIX}
+    parts = {C.PART_INDUSTRY, C.PART_PERFORMANCE, C.PART_OBSERVATIONS, C.PART_BUSINESS, C.PART_APPENDIX}
     for key in C.DEFAULT_SECTIONS:
         if key != "data_notes":
             assert C.PART_OF[key] in parts, key
     assert set(C.APPENDIX_KEYS) == {k for k, v in C.PART_OF.items() if v == C.PART_APPENDIX}
     order = [C.PART_OF[k] for k in C.DEFAULT_SECTIONS if k in C.PART_OF]
     assert [p for i, p in enumerate(order) if i == 0 or p != order[i - 1]] == [
-        C.PART_INDUSTRY, C.PART_PERFORMANCE, C.PART_OBSERVATIONS, C.PART_APPENDIX]
+        C.PART_INDUSTRY, C.PART_PERFORMANCE, C.PART_OBSERVATIONS, C.PART_BUSINESS, C.PART_APPENDIX]
 
 def test_the_scoring_summary_shows_fatal_notices_one_per_charged_off_account():
     """Aaron, 2026-11-30: "switch it to % Fatal Notices". The notebook basis counted every notice on or after a

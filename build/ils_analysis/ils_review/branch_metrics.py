@@ -269,7 +269,9 @@ def portfolio_summary(za, accttype):
     fees = num(sub.get("CollectedFees365")).fillna(0) if "CollectedFees365" in sub \
         else pd.Series(0.0, index=sub.index)
     presented = _presented_item(sub)
-    users = fees[presented]
+    # a user is an account with at least one NSF/OD item in 365 days, the definition every other slide uses; "presented"
+    # (paid or returned in 365 days) stays the presented-an-item card's own measure
+    is_user = num(sub["items365"]).fillna(0) >= 1 if "items365" in sub else presented
     odl = num(sub.get("ODLimit")) if "ODLimit" in sub else pd.Series(dtype=float)
     return {
         "n_open": int(len(sub)),
@@ -279,6 +281,7 @@ def portfolio_summary(za, accttype):
         "pct_presented": round(float(presented.mean() * 100), 1),
         "n_presented": int(presented.sum()),
         "fee_income": float(fees.sum()),
-        "avg_fee_per_user": float(users.mean()) if len(users) else None,
+        "n_users": int(is_user.sum()),
+        "avg_fee_per_user": float(fees.sum() / is_user.sum()) if is_user.any() else None,
         "median_od_limit": float(odl.median()) if len(odl) and odl.notna().any() else None,
     }

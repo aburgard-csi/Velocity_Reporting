@@ -187,18 +187,22 @@ class BranchClassification:
 
 
 def classify_branches(za, *, exclude=None, digital=None, retail=None,
-                      min_accounts=25, dominant_share=0.20):
+                      min_accounts=25, opened_days=365):
     """Bucket branch codes into retail / digital / back-office.
 
     Inference order (later rules only apply to codes not already decided):
       1. explicit `exclude` / `digital` / `retail` overrides
       2. branch *name* matched against the digital and back-office vocabularies
-      3. a single code holding more than `dominant_share` of all open accounts
-         is treated as back-office — that pattern is the core's default/holding
-         branch (UCCU's 'Corporate' carries 54% of open accounts), never a real
-         branch, and leaving it in flattens every per-branch chart
+      3. a code that holds open accounts but opened none in the last `opened_days` days (any status now) is a
+         holding code, not a branch: a branch opens accounts
       4. codes with fewer than `min_accounts` open accounts are set aside as
          operational noise rather than plotted as branches
+
+    A code is never set aside for being LARGE. Until 2026-12-01 a code holding more than 20% of open accounts was
+    called the core's default branch (UCCU's 'Corporate', which the name rule now catches); on a 2026-12 review that
+    rule held out the largest real branch from the branch-behaviour slides while the branch rankings kept it, so the
+    deck disagreed with itself. Rule 3 is skipped when the extract carries no open dates, or none in the window, so a
+    missing column never sets every branch aside.
     """
     exclude = {str(c) for c in (exclude or [])}
     digital = {str(c) for c in (digital or [])}
@@ -206,7 +210,6 @@ def classify_branches(za, *, exclude=None, digital=None, retail=None,
 
     opn = za[za["acctstatus"].astype(str).str.upper() == "O"]
     counts = opn.groupby("branch", observed=True).size()
-    total = int(counts.sum()) or 1
     names = {}
     for code, grp in opn.groupby("branch", observed=True):
         nm = ""
@@ -215,11 +218,23 @@ def classify_branches(za, *, exclude=None, digital=None, retail=None,
             nm = vals.iloc[0] if len(vals) else ""
         names[code] = nm or str(code)
 
+    # accounts opened per code in the window, every status (an account opened and since closed was still opened there)
+    opened = None
+    if "opendate" in za.columns:
+        od = pd.to_datetime(za["opendate"], errors="coerce")
+        asof = None
+        for col in ("lastupdate", "max_notice_dt"):
+            if col in za.columns:
+                m = pd.to_datetime(za[col], errors="coerce").max()
+                if pd.notna(m) and (asof is None or m > asof):
+                    asof = m
+        asof = asof if asof is not None else od.max()
+        if pd.notna(asof):
+            recent = od >= asof - pd.Timedelta(days=opened_days)
+            if recent.any():
+                opened = za.loc[recent].groupby("branch", observed=True).size()
+
     c = BranchClassification(names=names)
-    # The dominant-code rule is for a holding branch among many (UCCU's 'Corporate'); at a four-branch credit
-    # union (Dannemora FCU 1781) the main branch simply holds 45% of accounts, and the rule set aside two of the
-    # four real branches. It applies only when there are six or more codes of real size.
-    sizable = int((counts >= min_accounts).sum())
     for code, n in counts.items():
         key = str(code)
         name = names[code]
@@ -233,9 +248,9 @@ def classify_branches(za, *, exclude=None, digital=None, retail=None,
             c.digital.add(code); c.reasons[code] = "name looks like a digital channel"
         elif _matches(name, BACK_OFFICE_PATTERNS):
             c.back_office.add(code); c.reasons[code] = "name looks like a back-office unit"
-        elif sizable >= 6 and n / total > dominant_share:
+        elif opened is not None and int(opened.get(code, 0)) == 0:
             c.back_office.add(code)
-            c.reasons[code] = f"holds {n / total * 100:.0f}% of open accounts — core default branch"
+            c.reasons[code] = f"{n:,} open accounts but none opened in {opened_days} days — a holding code"
         elif n < min_accounts:
             c.back_office.add(code); c.reasons[code] = f"only {n} open accounts"
         else:

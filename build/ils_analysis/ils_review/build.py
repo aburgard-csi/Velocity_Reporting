@@ -213,6 +213,7 @@ BUILDERS = {
     "exception_items": _sec_exception_items,
     "eligibility": _client(CS.add_eligibility),
     "branch_summary": _client(CS.add_branch_summary),
+    "branch_atm": _client(CS.add_branch_atm),
     "reg_e": _client(CS.add_reg_e),
     "debit_declines": _client(CS.add_debit_declines),
     "peer_data": _client(CS.add_peer_data),

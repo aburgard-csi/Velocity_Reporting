@@ -69,13 +69,16 @@ SECTIONS = {
                 "Accounts by OD status code and user segment, personal and business.", "drivers"),
         Section("branch_summary", "Branch summary", ("zaccounts",),
                 "Items per user against eligibility and Reg E opt-in by branch, with top-ten "
-                "tables.", "client_data"),
+                "tables, and accounts opened against new-account Reg E opt-in.", "client_data"),
+        Section("branch_atm", "POS and ATM items by branch", ("zaccounts", "ztrend"),
+                "The share of NSF/OD items from POS or ATM against Reg E opt-in by branch, with the "
+                "top ten (the analysis notebook's 107_rank_atm).", "client_data"),
         Section("reg_e", "Reg E drilldown", ("zaccounts",),
                 "Opt-in by election, by account-opening year, and items and declines by election.",
                 "drivers"),
         Section("debit_declines", "Debit declines", ("zaccounts", "declines"),
-                "Debit declines by annual decline segment and by deposit score band.",
-                "client_data"),
+                "Personal debit declines by annual decline segment, and personal and business "
+                "declines by ILS limit band.", "client_data"),
         Section("scoring_personal", "ILS Scoring Summary — Personal", ("zaccounts", "ztrend"),
                 "Predictor validation: score distribution, matrix-position heat maps and default "
                 "rate by predictor band.", "scoring"),
@@ -122,21 +125,27 @@ DEFAULT_SECTIONS = [
     # the matrix and the detail tables sit in the appendix, behind them.
     "industry",
     "kpi_rollup", "fee_trends", "yoy", "nsf_share", "chargeoffs", "peers",
-    "exception_items", "usage_segments", "eligibility", "reg_e", "branch_personal", "branch_summary",
-    "calculating", "scoring_personal", "scoring_business", "pullback",
+    "exception_items", "usage_segments", "eligibility", "reg_e", "branch_personal", "branch_summary", "branch_atm",
+    "debit_declines", "calculating", "scoring_personal", "pullback",
+    "scoring_business",
     "matrix", "comm_strategies", "data_notes",
 ]
+# 2026-12-01 (a client comparison with the analysts' delivered deck): debit declines and the POS / ATM branch slide joined
+# the default, and the business Scoring Summary moved behind its own part divider, as the analysts' "Business Account
+# Summary Details" divider opens their business block; pullback moved ahead of it so the business part holds business
+# slides only.
 # "performing" (cure = back to $0 within 60 days) left the default on 2026-11-17: Aaron, "Your cure rate slides are
 # wrong. Look at the fatal notice rates in the deck that William built." The Scoring Summary's default rate by
 # predictor (the analysis notebook's CURE flag) took its place; the section still builds when named.
 # every other section is still in SECTIONS and builds when named (--sections); they are left out of the story
 # because each says less than a narrative slide, or uses the 40-day Scoring Summary basis.
 
-# The agenda's four parts. A section named here gets its part's divider (no description line) before its first
+# The agenda's parts. A section named here gets its part's divider (no description line) before its first
 # slide, and the agenda lists the parts in the order they first appear. Sections not named fall back to GROUP_DIVIDERS.
 PART_INDUSTRY = "Industry Update"
 PART_PERFORMANCE = "Program Performance"
 PART_OBSERVATIONS = "Observations and Recommended Actions"
+PART_BUSINESS = "Business Account Summary Details"
 PART_APPENDIX = "Appendix and Matrix Validation"
 PART_OF = {
     "industry": PART_INDUSTRY,
@@ -145,8 +154,9 @@ PART_OF = {
     "exception_items": PART_OBSERVATIONS, "usage_segments": PART_OBSERVATIONS, "eligibility": PART_OBSERVATIONS,
     "reg_e": PART_OBSERVATIONS, "branch_personal": PART_OBSERVATIONS, "calculating": PART_OBSERVATIONS,
     "performing": PART_OBSERVATIONS, "pullback": PART_OBSERVATIONS,
-    "scoring_personal": PART_OBSERVATIONS, "scoring_business": PART_OBSERVATIONS, "debit_declines": PART_OBSERVATIONS,
-    "branch_summary": PART_OBSERVATIONS,
+    "scoring_personal": PART_OBSERVATIONS, "debit_declines": PART_OBSERVATIONS,
+    "branch_summary": PART_OBSERVATIONS, "branch_atm": PART_OBSERVATIONS,
+    "scoring_business": PART_BUSINESS,
     "matrix": PART_APPENDIX, "comm_strategies": PART_APPENDIX,
 }
 # built after the Contact Us slide, so they sit in the appendix
