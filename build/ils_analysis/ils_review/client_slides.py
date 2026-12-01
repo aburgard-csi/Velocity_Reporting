@@ -619,26 +619,34 @@ def add_scoring_figures(dk, cfg, fr, *, section, progress=None):
     dist = RS.limit_distribution(fr, t, dk.chart_dir)
     heat = RS.odlimit_heatmap(fr, t, dk.chart_dir)
     if not (_skip(notes, dist) & _skip(notes, heat)):
-        s = dk.content("Scoring summary — limit distribution and heat map",
-                       f"Open {t.lower()} accounts: current ILS limit by user segment (left), and median limit by account age and 33-day deposits (right).",
+        left = (f"open active {t.lower()} accounts that can overdraft ({dist.numbers['accounts']:,}): current ILS limit by "
+                "user segment (left)") if dist.ok else ""
+        right = f"open {t.lower()} accounts: median limit by account age and 33-day deposits (right)" if heat.ok else ""
+        sub = "; ".join(x for x in (left, right) if x)
+        s = dk.content("Scoring summary — limit distribution and heat map", sub[:1].upper() + sub[1:] + ".",
                        section=section, source=_src(cfg, fr, "za"))
         for res, L, w in ((dist, LEFT, 6.1), (heat, 6.85, 5.98)):
             if res.ok:
                 _emit(dk, res, cfg, fr, "za")
                 _picture(s, res, L, BODY_T + 0.05, w, 4.95)
-    ct = RS.notice_crosstab_heatmap(fr, t, dk.chart_dir)
+    ct = RS.notice_crosstab_heatmap(fr, t, dk.chart_dir, cfg=cfg)
     st = RS.strat_table(fr, t)
     if not _skip(notes, ct):
         _emit(dk, ct, cfg, fr, "zt", "za")
+        cn = ct.numbers
+        sample = (f"a sample of {cn['sample']:,} of the {cn['notices']:,} notices" if cn["sample"] < cn["notices"]
+                  else f"all {cn['notices']:,} notices")
         s = dk.content("Scoring summary — notices by matrix position",
-                       f"{t} accounts, notices {ct.numbers['window'][0]} to {ct.numbers['window'][1]}, by account age and 33-day deposits at the notice.",
+                       f"{t} accounts, {sample} dated {cn['window'][0]} to {cn['window'][1]}, by account age and 33-day "
+                       "deposits at the notice.",
                        section=section, source=_src(cfg, fr, "zt", "za", extra=" ".join(ct.notes)))
         _picture(s, ct, LEFT, BODY_T + 0.05, 7.3, 4.95)
         T.band_real(s, 8.1, BODY_T + 0.05, 4.73, "HOW TO READ IT")
         T.bullets_real(s, 8.1, BODY_T + 0.55, 4.73, 4.0, [
-            "Each cell counts the notices that fired at that account age and 33-day deposit level.",
-            "Notices concentrate where accounts are older and deposits run $3,001 to $6,000; the youngest accounts carry the fewest.",
-            "Compare with the limit heat map: the limit rises along both axes.",
+            "Each cell counts the " + ("sampled " if cn["sample"] < cn["notices"] else "")
+            + "notices that fired at that account age and 33-day deposit level.",
+            cn["read"],
+            "Compare with the limit heat map on the previous slide, which shows the median limit at each age and deposit level.",
         ], size=14)
     if st and st["rows"]:
         s = dk.content("Scoring summary — limit band profile",

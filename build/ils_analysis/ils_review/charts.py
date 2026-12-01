@@ -352,6 +352,8 @@ def predictor_bubble(bands, rates, counts, out_path, *, title, xlabel,
     sizes = 30 + (counts / (counts.max() or 1)) * 700
     ax.scatter(x, rates, s=sizes, color=T.HEX["navy"], zorder=3, alpha=0.92)
     for xi, r, n, s in zip(x, rates, counts, sizes):
+        if not n or not np.isfinite(r):              # an empty band kept on the axis: a tick, no bubble, no label
+            continue
         # clear the bubble: its radius in points is sqrt(area) / 2
         ax.annotate(f"{int(n):,}", (xi, r), (0, 6 + np.sqrt(s) / 2), textcoords="offset points",
                     ha="center", fontsize=9, color=T.HEX["subtle"])
@@ -362,7 +364,7 @@ def predictor_bubble(bands, rates, counts, out_path, *, title, xlabel,
         ax.axhline(avg_line, color=T.HEX["orange"], linestyle="--", linewidth=1.6, zorder=2)
         key += f"   ·   dashed line = all notices, {avg_line:.2f}%"
     ax.text(0.0, 1.015, key, transform=ax.transAxes, ha="left", va="bottom", fontsize=8.5, color=T.HEX["subtle"])
-    top = float(np.nanmax(rates)) if len(rates) else 1.0
+    top = float(np.nanmax(rates)) if np.isfinite(rates).any() else 1.0
     ax.set_ylim(0, max(top * 1.20, (avg_line or 0) * 1.2, 1.0))   # room for the count above the highest bubble
     ax.set_xticks(x)
     ax.set_xticklabels(bands, rotation=45, ha="right", fontsize=10, color=T.HEX["subtle"])

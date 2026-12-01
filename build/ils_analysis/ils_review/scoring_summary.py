@@ -43,9 +43,12 @@ documented definitions where they hold and from the hand-built deck where they d
     5% in bands 3-5 and are off in the first band (the deck's loss figures come from a charge-off
     table the extract does not carry). Each figure's comparison is written to its sidecar.
 
-The band edges and labels for the six predictors are in `PREDICTORS` exactly as transcribed by the
-analysis team; `DECK_BANDS` overrides the three whose bands in the hand-built deck differ (Days OD,
-Windfall Ratio, ILS Limit), and `predictors(basis)` picks the set.
+The band edges and labels for the six predictors are in `PREDICTORS` as transcribed by the analysis
+team, in the notebook's order (Days On Book, 33 Day Deposits, 33 Day Deposit Count, ILS Limit, Days OD,
+Windfall Ratio); the deposit-count bands are the notebook's `dept33_cut` (2026-12-01). `DECK_BANDS`
+overrides the three whose bands in the hand-built deck differ (Days OD, Windfall Ratio, ILS Limit), and
+`predictors(basis)` picks the set. The Windfall Ratio slide is the notebook's "Analysis 2" ratio at each
+notice (`notice_windfall`), read from the ZTrend's 33-, 66-, 99- and 124-day deposit totals.
 """
 from __future__ import annotations
 
@@ -76,6 +79,7 @@ class Predictor:
     edges: Optional[tuple] = None   # numeric upper bounds (inclusive) matching `bands`
     note: str = ""
     losses: bool = True        # the Days OD table carries no Losses / Loss Rate columns
+    keep_empty: bool = False   # the chart keeps every band up to the matrix maximum, empty ones too (ILS Limit)
 
 
 PREDICTORS = (
@@ -101,9 +105,20 @@ PREDICTORS = (
     Predictor(
         "dep33_count", "33 Day Deposit Count", "ILS Predictor: 33 Day Deposit Count",
         "ztrend.depcount33",
-        ("0", "1", "2", "3", "4", "5", "6-7", "8-9", "10-12", "13-15", "16-20", "21+"),
-        (0, 1, 2, 3, 4, 5, 7, 9, 12, 15, 20, np.inf),
+        # the analysis notebook's dept33_cut (cell 111): five-deposit steps after 1 deposit, everything past 40 in one band
+        ("0", "1", "2-5", "6-10", "11-15", "16-20", "21-25", "26-30", "31-35", "36-40", "41+"),
+        (0, 1, 5, 10, 15, 20, 25, 30, 35, 40, np.inf),
         "Number of deposits in the rolling 33-day window at each notice.",
+    ),
+    # ILS Limit, Days OD, Windfall Ratio: the notebook's order (cell 116) and the hand-built deck's (slides 49-54)
+    Predictor(
+        "ils_limit", "ILS Limit", "ILS Predictor: ILS Limit @ Time of OD",
+        "ztrend.limit (falls back to zaccounts.ODLimit)",
+        ("NO SCORE", "1 to 50", "51-100", "101-150", "151-250", "251-350", "351-500",
+         "501-750", "751-1000", "1001-1250", "1251-1500", "1500-1750", "1751-2000",
+         "2000+"),
+        (0, 50, 100, 150, 250, 350, 500, 750, 1000, 1250, 1500, 1750, 2000, np.inf),
+        "The ILS-assigned limit in force when the notice fired.",
     ),
     Predictor(
         "days_od", "Days OD", "ILS Predictor: Days Overdrawn",
@@ -121,15 +136,6 @@ PREDICTORS = (
         (None, 0.25, 0.50, 0.75, 1.00, 1.25, 1.50, 2.00, 3.00, np.inf),
         "Ratio of the largest deposit to typical deposit volume.",
     ),
-    Predictor(
-        "ils_limit", "ILS Limit", "ILS Predictor: ILS Limit @ Time of OD",
-        "ztrend.limit (falls back to zaccounts.ODLimit)",
-        ("NO SCORE", "1 to 50", "51-100", "101-150", "151-250", "251-350", "351-500",
-         "501-750", "751-1000", "1001-1250", "1251-1500", "1500-1750", "1751-2000",
-         "2000+"),
-        (0, 50, 100, 150, 250, 350, 500, 750, 1000, 1250, 1500, 1750, 2000, np.inf),
-        "The ILS-assigned limit in force when the notice fired.",
-    ),
 )
 
 PREDICTORS_BY_KEY = {p.key: p for p in PREDICTORS}
@@ -144,19 +150,26 @@ DECK_BANDS = {
         source="ztrend.noticedate minus ztrend.Last_Positive_Date",
         xlabel="ILS Predictor: Days Overdrawn @ Time of OD",
         note="Days since the account last had a positive balance, at each notice."),
+    # The notebook's "Analysis 2" windfall (cell 111), at each notice: 33-day deposits over the average of the 66-, 99-
+    # and 124-day deposit totals, blanks read as $0. A ratio with no deposit history (0/0, or deposits over a zero
+    # average) reads -1 there and falls outside every band, so those notices are not in the table.
     "windfall": dict(
         bands=("0-0.1", "0.1-0.33", "0.33-0.66", "0.66-1.3", "1.3-2.5", "2.5-5", "5+"),
-        edges=(0.1, 0.33, 0.66, 1.3, 2.5, 5, np.inf)),
+        edges=(0.1, 0.33, 0.66, 1.3, 2.5, 5, np.inf),
+        source="ztrend.deptotal33 / ((deptotal66 + deptotal99 + deptotal124) / 3)",
+        note="33-day deposits over the average of the 66-, 99- and 124-day deposit totals, at each notice."),
     "ils_limit": dict(
+        keep_empty=True,
         bands=("NO SCORE", "1 to 50", "51-100", "101-150", "151-250", "251-350", "351-500", "501-750", "751-1000",
                "1001-1250", "1251-1500", "1500-1750", "1751-2000", "2001-2500", "2501+"),
         edges=(0, 50, 100, 150, 250, 350, 500, 750, 1000, 1250, 1500, 1750, 2000, 2500, np.inf)),
 }
 
 
-# Windfall Ratio is the Windfall Deposit trend's input; Aaron wants trends shown as On / Off only
-# (2026-11-04), so the predictor is not built into the deck. It stays in PREDICTORS for diffing.
-NOT_IN_DECK = {"windfall"}
+# Predictors kept in the registry but not drawn. Windfall Ratio was held out from 2026-11-04 (trends are shown On / Off
+# only); since 2026-12-01 it is drawn again as a predictor slide, the hand-built deck's slides 54 and 63 (the notebook's
+# "Analysis 2" ratio, not the matrix trend), so nothing is held out.
+NOT_IN_DECK = frozenset()
 
 
 def predictors(basis="deck"):
@@ -170,7 +183,7 @@ def predictors(basis="deck"):
         o = DECK_BANDS.get(p.key)
         out.append(Predictor(p.key, p.title, o.get("xlabel", p.xlabel), o.get("source", p.source),
                              tuple(o["bands"]), tuple(o["edges"]), o.get("note", p.note),
-                             o.get("losses", True)) if o else p)
+                             o.get("losses", True), o.get("keep_empty", False)) if o else p)
     return tuple(out)
 
 
@@ -190,6 +203,8 @@ class PredictorResult:
     window_label: str = ""
     rate_label: str = "Default Rate"    # "% Fatal Notices" on the notebook basis (the R scripts' FATAL2)
     notes: list = field(default_factory=list)
+    # the chart's x axis when it keeps empty bands (Predictor.keep_empty): [(band, notices, rate or None)]; else empty
+    axis: list = field(default_factory=list)
 
     def validate(self):
         n = len(self.bands)
@@ -217,6 +232,9 @@ def _band_values(p, n):
         v = n["days_to_positive"]
         return v, pd.Series(True, index=n.index)
     if p.key == "windfall":
+        if "deptotal124" in p.source:
+            v = notice_windfall(n)
+            return v, v >= 0                            # -1 (no deposit history) falls outside the notebook's bands
         v = n["windfall"]
         return v, v.notna()
     if p.key == "ils_limit":
@@ -225,15 +243,66 @@ def _band_values(p, n):
     raise KeyError(p.key)
 
 
-def compute_predictor(predictor, fr, cfg, accttype):
-    """One predictor's banded table for one account type, or None when the extract cannot support it.
-    `fr` is the shared `r_common.Frame` (the loaded extracts plus the notice-level columns)."""
+DEP_COLUMNS = ("deptotal33", "deptotal66", "deptotal99", "deptotal124")
+
+
+def notice_windfall(n):
+    """The analysis notebook's windfall ratio per notice (cell 111): DEPT33 / ((DEPT66 + DEPT99 + DEPT124) / 3), each
+    blank read as 0, and -1 where the ratio is undefined or infinite (no deposit history)."""
+    d = {c: pd.to_numeric(n[c], errors="coerce").fillna(0.0).astype(float) for c in DEP_COLUMNS}
+    with np.errstate(divide="ignore", invalid="ignore"):
+        v = d["deptotal33"] / ((d["deptotal66"] + d["deptotal99"] + d["deptotal124"]) / 3)
+    return v.where(np.isfinite(v), -1.0)
+
+
+def deposit_history(fr, cfg=None):
+    """The four deposit totals per notice (the largest per account and notice date, as the notebook aggregates them),
+    indexed by acctid and noticedate, or None when the ZTrend extract does not carry them. Taken from the loaded ZTrend
+    when it holds all four; otherwise those columns alone are read from the ZTrend file (the loader reads deptotal33
+    and deptotal66 only). Kept on the frame, so the file is read once per build."""
+    cached = getattr(fr, "_deposit_history", False)
+    if cached is not False:
+        return cached
+    out = None
+    try:
+        zt = fr.zt
+        d = None
+        if zt is not None and all(c in zt.columns for c in DEP_COLUMNS):
+            d = zt[["acctid", "noticedate", *DEP_COLUMNS]].copy()
+        else:
+            path = getattr(cfg, "ztrend_path", None)
+            if path and os.path.isfile(str(path)):
+                from . import ils_data
+                cols = {"acctid": ["acctid"], "noticedate": ["noticedate"], **{c: [c] for c in DEP_COLUMNS}}
+                d = ils_data._read_selective(path, cols)
+                if all(c in d.columns for c in ("acctid", "noticedate", *DEP_COLUMNS)):
+                    d["acctid"] = d["acctid"].astype(str).str.strip()
+                    d["noticedate"] = pd.to_datetime(d["noticedate"], errors="coerce")
+                else:
+                    d = None
+        if d is not None:
+            for c in DEP_COLUMNS:
+                d[c] = pd.to_numeric(d[c], errors="coerce")
+            out = d.groupby(["acctid", "noticedate"], sort=False)[list(DEP_COLUMNS)].max()
+    except Exception:                                   # a missing or unreadable column must not take the section down
+        out = None
+    try:
+        fr._deposit_history = out
+    except AttributeError:
+        pass
+    return out
+
+
+def scoring_notices(fr, cfg, accttype):
+    """(notices, window start, window end) for one account type: the population every Scoring Summary figure reads,
+    the predictor tables and the notices-by-matrix-position heat map alike. On the notebook basis it is the notebook's
+    `risk_set` (cells 36 and 111): notices from 425 to 60 days before the newest notice, with a limit, at or under the
+    matrix maximum. Otherwise 365 days ending 60 days before the as-of date. None when there is no ZTrend."""
     n = fr.notices
     if n is None:
         return None
     basis = getattr(cfg, "default_basis", "notebook")
     if basis == "notebook" and "nb_default" in n.columns:
-        # The notebook's window and population: notices from 425 to 60 days before the newest notice, with a limit.
         top = n["noticedate"].max()
         lo, hi = top - pd.Timedelta(days=425), top - pd.Timedelta(days=60)
         w = n[(n["accttype"] == accttype) & (n["noticedate"] >= lo) & (n["noticedate"] <= hi) & n["limit"].notna()]
@@ -243,8 +312,39 @@ def compute_predictor(predictor, fr, cfg, accttype):
     else:
         lo, hi = fr.scoring_window()
         w = n[(n["accttype"] == accttype) & (n["noticedate"] >= lo) & (n["noticedate"] <= hi)]
+    return w, lo, hi
+
+
+def _default_flag(w, basis, cfg, fr):
+    """Which notices count against the rate: the fatal notice on the notebook basis (the R scripts' FATAL2), else
+    repayment more than the basis's days after the notice (never-repaid counted only by the README rule)."""
+    if basis == "notebook" and "nb_fatal" in w.columns:
+        return w["nb_fatal"].astype(bool)
+    if basis == "readme":
+        days = getattr(cfg, "default_repayment_days", 30)
+        return w["days_to_positive"].isna() | (w["days_to_positive"] > days)
+    return w["days_to_positive"] > fr.default_days
+
+
+def compute_predictor(predictor, fr, cfg, accttype):
+    """One predictor's banded table for one account type, or None when the extract cannot support it.
+    `fr` is the shared `r_common.Frame` (the loaded extracts plus the notice-level columns)."""
+    got = scoring_notices(fr, cfg, accttype)
+    if got is None:
+        return None
+    w, lo, hi = got
+    basis = getattr(cfg, "default_basis", "notebook")
     if w.empty:
         return None
+    if predictor.key == "windfall" and "deptotal124" in predictor.source:
+        hist = deposit_history(fr, cfg)
+        if hist is None:
+            return None
+        w = w.drop(columns=[c for c in DEP_COLUMNS if c in w.columns]).join(hist, on=["acctid", "noticedate"])
+    # The dashed line is every notice in the window, as the notebook draws it (one rate over the whole risk set, cell
+    # 113), not only the notices this predictor can band: Windfall Ratio leaves out notices with no deposit history,
+    # and its line read lower than every other slide's for that reason alone.
+    avg_all = float(_default_flag(w, basis, cfg, fr).mean() * 100)
     val, ok = _band_values(predictor, w)
     keep = ok.to_numpy()
     w, val = w[keep], val[keep]
@@ -263,15 +363,11 @@ def compute_predictor(predictor, fr, cfg, accttype):
         # count every notice on or after that date (nb_default, the notebook's CURE flag), which ran four to ten times
         # the fatal rate in every band: 1174's 2,000+ personal band read 4.98% against 0.44% fatal, where fatal notice
         # rates are expected at 2% or less at the highest limits and higher at the lower ones.
-        w["dflt"] = w["nb_fatal"]
+        w["dflt"] = _default_flag(w, basis, cfg, fr)
         loss_by = w.groupby("band")["nb_loss"].sum()      # fatal notices, plus the earliest notice of an account with no last positive date
     else:
-        if basis == "readme":
-            days = getattr(cfg, "default_repayment_days", 30)
-            w["dflt"] = w["days_to_positive"].isna() | (w["days_to_positive"] > days)
-        else:
-            days = fr.default_days
-            w["dflt"] = w["days_to_positive"] > days
+        days = getattr(cfg, "default_repayment_days", 30) if basis == "readme" else fr.default_days
+        w["dflt"] = _default_flag(w, basis, cfg, fr)
         # losses: charge-off dollars once per account, in the band of its first defaulting notice
         first = w[w["dflt"] & w["co"]].sort_values("noticedate").drop_duplicates("acctid", keep="first")
         loss_by = first.groupby("band")["co_amt"].sum()
@@ -285,9 +381,19 @@ def compute_predictor(predictor, fr, cfg, accttype):
         losses=[float(loss_by.get(i, 0.0)) for i in rows],
         default_rate=[float(g.loc[i, "d"] / g.loc[i, "n"] * 100) for i in rows],
         loss_rate=[float(loss_by.get(i, 0.0) / g.loc[i, "fees"] * 100) if g.loc[i, "fees"] else 0.0 for i in rows],
-        avg_default_rate=float(w["dflt"].mean() * 100),
+        avg_default_rate=avg_all,
         window_label=f"{str(lo)[:10]} to {str(hi)[:10]}",
         rate_label=FATAL_LABEL if fatal else "Default Rate")
+    if predictor.keep_empty:
+        # The notebook's bubble chart keeps every band of the cut on its axis, empty ones too (William's ILS Limit chart
+        # runs to the band holding the matrix maximum), while its table lists only bands with notices. With a matrix maximum the axis
+        # runs to the band holding it; without one, to the last band with notices.
+        cap = (getattr(fr, "max_limit", None) or {}).get(accttype) if basis == "notebook" else None
+        last = max(rows)
+        if cap:
+            last = max(last, max(i for i in range(len(labels)) if i == 0 or edges[i - 1] < cap))
+        res.axis = [(labels[i], int(g.loc[i, "n"]) if i in g.index else 0,
+                     float(g.loc[i, "d"] / g.loc[i, "n"] * 100) if i in g.index else None) for i in range(last + 1)]
     if days is None:
         res.notes.append(f"{predictor.title} ({accttype}): window {res.window_label}; {FATAL_LABEL} = fatal notices over all "
                          "notices in the band, a fatal notice being a charged-off account's one notice nearest its last "
@@ -421,6 +527,10 @@ def add_scoring_section(dk, cfg, loaded, accttype, *, section, divider=False, pr
             result = compute_predictor(p, fr, cfg, accttype)
         except Exception as exc:                        # one predictor failing must not kill the run
             notes.append(f"Scoring Summary '{p.title}' ({accttype}) failed to compute: {type(exc).__name__}: {exc}")
+        if result is None and p.key == "windfall" and "deptotal124" in p.source and deposit_history(fr, cfg) is None:
+            notes.append(f"Scoring Summary '{p.title}' ({accttype}) was skipped: the ZTrend extract does not carry the "
+                         "deptotal33, deptotal66, deptotal99 and deptotal124 columns the ratio is calculated from.")
+            continue
         if result is None:
             notes.append(f"Scoring Summary '{p.title}' ({accttype}) was skipped: no notices in the window carry a value for it.")
             continue
@@ -433,6 +543,16 @@ def add_scoring_section(dk, cfg, loaded, accttype, *, section, divider=False, pr
         cap = (getattr(fr, "max_limit", None) or {}).get(accttype)
         if cap and getattr(cfg, "default_basis", "notebook") == "notebook":
             src += f" Notices with a limit above the matrix maximum (${cap:,.0f}) are left out, as the notebook does."
+        if result.axis:
+            ax_b = [a for a, _, _ in result.axis]
+            ax_n = [n_ for _, n_, _ in result.axis]
+            ax_r = [np.nan if r_ is None else r_ for _, _, r_ in result.axis]
+            empty = [a for a, n_, _ in result.axis if not n_]
+            if empty:
+                src += (f" The chart keeps the bands with no notices ({', '.join(empty)}) on its axis, as the analysis "
+                        "notebook draws them; the table lists only the bands with notices.")
+        else:
+            ax_b, ax_n, ax_r = result.bands, result.notices, result.default_rate
         slide = dk.content(f"Scoring Summary: {p.title}", subtitle, section=section, source=src)
         _render_table(dk, slide, result, losses_withheld=bool(bad_co))
         chart_h = BODY_BOTTOM - BODY_TOP - (0.45 if bad_co else 0.0)    # the flag line sits under the chart
@@ -443,7 +563,7 @@ def add_scoring_section(dk, cfg, loaded, accttype, *, section, divider=False, pr
                            12, T.SUBTLE, False, T.PP_ALIGN.LEFT, T.BODY, T.MSO_ANCHOR.TOP)
         png = os.path.join(dk.chart_dir, f"scoring_{p.key}_{accttype.lower()}.png")
         chart_label = result.rate_label if result.rate_label.startswith("%") else f"% {result.rate_label}"
-        C.predictor_bubble(result.bands, result.default_rate, result.notices, png,
+        C.predictor_bubble(ax_b, ax_r, ax_n, png,
                            title=f"{chart_label} by {p.title}  ·  {result.window_label}", xlabel=p.xlabel,
                            ylabel=chart_label, avg_line=result.avg_default_rate, figsize=(CHART_W, chart_h - 0.05))
         T.image_real(slide, png, CHART_L, BODY_TOP, CHART_W, chart_h)
@@ -453,7 +573,8 @@ def add_scoring_section(dk, cfg, loaded, accttype, *, section, divider=False, pr
                                         "notices": result.notices, "collected_fees": result.collected_fees,
                                         "losses": result.losses, "rate_label": result.rate_label,
                                         "rate_pct": result.default_rate, "loss_rate_pct": result.loss_rate,
-                                        "avg_rate_pct": result.avg_default_rate},
+                                        "avg_rate_pct": result.avg_default_rate,
+                                        "chart_axis": ax_b},
                             "notes": result.notes})
         rendered += 1
     if rendered:
