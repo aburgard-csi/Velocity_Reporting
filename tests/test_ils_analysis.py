@@ -452,7 +452,7 @@ def _deck(tmp_path):
 
 def test_deck_limit_dividers_and_default_story():
     from ils_review import config as C
-    assert C.MAX_SLIDES == 50
+    assert C.SLIDE_GOAL == 50 and not hasattr(C, "MAX_SLIDES")      # a goal, not a cap (2026-12-01)
     assert {"yoy", "usage_segments", "peers", "industry"} <= set(C.DEFAULT_SECTIONS)
     assert C.NO_DIVIDER_GROUPS <= set(C.GROUP_DIVIDERS) and {"calc", "perform", "pullback"}.isdisjoint(C.NO_DIVIDER_GROUPS)
 
