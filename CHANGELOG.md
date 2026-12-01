@@ -48,6 +48,34 @@ A comparison of one client's deck with the analysts' delivered deck for the same
 - **Fees per user** on the branch overview now uses the deck's user definition (an NSF/OD item in 365 days). The card names its user count, and the subtitle names the back-office codes held out.
 - **Business divider:** a fifth agenda part, "Business Account Summary Details", opens the business Scoring Summary, as the analysts' divider does. The pullback slide moves ahead of it, so the part holds business slides only.
 - `tests/test_ils_accounts_notebook.py`; `tests/test_ils_analysis.py` updated for the fifth part and the Scored column.
+## 2026-12-01 — ILS Analysis Scoring Summary: the analysis notebook's predictors, bands and sample; four notes worded from their figures
+
+Summary: The ILS Analysis deck's Scoring Summary now matches the analysis team's notebook. It adds a Windfall Ratio slide for personal and business accounts and puts the predictors in the notebook's order. Deposit counts use the notebook's bands, and the ILS Limit chart keeps its empty bands. The notices-by-matrix-position heat map uses the same window and sample as the notebook. The limit histogram counts the same accounts as its table. Four speaker notes and one title now state what their figures show. The rate shown, % Fatal Notices, is unchanged.
+
+- **Windfall Ratio is back as a predictor slide**, the hand-built deck's personal and business Windfall slides. It was held out on 2026-11-04 because the matrix trends are shown On / Off only; this slide uses the notebook's "Analysis 2" ratio at each notice, not the trend.
+  - Formula (cell 111): 33-day deposits over the average of the 66-, 99- and 124-day deposit totals, blanks read as $0, in the bands 0-0.1 to 5+.
+  - A notice with no deposit history has no ratio, so it is left out of the table, as the notebook leaves it out.
+  - The ZTrend loader reads only two of the four deposit totals, so `scoring_summary.deposit_history` reads the four columns from the ZTrend file once per build.
+  - On the client it was checked against, notices, collected fees and losses match the hand-built tables band by band.
+- **Order:** Days On Book, 33 Day Deposits, 33 Day Deposit Count, ILS Limit, Days OD, Windfall Ratio (notebook cell 116). ILS Limit used to come after Days OD.
+- **33 Day Deposit Count** uses the notebook's `dept33_cut`: 0, 1, 2-5, 6-10, then steps of five to 36-40, then 41+. It replaces twelve bands of our own, one of which straddled two of the notebook's.
+- **The ILS Limit chart keeps its empty bands** up to the band holding the matrix maximum, as the notebook's chart does. The table still lists only bands with notices, and the speaker notes name the empty bands.
+- **The dashed average line** on every predictor slide is now every notice in the window, the notebook's one rate. Windfall Ratio's line had read lower than the other slides' because it left out the notices with no ratio.
+- **Notices by matrix position:**
+  - It now reads the predictor slides' window and population (`scoring_summary.scoring_notices`). It had used the as-of date minus 60 days, a window three days off.
+  - It counts the notebook's sample: 10,000, 20,000, 50,000 or 100,000 notices by population, seed 9001. That reproduces the hand-built figure's row totals exactly. The note had said the hand-built figure sampled 100,000.
+  - The age rows cut at 3,650 days, as the notebook's do. The top row was labelled "10+ Yrs" but held 9 years and over; the band below it now reads "3-10 Yrs".
+  - The "how to read it" line was a constant; it now names the cell with the most notices from the grid. The dollar axis labels no longer render as mathtext.
+- **Limit distribution:** the histogram now counts open active accounts that can overdraft, the population of the limit band profile table beside it. It had no CanOverdraft filter and counted more accounts than its own table.
+- **Limit band profile:** a blank 33-day deposit count, 33-day deposit amount or 365-day deposit amount counts as no deposits, as the notebook reads it. This reproduces the hand-built medians.
+- **Speaker notes and a title now worded from their figures** (`analysis_slides.yoy_say_first`, `story_slides.*_say_first`):
+  - Year over year said "fees are higher than a year ago" over a fall in fees. It now follows the +/-2% band: almost flat, up with the figures, or "did not increase" with the figures.
+  - The NSF share title stated one month's share as if it were the year's. It now states the last 12 complete months' share.
+  - The charge-offs note said "a small share" over a ratio near one in four. It now states the ratio.
+  - The limit-changes note said "many accounts have already moved" under a title of a few percent. It now states the count and the share.
+  - The heavy-user note says "most" only when the group holds more than half of the fees.
+- **Charts:** `charts.predictor_bubble` draws a band with no notices as a tick with no bubble or label.
+- `tests/test_ils_scoring_parity.py` covers all of the above, synthetic data only. Each speaker-note test builds the slide and fails if its sentence contradicts the figures. `tests/test_ils_analysis.py` pins the new predictor order.
 
 ## 2026-12-01 — ILS Analysis decks: no "-ANL-" in the file name
 

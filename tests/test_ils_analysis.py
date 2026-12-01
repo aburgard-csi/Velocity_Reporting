@@ -268,11 +268,14 @@ def test_communication_strategies_only_when_active():
     assert any("None active" in shp.text_frame.text for s in sh2.prs.slides for shp in s.shapes if shp.has_text_frame)
 
 
-def test_strategic_refunds_and_windfall_are_not_in_the_deck():
+def test_strategic_refunds_are_not_in_the_deck_and_the_predictors_follow_the_notebook():
+    """Strategic refunds stay out. The Scoring Summary predictors are the notebook's six in its order (cell 116, the
+    hand-built deck's slides 49-54): ILS Limit before Days OD, and Windfall Ratio back in last (2026-12-01)."""
     from ils_review.config import SECTIONS, DEFAULT_SECTIONS
     import ils_review.matrix_data as MD
     assert "strategic_refunds" not in SECTIONS and "strategic_refunds" not in DEFAULT_SECTIONS
-    assert "windfall" not in {p.key for p in SS.predictors("deck")}
+    assert [p.key for p in SS.predictors("deck")] == ["days_on_book", "dep33_amt", "dep33_count", "ils_limit", "days_od",
+                                                      "windfall"]
     assert not hasattr(MD, "has_strategic_refunds")
 
 

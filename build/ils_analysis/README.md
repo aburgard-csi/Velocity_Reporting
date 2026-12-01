@@ -66,7 +66,8 @@ See `Build Artifacts\ils_analysis\out\INVENTORY.md` for the slide-by-slide map, 
 figure and how closely it matches the hand-built Achieva deck. In short: KPI rollup, fee trending, paid vs returned,
 exception items by channel (the DBIC's paid and returned items with ZTrend's median item amount, one slide; the treemaps when
 there is no DBIC channel table), eligibility, Reg E tables, debit-decline segmentation and the Scoring Summary tables
-reproduce the deck's figures from the extracts; the not-repaid chart, branch bubbles, alluvial, windfall predictor and
+(the Windfall Ratio predictor included, from ZTrend's 33-, 66-, 99- and 124-day deposit totals, since 2026-12-01)
+reproduce the deck's figures from the extracts; the not-repaid chart, branch bubbles, alluvial and
 the deck's "open active" population are close but depend on definitions that are not in the extracts; the peer NSF / OD
 fee slides need ILS-wide data and are labelled placeholders.
 
@@ -101,7 +102,11 @@ fee slides need ILS-wide data and are labelled placeholders.
   `ACTIVITY` flag (cell 38), which reproduces the analyst decks' figure exactly. It replaced a 240-day deposit window fitted
   on Achieva, which ran -3% to +9% on twelve other clients.
 * **Bands.** `scoring_summary.DECK_BANDS` overrides the three predictors whose bands differ in the deck (Days OD, Windfall Ratio,
-  ILS Limit); `predictors("readme")` is the analysis registry.
+  ILS Limit); `predictors("readme")` is the analysis registry. The predictors run in the notebook's order (Days On Book,
+  33 Day Deposits, 33 Day Deposit Count, ILS Limit, Days OD, Windfall Ratio), the deposit count in the notebook's bands
+  (0, 1, 2-5, then steps of five to 41+), and the ILS Limit chart keeps its empty bands up to the matrix maximum.
+* **Notices by matrix position.** The predictor slides' window and population, sampled as the notebook samples them
+  (10,000 / 20,000 / 50,000 / 100,000 notices by population, seed 9001), account age cut at 3,650 days.
 
 The 40-day default was fitted to one client (Achieva) and tested on a second (Affinity, built with no code change); it
 held to about 0.6 pt on mature accounts but not on accounts under 30 days old. Treat it as unconfirmed with the analysis
