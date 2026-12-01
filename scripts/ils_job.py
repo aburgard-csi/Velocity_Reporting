@@ -30,13 +30,30 @@ for p in (REPO / "build", HERE):
 ILS_DIRNAME = "ILS"
 # review / review_prep: the ILS Review card's two decks (scripts/ils_review_runs.py, 2026-11-24), the ILS Program
 # Analysis deck and the same deck with the client's prep slides merged in
+# The analysis deck carries no tag (Aaron, 2026-12-01: "Drop the -ANL- section"): its title says what it is. Decks
+# delivered before then carry "-ANL-", so LEGACY_TAGS keeps them found, and archived when their replacement lands.
 TITLES = {"pgl": ("PGL", "ILS Pre-Go-Live Review"), "kickoff": ("KO", "ILS Kickoff"),
-          "review": ("ANL", "ILS Analysis"), "review_prep": ("REV", "ILS Review")}
+          "review": ("", "ILS Analysis"), "review_prep": ("REV", "ILS Review")}
+LEGACY_TAGS = {"review": ("ANL",)}
+
+
+def deck_name(kind, cid, period, name, tag=None):
+    """`<id>-<yyyy.mm>-ILS-[<tag>-]<client> <title>.pptx`, the name a delivered deck of this kind carries."""
+    t, title = TITLES[kind]
+    t = t if tag is None else tag
+    return f"{cid}-{period}-ILS-{t + '-' if t else ''}{name} {title}.pptx"
+
+
+def deck_glob(kind, cid):
+    """The glob that finds this client's delivered decks of this kind in `Outputs/<CSM>/ILS/`. An untagged kind is
+    matched by its title, which also finds the decks named before its tag was dropped."""
+    tag, title = TITLES[kind]
+    return f"{cid}-*-ILS-{tag}-*.pptx" if tag else f"{cid}-*-ILS-*{title}.pptx"
 
 
 def deliver(kind, cid, deck, period, client_name):
-    """Copy a finished deck to `Outputs/<CSM>/ILS/` as `<id>-<yyyy.mm>-ILS-<PGL|KO>-<client> <title>.pptx`
-    (James Gilmore, 2026-10-29: "the decks should be going in the respective output folders").
+    """Copy a finished deck to `Outputs/<CSM>/ILS/` as `deck_name` gives it: `<id>-<yyyy.mm>-ILS-<PGL|KO|REV>-<client>
+    <title>.pptx`, or no tag for the analysis deck (James Gilmore, 2026-10-29: "the decks should be going in the respective output folders").
 
     A subfolder, not `Outputs/<CSM>/` itself: the ARS readers (the rebuild check, the In Outputs chip,
     deck readiness, the dashboard, the supersede step) take any `<id>-<period>-*.pptx` there for the
@@ -46,20 +63,22 @@ def deliver(kind, cid, deck, period, client_name):
     import re
     import shutil
     import rpe_env as R
-    tag, title = TITLES[kind]
     name = re.sub(r'[<>:"/\\|?*]', "", str(client_name or cid)).strip() or str(cid)
     dest_dir = R.client_outputs(cid, create=True) / ILS_DIRNAME
     dest_dir.mkdir(exist_ok=True)
-    dest = dest_dir / f"{cid}-{period}-ILS-{tag}-{name} {title}.pptx"
-    if dest.exists():
+    dest = dest_dir / deck_name(kind, cid, period, name)
+    # the deck this one replaces: the same name, or the same deck under a tag it no longer carries
+    for prev in [dest] + [dest_dir / deck_name(kind, cid, period, name, tag=t) for t in LEGACY_TAGS.get(kind, ())]:
+        if not prev.exists():
+            continue
         arch = dest_dir / R.ARCHIVE_DIRNAME
         arch.mkdir(exist_ok=True)
         stamp = _d.date.today().isoformat()
-        old, k = arch / f"{dest.stem} (superseded {stamp}){dest.suffix}", 1
+        old, k = arch / f"{prev.stem} (superseded {stamp}){prev.suffix}", 1
         while old.exists():
             k += 1
-            old = arch / f"{dest.stem} (superseded {stamp}-{k}){dest.suffix}"
-        shutil.move(str(dest), str(old))
+            old = arch / f"{prev.stem} (superseded {stamp}-{k}){prev.suffix}"
+        shutil.move(str(prev), str(old))
         print(f"archived the deck it replaces: {old}")
     shutil.copy2(str(deck), str(dest))
     print(f"in Outputs: {dest}")
