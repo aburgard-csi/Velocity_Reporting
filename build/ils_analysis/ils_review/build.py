@@ -36,6 +36,7 @@ from . import standard_slides
 from . import client_slides as CS
 from . import dbic
 from . import dbic_slides
+from . import fi_profile
 from . import ds_analysis as DS
 from . import ds_logic
 from . import ds_slides
@@ -519,6 +520,10 @@ def build_review(cfg: BuildConfig, progress=None):
             if os.environ.get("ILS_REVIEW_DEBUG"):
                 traceback.print_exc()
     n_appendix = len(dk.deferred)
+    # the FedFis profile (the analysts' slide 28): a missing file or row is said on the Data Notes page, so look first
+    fi_row, fi_why, _ = fi_profile.load(cfg.client_id, cfg)
+    if fi_row is None:
+        run.notes.append(f"Financial institution profile not built: {fi_why}.")
     _slide_data_notes(run, "data_notes")
     if PART_APPENDIX not in done_parts and len(dk.generated) > n_before_deferred:
         _part_divider(PART_APPENDIX, dk.generated[n_before_deferred], "appendix")
@@ -537,6 +542,15 @@ def build_review(cfg: BuildConfig, progress=None):
             _move_before(dk.prs, dp, ref2)
     except Exception as exc:
         run.errors.append(f"About this data failed to build — {type(exc).__name__}: {exc}.")
+    # the institution profile follows it (Aaron, 2026-12-01: "I believe slide 28 comes from FedFis")
+    if fi_row is not None:
+        ref3 = dk.prs.slides[3] if len(dk.prs.slides) > 3 else None
+        try:
+            fp = fi_profile.add_fi_profile(dk, cfg, fr)
+            if not isinstance(fp, list) and ref3 is not None:
+                _move_before(dk.prs, fp, ref3)
+        except Exception as exc:
+            run.errors.append(f"Financial institution profile failed to build — {type(exc).__name__}: {exc}.")
 
     _finish(run)
     if len(shell.prs.slides) > MAX_SLIDES:

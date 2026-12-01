@@ -15,6 +15,15 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-01 — ILS analysis deck: the financial institution profile (the analysts' slide 28)
+
+Summary: The ILS analysis deck can now carry the institution profile slide the analysts' decks have (headquarters, assets, branches, regulator, Fed district, core, ILS go-live, version and contract dates), read from a FedFis export someone with warehouse access saves once for every client. Without that file the slide is left out and the Data Notes page says why.
+
+- Aaron, 2026-12-01: "I believe slide 28 comes from FedFis." It does: the analysts' `FinancialInstitution` class reads FED_FIS joined to CLIENT_SETUP from the analytics warehouse into a `fi_data.csv` that stays in the analyst's own working folder, so it never reaches the data pull and the warehouse is not reachable from here.
+- `sql/ils_fi_profile_all_clients.sql` is that SELECT for every client (the one-client WHERE taken off; the two account counts grouped by client). A person runs it and saves the result as `Inputs\ILS FI Profile\fi_profile <YYYY-MM-DD>.csv`; the newest file wins (`rpe_env` kind "ILS FI profile", not scanned by the watch).
+- `ils_review/fi_profile.py` reads the client's row and draws the slide after About this data. Nothing is typed in from a delivered deck: a blank cell reads "not in the profile", and the active DDA count is labelled as the warehouse's (status above 2, not deleted), since no count in the extracts reproduces it.
+- `tests/test_ils_fi_profile.py`.
+
 ## 2026-12-01 — ILS Analysis decks: no "-ANL-" in the file name
 
 Summary: The ILS Analysis deck Sheila puts in Outputs is now named `<id>-<yyyy.mm>-ILS-<Client> ILS Analysis.pptx`, without the "-ANL-" tag. A deck already delivered under the old name is archived when it is rebuilt.
