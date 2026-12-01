@@ -13,7 +13,7 @@ current: the pull staged unzipped from `Inputs\ILS Analysis\<id>\<pull>\` into t
 route, not this package, copies a deck that passes `validation/validate_deck.py` at 0 FAIL to
 `Outputs\<CSM>\ILS\` as `<id>-<yyyy.mm>-ILS-<Client> ILS Analysis.pptx`. Its second button builds again
 without the `matrix` section, merges the client's prep slides with `merge_review.py`, and delivers
-`<id>-<yyyy.mm>-ILS-REV-<Client> ILS Review.pptx` the same way.
+`<id>-<yyyy.mm>-ILS-<Client> ILS Review.pptx` the same way.
 
 ## Provenance
 

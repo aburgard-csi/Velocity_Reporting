@@ -15,6 +15,13 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-01 — ILS Review decks: no "-REV-" in the file name
+
+Summary: The ILS Review deck (the analysis with the prep slides merged in) is now named `<id>-<yyyy.mm>-ILS-<Client> ILS Review.pptx`, without the "-REV-" tag, like the ILS Analysis deck. A deck delivered under the old name is archived when it is rebuilt.
+
+- Aaron, 2026-12-01: "drop the -REV- tag too", after the "-ANL-" tag came off the analysis deck the same morning. `ils_job.TITLES` gives the review deck an empty tag and `LEGACY_TAGS` keeps "REV", so `deck_glob` (by title) still finds an older deck and `deliver` archives it when its replacement lands. No "-REV-" deck was in any CSM's Outputs when this shipped. The PGL and KO names are unchanged.
+- `tests/test_ils_review_card.py`: the with-prep test archives a "-REV-" deck; the title glob finds the review deck and never the analysis, PGL or prep deck beside it.
+
 ## 2026-12-01 — ILS Analysis decks: no "-ANL-" in the file name
 
 Summary: The ILS Analysis deck Sheila puts in Outputs is now named `<id>-<yyyy.mm>-ILS-<Client> ILS Analysis.pptx`, without the "-ANL-" tag. A deck already delivered under the old name is archived when it is rebuilt.
