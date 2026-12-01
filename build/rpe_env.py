@@ -367,6 +367,10 @@ INPUT_KIND_DIRS = {
     # landed here zipped, `<canonical name>.zip` (Aaron, 2026-11-24; scripts/land_ils_analysis.py), beside older raw files;
     # read through scripts/ils_analysis_landed.py, which takes either form. `_schedule/` holds the schedule snapshot.
     "ILS analysis": "ILS Analysis",
+    # The FedFis institution profile of every ILS client: the result of sql/ils_fi_profile_all_clients.sql (FED_FIS and
+    # CLIENT_SETUP in the analytics warehouse), saved by a person with that access as fi_profile <YYYY-MM-DD>.csv (Aaron,
+    # 2026-12-01: "I believe slide 28 comes from FedFis"). Read only by the ILS analysis deck (ils_review/fi_profile.py).
+    "ILS FI profile": "ILS FI Profile",
 }
 
 # Kinds resolved by exact path, never by scanning for workbook-ish files. Neither
@@ -376,7 +380,7 @@ INPUT_KIND_DIRS = {
 NOT_SCANNED_KINDS = ("ODDD", "CP settings", "CP marketing", "ARS codes", "Code sheets",
                      "ICS referrals", "ICS direct mail", "Branch names", "Txn", "Deposits",
                      "Deferred Billing", "ILS PGL", "ILS Kickoff", "REMS", "GL Data", "ILS reviews",
-                     "ILS analysis")
+                     "ILS analysis", "ILS FI profile")
 
 # The flat folder everything used to land in. Kept as a READ location for good:
 # a file dropped there by hand still resolves, and the migration does not have to

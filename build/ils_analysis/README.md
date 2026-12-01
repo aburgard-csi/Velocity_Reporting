@@ -30,6 +30,7 @@ without the `matrix` section, merges the client's prep slides with `merge_review
 | `peers_slides`, `peer_pull` | **new**: the peer comparison on `build/peer_compare.py` (Live Review's arithmetic, five peers at least); `peer_pull` reads other ILS clients' own ZAccounts extracts from the analysis share (read-only) into `Build Artifacts/ils_analysis/peers/` |
 | `standard_slides` | **new**: the agenda, and the industry / regulatory slides read from the cycle's `industry_<yyyy-mm>.json` in `Build Artifacts/ils_analysis/standard/` |
 | `theme`, `charts`, `ds_charts`, `template`, `config`, `build`, `cli` | rewritten for the RPE canvas and styling (see below) |
+| `fi_profile` | **new** (2026-12-01): the analysts' slide 28, "FI Demographic Information", after About this data: headquarters, assets, branches, regulator, Fed district, core, ILS go-live, version and contract dates, from the FedFis profile export in `Inputs/ILS FI Profile/` (`sql/ils_fi_profile_all_clients.sql`, run by a person with warehouse access). No file or no row: no slide, said on Data Notes |
 | `scoring_summary` | `compute_predictor` implemented (it was a placeholder); registry kept, deck bands added |
 | `ils_data` | the load kept; the data as-of date is now the data's own maximum `lastupdate`; DebitDecline and RefundHistory loaders added |
 | `r_common`, `r_fees`, `r_accounts`, `r_scoring`, `client_slides` | **new**: the charts the team pastes in each cycle from R, Power BI and Excel, computed from the extracts |

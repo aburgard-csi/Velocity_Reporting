@@ -89,7 +89,7 @@ The main folders under `RPE_DATA_ROOT` (the full table, with each kind's naming 
 | ARS code tables (never the export's settings table: it holds plaintext credentials); client code sheets | `Inputs/ARS Settings/`; `Inputs/Code Sheets/` |
 | ICS / MRPC client sheets from VIP (the ONLY source: `rpe_env.resolve_client_json(id, program)`) | `Inputs/VIP Data/<PROGRAM>/<id>-<Name>/` |
 | Debit-card transaction files, stored zipped, read only through `rpe_env.txn_files()` / `open_txn()` | `Inputs/Txn Files/<id>/` |
-| ILS: deposits; analysis pulls; pre-go-live; kickoff; finished reviews | `Inputs/Deposits/`, `Inputs/ILS Analysis/`, `Inputs/ILS PGL/<id>/`, `Inputs/ILS Kickoff/<id>/`, `Inputs/ILS Reviews/<id>/` |
+| ILS: deposits; analysis pulls; pre-go-live; kickoff; finished reviews; FedFis institution profile (`sql/ils_fi_profile_all_clients.sql`, saved by a person) | `Inputs/Deposits/`, `Inputs/ILS Analysis/`, `Inputs/ILS PGL/<id>/`, `Inputs/ILS Kickoff/<id>/`, `Inputs/ILS Reviews/<id>/`, `Inputs/ILS FI Profile/` |
 | REMS responses; GL data; branch names; market reference; logos | `Inputs/REMS/`, `Inputs/GL Data/`, `Inputs/Branch Names/`, `Inputs/Market Reference/`, `Inputs/Logos/` |
 | Anything unrecognised (read, never written) | `Inputs/ARS & MRPC Reports/` |
 | Files a person drops by hand (swept by the 08:00 file get) | `-Drop Folder/` at the root |

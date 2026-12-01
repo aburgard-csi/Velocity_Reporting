@@ -88,6 +88,14 @@ Summary: The ILS Analysis fee slides now count the way the analysts' notebook do
 - **Percent not repaid.** The chart's axis is set from the highest day, not the 99th percentile, so a spike is drawn whole. The trend line is unchanged.
 - **Trends in exception items.** The window is the notebook's treemap window, the 365 days back from the newest notice in ZTrend with both ends included (it was 365 days to the data as-of date, first day excluded, a few days later than the notices run), accounts split by IsPersonal, and counts labelled as the notebook's (thousands rounded to a whole K). The slide and its notes state the window; the notes name ZTrend as the source and say the DBIC is not used. The DBIC channel slide's medians follow the same window.
 - `tests/test_ils_fees.py` (new, synthetic data); `tests/test_ils_analysis.py::test_channel_medians_are_per_channel_over_the_year` moved to the new window.
+## 2026-12-01 — ILS analysis deck: the financial institution profile (the analysts' slide 28)
+
+Summary: The ILS analysis deck can now carry the institution profile slide the analysts' decks have (headquarters, assets, branches, regulator, Fed district, core, ILS go-live, version and contract dates), read from a FedFis export someone with warehouse access saves once for every client. Without that file the slide is left out and the Data Notes page says why.
+
+- Aaron, 2026-12-01: "I believe slide 28 comes from FedFis." It does: the analysts' `FinancialInstitution` class reads FED_FIS joined to CLIENT_SETUP from the analytics warehouse into a `fi_data.csv` that stays in the analyst's own working folder, so it never reaches the data pull and the warehouse is not reachable from here.
+- `sql/ils_fi_profile_all_clients.sql` is that SELECT for every client (the one-client WHERE taken off; the two account counts grouped by client). A person runs it and saves the result as `Inputs\ILS FI Profile\fi_profile <YYYY-MM-DD>.csv`; the newest file wins (`rpe_env` kind "ILS FI profile", not scanned by the watch).
+- `ils_review/fi_profile.py` reads the client's row and draws the slide after About this data. Nothing is typed in from a delivered deck: a blank cell reads "not in the profile", and the active DDA count is labelled as the warehouse's (status above 2, not deleted), since no count in the extracts reproduces it.
+- `tests/test_ils_fi_profile.py`.
 
 ## 2026-12-01 — ILS Analysis decks: no "-ANL-" in the file name
 
