@@ -120,6 +120,9 @@ ZTREND_COLUMNS = {
     "deptotal33": ["deptotal33"],
     "depcount33": ["depcount33"],
     "deptotal66": ["deptotal66"],
+    # the Windfall Ratio predictor (scoring_summary.deposit_history): deptotal33 / ((66 + 99 + 124) / 3)
+    "deptotal99": ["deptotal99"],
+    "deptotal124": ["deptotal124"],
     "Next_Positive_Date": ["next_positive_date"],
     "Last_Positive_Date": ["last_positive_date"],
     "ItemDesc": ["itemdesc"],

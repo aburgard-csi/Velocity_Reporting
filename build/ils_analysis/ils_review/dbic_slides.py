@@ -477,7 +477,7 @@ def _channels(dk, d, *, section, medians=None, source=None):
         T.footnote(slide, f"{top} is the largest exception channel at "
                           f"{pct(share)} of all items in the window. Channels with no "
                           f"activity are omitted."
-                          + (" Median amounts are from ZTrend, 365 days." if medians else ""))
+                          + (" Median amounts are from ZTrend, the 365 days to the newest notice." if medians else ""))
     return slide
 
 

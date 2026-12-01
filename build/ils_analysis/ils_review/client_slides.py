@@ -161,7 +161,7 @@ def add_data_pull(dk, cfg, fr, *, section="data_pull"):
     T.band_real(s, LEFT, top, FULL_W, "WHEN EACH EXTRACT WAS PULLED")
     rows = [["Accounts (ZAccounts)", _pulled(cfg.zaccounts_path), f"{n_all:,} accounts", "Balances, limits, fees, eligibility, Reg E, branches"]]
     if loaded.ztrend is not None:
-        rows.append(["Notices (ZTrend)", _pulled(cfg.ztrend_path), f"{len(loaded.ztrend):,} notices", "Cure, pull-back and repayment"])
+        rows.append(["Notices (ZTrend)", _pulled(cfg.ztrend_path), f"{len(loaded.ztrend):,} notices", "Fees, exception items, scoring, cure and pull-back"])
     if loaded.declines is not None:
         dts = loaded.declines["decline_date"].dropna()
         span = f", {dts.min():%m/%d/%y} to {dts.max():%m/%d/%y}" if len(dts) else ""
@@ -171,7 +171,7 @@ def add_data_pull(dk, cfg, fr, *, section="data_pull"):
     if cfg.matrix_path:
         rows.append(["Matrix validation", _pulled(cfg.matrix_path), "—", "Matrix parameters and overrides"])
     if cfg.dbic_path:
-        rows.append(["DBIC", _pulled(cfg.dbic_path), "—", "Program health; exception items by channel"])
+        rows.append(["DBIC", _pulled(cfg.dbic_path), "—", "Program health"])
     # data the extract cannot support is said here, on the slide, not only in the notes
     problems = [p for p in (getattr(fr, "co_problem", None), getattr(fr, "refund_problem", None)) if p]
     room = 0.80 if problems else 0.0
