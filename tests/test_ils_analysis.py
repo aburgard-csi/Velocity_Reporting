@@ -759,9 +759,12 @@ def test_channel_medians_are_per_channel_over_the_year():
     ld = _loaded()
     ld.ztrend["POS"] = [1, 0, 1, 0]
     ld.ztrend["ACH"] = [0, 1, 0, 1]
+    # the notebook's treemap window: 365 days back from the newest notice (2025-11-01), both ends included
+    ld.ztrend["noticedate"] = pd.to_datetime(["2024-10-31", "2024-11-01", "2025-10-01", "2025-11-01"])
     fr = R.Frame(ld)
     m = F.channel_medians(fr, "Personal")
-    assert m["medians"] == {"ACH": 30.0, "POS": 80.0, "Total": 55.0}      # the 2025-09-01 notices fall outside the year
+    assert m["window"] == ["2024-11-01", "2025-11-01"]
+    assert m["medians"] == {"ACH": 25.0, "POS": 80.0, "Total": 30.0}      # the 2024-10-31 notice falls outside the year
     assert F.channel_medians(fr, "Personal", ["POS"])["medians"] == {"POS": 80.0, "Total": 80.0}
     assert F.channel_medians(fr, "Business") is None
 

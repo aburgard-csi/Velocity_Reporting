@@ -298,6 +298,11 @@ def _kpi_detail(dk, cfg, fr, res):
 
 
 # ═════════════════════════════ fees, repayment ══════════════════════════════
+FEE_TABLE_NOTE = ("Biz Days are the dates in the month with notices (notices post on business days only); Fees / Biz Day "
+                  "is collected fees over them; Ineligible is the share of notices with no ILS limit; pay rate is paid "
+                  "items over items. Figures are rounded half up.")
+
+
 def add_fee_trends(dk, cfg, fr, *, section, progress=None):
     say = progress or (lambda m: None)
     notes = []
@@ -306,39 +311,47 @@ def add_fee_trends(dk, cfg, fr, *, section, progress=None):
     ref = dk.ref
     for t in ("Personal", "Business"):
         say(f"  fee trending — {t}…")
-        res = RF.fees_daily(fr, t, dk.chart_dir, ref=ref)
+        res = RF.fees_daily(fr, t, dk.chart_dir, size=(6.4, 4.5), ref=ref)
         if _skip(notes, res):
             continue
         _emit(dk, res, cfg, fr, "zt")
         first, last = res.tables["monthly"]["rows"][0][0], res.tables["monthly"]["rows"][-1][0]
-        s = dk.content(f"Collected fee trending — {t}", f"{t} accounts, daily collected NSF/OD fees, {res.numbers['first_day']} to "
-                       f"{res.numbers['last_day']}; table {first} to {last}.", section=section,
-                       source=_src(cfg, fr, "zt", "za", extra="Fees are CollectedFees summed by notice date; the 30-day line is an "
-                                   "exponentially weighted moving average (span 30). Pay rate is paid items over items."))
-        _picture(s, res, LEFT, BODY_T + 0.05, 7.8, 4.85)
-        table(s, res.tables["monthly"], 8.45, BODY_T + 0.05, 4.38, BODY_B - BODY_T - 0.15)
+        s = dk.content(f"Collected fee trending — {t}", f"{t} accounts, collected NSF/OD fees per notice day, {res.numbers['first_day']} to "
+                       f"{res.numbers['last_day']}; table {first} to {last}, per business day.", section=section,
+                       source=_src(cfg, fr, "zt", "za", extra="Fees are CollectedFees summed by notice date, one point per "
+                                   "date with notices (no zero-filled weekends or holidays). The 30-day line is an "
+                                   f"exponentially weighted moving average over those dates (span {RF.EWMA_SPAN}, its first "
+                                   f"{RF.EWMA_WARMUP} dates left out as warm-up): the analysis notebook's 01_TS_FEES. The table "
+                                   "is the notebook's 198_NEWTS_BETA, the 12 months to the last complete month. " + FEE_TABLE_NOTE))
+        _picture(s, res, LEFT, BODY_T + 0.05, 6.4, 4.5)
+        table(s, res.tables["monthly"], 7.05, BODY_T + 0.05, RIGHT - 7.05, BODY_B - BODY_T - 0.15)
         yoy = res.numbers.get("year_on_year")
         if yoy:
-            T.bullets_real(s, LEFT, 6.30, 7.8, 0.40, [yoy["phrase"] + " (last complete month)."], size=14, min_size=12)
-    res = RF.paid_vs_returned(fr, dk.chart_dir, ref=ref)
+            T.bullets_real(s, LEFT, 6.30, 6.4, 0.40, [yoy["phrase"] + " (last complete month)."], size=14, min_size=12)
+    res = RF.paid_vs_returned(fr, dk.chart_dir, size=(7.2, 3.1), ref=ref)
     if not _skip(notes, res):
         _emit(dk, res, cfg, fr, "zt")
         st = next(iter(res.numbers.values()))
+        m0, m1 = pd.Period(st["first_month"], "M"), pd.Period(st["last_month"], "M")
         s = dk.content("Collected fees — paid vs. returned items",
-                       f"Open and active DDA accounts, {st['first_month']} through {st['last_month']} (12 complete months).",
-                       section=section, source=_src(cfg, fr, "zt", "za", extra="Paid = PD 1; returned = PD 0. Purchase power is "
-                                                    "paid item dollars per fee dollar collected on paid items."))
-        _picture(s, res, LEFT, BODY_T + 0.0, 7.0, 3.45)
-        T.band_real(s, 8.0, BODY_T + 0.05, 4.83, "HOW TO READ IT")
-        T.bullets_real(s, 8.0, BODY_T + 0.55, 4.83, 2.9, [
+                       f"Personal and business accounts' NSF/OD items, {m0.start_time:%B %Y} through {m1.start_time:%B %Y} "
+                       "(12 complete months).",
+                       section=section, source=_src(cfg, fr, "zt", "za", extra="ZTrend item rows by notice date, every "
+                                                    "account status (the analysis team's paid_returned_files.py). Paid = PD 1; "
+                                                    "returned = PD 0. Purchase power is paid item dollars per fee dollar "
+                                                    "collected on paid items. The Total row is the account types summed, its "
+                                                    "shares recomputed from the sums. Figures are rounded half up."))
+        bottom = table(s, res.tables["summary"], LEFT, BODY_T, FULL_W, 1.55, highlight_last=len(res.tables["summary"]["rows"]) > 2,
+                       max_fs=12)
+        top = bottom + 0.15
+        _picture(s, res, LEFT, top, 7.0, BODY_B - top)
+        say_line, reading = RF.paid_vs_returned_words({t: res.numbers[t] for t in ("Personal", "Business") if t in res.numbers})
+        T.band_real(s, 8.0, top, 4.83, "HOW TO READ IT")
+        T.bullets_real(s, 8.0, top + 0.5, 4.83, BODY_B - top - 0.5, [
             "The first bar splits collected fee dollars between paid and returned items; the second splits item counts.",
-            "Returned items carry the lower NSF fee, so the returned share of items runs above its share of fee dollars.",
+            reading,
         ], size=14)
-        full = res.tables["summary"]
-        keep = [j for j, h in enumerate(full["headers"]) if h in ("Account Type", "Collected Fees", "% Returned Fees", "% Returned Items", "Purchase Power x")]
-        small = {"headers": [full["headers"][j] for j in keep], "rows": [[r[j] for j in keep] for r in full["rows"]]}
-        table(s, small, LEFT, 5.3, FULL_W, 1.45, max_fs=14)
-        say_first(s, "About a quarter of the fee dollars come from returned items; every column is in the figure's sidecar.")
+        say_first(s, say_line)
     for t in (("Personal", "Business") if getattr(cfg, "include_not_repaid", False) else ()):
         res = RF.not_repaid(fr, t, dk.chart_dir, ref=ref)
         if _skip(notes, res):
@@ -348,7 +361,8 @@ def add_fee_trends(dk, cfg, fr, *, section, progress=None):
         s = dk.content(f"Percent of NSF/OD items not repaid — {t}",
                        f"{t} accounts. Chart: notices {w0} to {w1}. Table: the last 12 complete months.",
                        section=section, source=_src(cfg, fr, "zt", "za", extra="Chart window ends 60 days before the newest "
-                                                    "notice so each notice has had time to resolve. " + " ".join(res.notes)))
+                                                    "notice so each notice has had time to resolve. " + " ".join(res.notes)
+                                                    + " " + FEE_TABLE_NOTE))
         _picture(s, res, LEFT, BODY_T + 0.05, 5.9, 4.55)
         table(s, res.tables["monthly"], 6.55, BODY_T + 0.05, 6.28, BODY_B - BODY_T - 0.55)
         if getattr(fr, "co_problem", None):
@@ -360,7 +374,7 @@ def add_fee_trends(dk, cfg, fr, *, section, progress=None):
             say_first(s, "The charge-off flag in this extract is known to be wrong, so these rates are not a real "
                          "not-repaid rate; do not quote them.")
         else:
-            say_first(s, f"{res.numbers['rate_pct']:.2f}% of {t.lower()} notices in the chart window were not repaid "
+            say_first(s, f"{RF.pct_hu(res.numbers['rate_pct'])} of {t.lower()} notices in the chart window were not repaid "
                          "(the notebook's fatal-notice rule).")
     return notes
 
@@ -373,11 +387,15 @@ def add_exception_items(dk, cfg, fr, *, section, progress=None):
     res_p = RF.exception_treemap(fr, "Personal", dk.chart_dir, size=(6.0, 3.55))
     if _skip(notes, res_b) & _skip(notes, res_p):
         return notes
-    win = (res_p if res_p.ok else res_b).numbers["window"]
-    s = dk.content("Trends in exception items", f"Item volume by channel, {win[0]} to {win[1]}; tile area is the item count and the "
+    ok = res_p if res_p.ok else res_b
+    win, wtxt = ok.numbers["window"], ok.numbers["window_text"]
+    s = dk.content("Trends in exception items", f"Item volume by channel, {wtxt}; tile area is the item count and the "
                    "figure inside is the median item amount.", section=section,
-                   source=_src(cfg, fr, "zt", "za", extra="Channel flags and Item_Amts from ZTrend; median item amounts are "
-                                "per channel over the window."))
+                   source=_src(cfg, fr, "zt", "za", extra=f"ZTrend item rows with notice dates {win[0]} to {win[1]}: the 365 "
+                                "days back from the newest notice in ZTrend, both ends included (the analysis notebook's "
+                                "treemap, cell 14). A channel's count is the items flagged for it; its median is the "
+                                "median Item_Amts of those items. Personal and business by the account's IsPersonal flag. "
+                                "The DBIC is not used on this slide."))
     for res, L, label in ((res_b, LEFT, "Business exception item volume by channel"),
                           (res_p, 6.833, "Personal exception item volume by channel")):
         if not res.ok:
@@ -385,8 +403,8 @@ def add_exception_items(dk, cfg, fr, *, section, progress=None):
         _emit(dk, res, cfg, fr, "zt")
         shapes.textbox(s, L, BODY_T + 0.02, 6.0, 0.4, label, 16, T.NAVY, True, PP_ALIGN.LEFT, T.BODY, MSO_ANCHOR.TOP)
         _picture(s, res, L, BODY_T + 0.5, 6.0, 3.6)
-    shapes.textbox(s, LEFT, 6.35, FULL_W, 0.35, "Median item amounts are from the 365 days to the as-of date.", 12, T.SUBTLE, False,
-                   PP_ALIGN.LEFT, T.BODY, MSO_ANCHOR.TOP)
+    shapes.textbox(s, LEFT, 6.35, FULL_W, 0.35, f"Median item amounts are from {wtxt}: the 365 days to the newest notice in "
+                   "the extract.", 12, T.SUBTLE, False, PP_ALIGN.LEFT, T.BODY, MSO_ANCHOR.TOP)
     return notes
 
 

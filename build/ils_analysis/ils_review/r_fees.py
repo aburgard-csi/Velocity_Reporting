@@ -8,7 +8,7 @@ Replaced, one function each:
     monthly_fee_table    the Excel range beside it (accounts, fees, fees per day, pay rate) -> table
     paid_vs_returned     Collected Fees - Paid vs. Returned Items (R stacked bars + Excel table)
     not_repaid           Percent of NSF/OD Items Not Repaid (R line plot with a smoother)
-    exception_treemap    Trends in Exception Items (a Power BI treemap)
+    exception_treemap    Trends in Exception Items (the notebook's treemap, cell 14)
 
 Every function returns a `r_common.ChartResult` whose `numbers` and `tables` are written beside the
 PNG as a sidecar, and records in `parity` how each figure compares with the hand-built deck when a
@@ -18,12 +18,13 @@ left out and the reason is in `notes`.
 from __future__ import annotations
 
 import math
+from decimal import ROUND_HALF_UP, Decimal
 
 import numpy as np
 import pandas as pd
 
 from . import r_common as R
-from .r_common import ChartResult, compare, money, pct, plt
+from .r_common import ChartResult, compare, plt
 
 CHANNELS = ("ACH", "ATM", "CHK", "INT", "CSR", "BPY", "OTH", "POS")
 
@@ -39,6 +40,45 @@ def _month_range(fr, n=12):
 
 def _fmt_asof(ts):
     return f"{ts.month}/{ts.day}/{ts.year}"
+
+
+def _half_up(v, d):
+    """v rounded to d places with halves going up, as the analysis team's Excel output shows them (0.125% -> 0.13%,
+    $10.005 -> $10.01). Python's own formatting sends an exact half to the even digit (0.12%). The value is first
+    cut to 9 places so binary noise (0.12499999999999999) does not decide the half."""
+    return Decimal(repr(round(float(v), 9))).quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP)
+
+
+def money_hu(v, d=0):
+    """Money, rounded half up (see _half_up)."""
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return "—"
+    return f"${_half_up(v, d):,.{d}f}"
+
+
+def pct_hu(v, d=2):
+    """A percentage figure (already x100), rounded half up (see _half_up)."""
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return "n/a"
+    return f"{_half_up(v, d):,.{d}f}%"
+
+
+def _cents(x):
+    """A ZTrend money or count column back in float64 at the cent: the loader keeps these columns as float32, which
+    stores $2,000.51 as 2000.510009765625, and a year of such values summed drifts by a dollar or more."""
+    return x.astype("float64").round(2)
+
+
+def _sum(x):
+    return float(_cents(x).sum())
+
+
+def _mon(m):
+    return R.periods.mon_yy(f"{m.year}-{m.month:02d}")
+
+
+def _month_name(m):
+    return f"{m.start_time:%B %Y}"
 
 
 # ═════════════════════════════ 365-day KPI rollup ═══════════════════════════
@@ -72,23 +112,23 @@ def kpi_rollup(fr, ref=None):
         bad_co, bad_rf = fr.co_problem is not None, fr.refund_problem is not None
         cols[t] = {
             "Data as of": _fmt_asof(asof),
-            "Collected Fees": money(fees), "Charge-Off Amount": "n/a" if bad_co else money(co, 2),
-            "Loss Rate": "n/a" if bad_co else (pct(co / fees * 100) if fees else "n/a"),
-            "Refund Amt": "n/a" if bad_rf else money(refund, 2),
-            "Refund %": "n/a" if bad_rf else (pct(refund / fees * 100) if fees else "n/a"),
+            "Collected Fees": money_hu(fees), "Charge-Off Amount": "n/a" if bad_co else money_hu(co, 2),
+            "Loss Rate": "n/a" if bad_co else (pct_hu(co / fees * 100, 1) if fees else "n/a"),
+            "Refund Amt": "n/a" if bad_rf else money_hu(refund, 2),
+            "Refund %": "n/a" if bad_rf else (pct_hu(refund / fees * 100, 1) if fees else "n/a"),
             "Active Checking Accts": f"{active_all:,}",
             "Open Accts": f"{len(o):,}", "Accts Opened (365 days)": f"{opened:,}",
             "Accts Closed (365 days)": f"{closed:,}",
             "Accounts Charged Off (365 days)": "n/a" if bad_co else f"{co_n:,}",
-            "% Closed Accts Charged Off": "n/a" if bad_co else (pct(co_users / closed * 100) if closed else "n/a"),
-            "Growth Rate": pct((opened - closed) / len(o) * 100) if len(o) else "n/a",
+            "% Closed Accts Charged Off": "n/a" if bad_co else (pct_hu(co_users / closed * 100, 1) if closed else "n/a"),
+            "Growth Rate": pct_hu((opened - closed) / len(o) * 100, 1) if len(o) else "n/a",
             "NSF/OD Users": f"{users:,}",
-            "% Active Users": pct(users / active_all * 100) if active_all else "n/a",
+            "% Active Users": pct_hu(users / active_all * 100, 1) if active_all else "n/a",
             "Users Charged Off (365 days)": "n/a" if bad_co else f"{co_users:,}",
-            "User Charge-Off Rate": "n/a" if bad_co else (pct(co_users / users * 100) if users else "n/a"),
+            "User Charge-Off Rate": "n/a" if bad_co else (pct_hu(co_users / users * 100, 1) if users else "n/a"),
             "Open Active Accts": f"{len(act):,}",
             "Open Active NSF/OD Users": f"{act_users:,}",
-            "% Open Active Users": pct(act_users / len(act) * 100) if len(act) else "n/a",
+            "% Open Active Users": pct_hu(act_users / len(act) * 100, 1) if len(act) else "n/a",
         }
         raw = {"fees": fees, "charge_off": None if bad_co else co, "refund": None if bad_rf else refund,
                "open": len(o), "opened": opened,
@@ -118,27 +158,61 @@ def kpi_rollup(fr, ref=None):
 
 
 # ═════════════════════════════ monthly fee table ═══════════════════════════
-def monthly_fee_table(fr, accttype, n=12, ref=None):
-    z = fr.zt_type(accttype)
-    if z is None or z.empty:
-        return None
-    ref = ref or {}
-    mons = _month_range(fr, n)
-    ym = z["noticedate"].dt.to_period("M")
-    rows, nums = [], []
-    for m in mons:
-        s = z[ym == m]
+# The analysis notebook's 198_NEWTS_BETA (cells 86-87), one row per calendar month over the 12 to the last complete
+# month, counted on NOTICES (one account on one notice date): OD accounts, collected fees, business days (the distinct
+# notice dates in the month, since notices post on business days only), fees per business day, pay rate (paid items over
+# items), ineligible (the share of notices with no ILS limit), and % fatal and the loss rate for the not-repaid slides.
+# The fee-trending and not-repaid slides both read these rows, so their shared columns cannot disagree.
+EWMA_SPAN = 30
+EWMA_WARMUP = int(EWMA_SPAN * 1.25) + 1    # the notebook blanks rows 0..37 of its EWMA (cell 69: daily.loc[:37])
+
+
+def monthly_rows(fr, accttype, n=12):
+    """The 198_NEWTS_BETA months for one account type: a list of dicts, oldest first (months with no notice left out)."""
+    nt = fr.notices
+    if nt is None or nt.empty:
+        return []
+    s_all = nt[nt["accttype"] == accttype]
+    if s_all.empty:
+        return []
+    ym = s_all["noticedate"].dt.to_period("M")
+    bad_co = getattr(fr, "co_problem", None) is not None
+    out = []
+    for m in _month_range(fr, n):
+        s = s_all[ym == m]
         if s.empty:
             continue
-        items, paid = float(s["Items"].sum()), float(s["PD"].sum())
-        fees = float(s["CollectedFees"].sum())
-        days = m.days_in_month
-        rows.append([R.periods.mon_yy(f"{m.year}-{m.month:02d}"), f"{s['acctid'].nunique():,}", money(fees),
-                     money(fees / days), pct(paid / items * 100, 2) if items else "n/a"])
-        nums.append({"month": str(m), "accounts": int(s["acctid"].nunique()), "fees": fees, "days": days,
-                     "fees_per_day": fees / days, "pay_rate_pct": paid / items * 100 if items else None})
-    return {"headers": ["Month", "OD Accts", "Collected Fees", "Fees / Day", "Pay Rate"],
-            "rows": rows, "numbers": nums}
+        fees = _sum(s["CollectedFees"])
+        days = int(s["noticedate"].nunique())
+        items = _sum(s["Items"]) if "Items" in s else float("nan")
+        paid = _sum(s["PD"]) if "PD" in s else float("nan")
+        inelig = float(s["limit"].isna().sum()) / len(s) * 100 if "limit" in s else float("nan")
+        row = {"month": str(m), "accounts": int(s["acctid"].nunique()), "fees": fees, "business_days": days,
+               "fees_per_business_day": fees / days if days else 0.0,
+               "pay_rate_pct": paid / items * 100 if items else float("nan"), "ineligible_pct": inelig,
+               "notices": int(len(s))}
+        if "nb_fatal" in s:
+            row["fatal_pct"] = float(s["nb_fatal"].astype(bool).sum()) / len(s) * 100
+            row["loss_rate_pct"] = None if bad_co else (_sum(s["nb_loss"]) / fees * 100 if fees else 0.0)
+        out.append(row)
+    return out
+
+
+FEE_HEADERS = ["Month", "OD Accts", "Collected Fees", "Biz Days", "Fees / Biz Day", "Pay Rate", "Ineligible"]
+
+
+def _fee_cells(r):
+    return [_mon(pd.Period(r["month"], "M")), f"{r['accounts']:,}", money_hu(r["fees"]), f"{r['business_days']}",
+            money_hu(r["fees_per_business_day"], 2), pct_hu(r["pay_rate_pct"]), pct_hu(r["ineligible_pct"])]
+
+
+def monthly_fee_table(fr, accttype, n=12, ref=None):
+    """The fee-trending table: the notebook's 198_NEWTS_BETA columns that describe fees (William's Collected Fee
+    Trending slide). None with no notices for the account type."""
+    if fr.zt_type(accttype) is None:
+        return None
+    rows = monthly_rows(fr, accttype, n)
+    return {"headers": list(FEE_HEADERS), "rows": [_fee_cells(r) for r in rows], "numbers": rows}
 
 
 def movement_phrase(cur, prev, fmt):
@@ -155,32 +229,32 @@ def movement_phrase(cur, prev, fmt):
 
 
 def _month_vs_year_ago(daily, fr):
-    """Fees per day in the last COMPLETE month against the same month a year earlier (complete months only)."""
+    """Fees per business day in the last COMPLETE month against the same month a year earlier (complete months only).
+    `daily` holds one row per notice date, so a month's business days are its rows: the table's basis."""
     m = _month_range(fr, 1)[0]
     prev = m - 12
-    d = daily.copy()
-    ym = d.index.to_period("M")
-    if not ((ym == m).any() and (ym == prev).any()) or d.index.min() > prev.start_time:
+    ym = daily.index.to_period("M")
+    if not ((ym == m).any() and (ym == prev).any()) or daily.index.min() > prev.start_time:
         return None
-    cur = float(d[ym == m].sum()) / m.days_in_month
-    old = float(d[ym == prev].sum()) / prev.days_in_month
-    return {"month": str(m), "per_day": cur, "year_earlier_month": str(prev), "year_earlier_per_day": old,
-            "phrase": f"{R.periods.mon_yy(f'{m.year}-{m.month:02d}')} collected {movement_phrase(cur, old, lambda v: money(v) + ' per day')} "
-                      f"in {R.periods.mon_yy(f'{prev.year}-{prev.month:02d}')}"}
+    cur = float(daily[ym == m].sum()) / int((ym == m).sum())
+    old = float(daily[ym == prev].sum()) / int((ym == prev).sum())
+    return {"month": str(m), "per_business_day": cur, "year_earlier_month": str(prev),
+            "year_earlier_per_business_day": old,
+            "phrase": f"{_mon(m)} against {_mon(prev)}, collected fees per business day "
+                      f"{movement_phrase(cur, old, money_hu)}"}
 
 
 # ═════════════════════════════ daily collected fees ════════════════════════
-def fees_daily(fr, accttype, out_dir, size=(7.7, 4.45), ref=None):
+def fees_daily(fr, accttype, out_dir, size=(6.5, 4.5), ref=None):
+    """The notebook's 01_TS_FEES (cell 69): collected fees summed by notice date, one point per date that has notices
+    (no zero-filled weekends or holidays), with an exponentially weighted moving average over those dates (span 30,
+    adjust=False) whose first 38 values are left out as warm-up. Every day is drawn at full height."""
     key = f"fees_daily_{accttype.lower()}"
     z = fr.zt_type(accttype)
     if z is None or z.empty:
         return R.skipped(key, f"Collected fees - {accttype}", "no ZTrend notices for this account type")
     ref = ref or {}
-    daily = z.groupby("noticedate")["CollectedFees"].sum().sort_index()
-    idx = pd.date_range(daily.index.min(), daily.index.max(), freq="D")
-    daily = daily.reindex(idx, fill_value=0.0)
-    if len(daily) < 60:
-        return R.skipped(key, f"Collected fees - {accttype}", "fewer than 60 days of notices, too short for a 30-day average")
+    daily = _cents(z["CollectedFees"]).groupby(z["noticedate"]).sum().sort_index()
     # The slide's table is the last 12 complete months. An account type whose notices all fall before them (a small
     # business book with no recent notices) has no table, and the slide
     # would claim a window it does not have, so it is skipped and says why.
@@ -189,44 +263,71 @@ def fees_daily(fr, accttype, out_dir, size=(7.7, 4.45), ref=None):
         return R.skipped(key, f"Collected fees - {accttype}",
                          f"no notices in the last 12 complete months (its notices run "
                          f"{daily.index.min():%Y-%m-%d} to {daily.index.max():%Y-%m-%d})")
-    avg30 = daily.rolling(30).mean()
+    if len(daily) <= EWMA_WARMUP:
+        return R.skipped(key, f"Collected fees - {accttype}",
+                         f"{len(daily)} notice days, too few for the 30-day average (its first {EWMA_WARMUP} days are warm-up)")
+    ewma = daily.ewm(span=EWMA_SPAN, adjust=False).mean()
+    ewma.iloc[:EWMA_WARMUP] = np.nan
     last_day = daily.index.max()
     fig, ax = R.new_fig(*size)
-    # the 30-day average is the mark; the raw days are faint context only (every weekday / weekend and
-    # payday cycle is a spike, which hid the trend: Aaron, 2026-11-04)
-    ax.plot(daily.index, daily.values, color=R.STEEL_SOFT, linewidth=0.6, alpha=0.30, label="Each day (context)")
-    ax.plot(avg30.index, avg30.values, color=R.NAVY, linewidth=2.8, label="30-day average of daily collected fees")
-    ax.scatter([last_day], [avg30.values[-1]], color=R.ORANGE, s=38, zorder=5)
-    ax.annotate(f"30-day average to {last_day:%b} {last_day.day}, {last_day.year}:\n{money(avg30.values[-1])} per day",
-                (last_day, avg30.values[-1]), (-10, 34), textcoords="offset points", ha="right", fontsize=10,
+    # the average is the mark; each notice day is drawn behind it at full height (no day is cut off by the axis)
+    ax.plot(daily.index, daily.values, color=R.STEEL_SOFT, linewidth=0.6, alpha=0.65, label="Each notice day")
+    ax.plot(ewma.index, ewma.values, color=R.NAVY, linewidth=2.8, label="30-day average (EWMA over notice days)")
+    ax.scatter([last_day], [ewma.values[-1]], color=R.ORANGE, s=38, zorder=5)
+    ax.annotate(f"30-day average to {last_day:%b} {last_day.day}, {last_day.year}:\n{money_hu(ewma.values[-1])} per notice day",
+                (last_day, ewma.values[-1]), (-10, 40), textcoords="offset points", ha="right", fontsize=10,
                 color=R.NAVY, fontweight="bold", bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=R.ORANGE, lw=1),
                 arrowprops=dict(arrowstyle="-", color=R.ORANGE, lw=1))
     R.style_axes(ax)
     R.month_ticks(ax, daily.index.min(), daily.index.max(), every=3)
     ax.yaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
-    ax.set_ylim(0, max(float(np.nanmax(avg30.values)) * 1.75, 1.0))
-    ax.set_ylabel("Collected fees per day", fontsize=10.5, color=R.TICK)
-    ax.legend(loc="upper left", frameon=False, fontsize=10, labelcolor=R.TICK)
+    ax.set_ylim(0, max(float(daily.max()) * 1.06, 1.0))
+    ax.set_ylabel("Collected fees per notice day", fontsize=10.5, color=R.TICK)
+    ax.legend(loc="upper left", frameon=False, fontsize=10, labelcolor=R.TICK, ncol=2)
     fig.tight_layout()
     path = R.save(fig, out_dir, key)
+    valid = ewma.dropna()
     res = ChartResult(key, f"Collected fees - {accttype}", path,
                       numbers={"first_day": str(daily.index.min())[:10], "last_day": str(daily.index.max())[:10],
-                               "days": int(len(daily)), "total_fees": float(daily.sum()),
-                               "latest_30d_avg": float(avg30.values[-1]), "latest_30d_avg_date": str(last_day)[:10],
-                               "first_30d_avg": float(avg30.dropna().values[0])})
+                               "notice_days": int(len(daily)), "total_fees": float(daily.sum()),
+                               "max_day_fees": float(daily.max()), "max_day": str(daily.idxmax())[:10],
+                               "latest_30d_avg": float(valid.values[-1]), "latest_30d_avg_date": str(last_day)[:10],
+                               "first_30d_avg": float(valid.values[0]), "ewma_span": EWMA_SPAN,
+                               "ewma_warmup_days": EWMA_WARMUP, "day_basis": "notice days"})
     res.numbers["year_on_year"] = _month_vs_year_ago(daily, fr)
-    res.notes.append("The line is the 30-day average of daily collected fees; each day is drawn faintly behind it.")
-    if tbl:
-        res.tables["monthly"] = {"headers": tbl["headers"], "rows": tbl["rows"]}
-        res.numbers["monthly"] = tbl["numbers"]
-        for r in tbl["numbers"][:1] + tbl["numbers"][-1:]:
-            for fld, nm in (("accounts", "OD accounts"), ("fees", "collected fees"), ("pay_rate_pct", "pay rate %")):
-                res.parity.append(compare(r[fld], ref.get(f"fees.{accttype}.{r['month']}.{fld}"),
-                                          measure=f"{accttype} {r['month']} {nm}"))
+    res.notes.append("The line is the 30-day average of daily collected fees: an exponentially weighted moving average "
+                     f"(span {EWMA_SPAN}) over the dates that have notices, its first {EWMA_WARMUP} days left out as "
+                     "warm-up, as the analysis notebook draws it. Each notice day is drawn behind it at full height.")
+    res.tables["monthly"] = {"headers": tbl["headers"], "rows": tbl["rows"]}
+    res.numbers["monthly"] = tbl["numbers"]
+    for r in tbl["numbers"][:1] + tbl["numbers"][-1:]:
+        for fld, nm in (("accounts", "OD accounts"), ("fees", "collected fees"), ("pay_rate_pct", "pay rate %"),
+                        ("fees_per_business_day", "fees per business day")):
+            res.parity.append(compare(r[fld], ref.get(f"fees.{accttype}.{r['month']}.{fld}"),
+                                      measure=f"{accttype} {r['month']} {nm}"))
     return res
 
 
 # ═════════════════════════════ paid vs returned ═════════════════════════════
+# The analysis team's paid_returned_files.py (collected_fees_paid_vs_returned): ZTrend item rows over the 12 calendar
+# months to the last complete month, Personal and Business, with a Total row computed from the summed figures.
+def _pvr_from_sums(tot_items, tot_fees, paid_items, paid_fees, paid_amt, tot_amt):
+    ret_items, ret_fees, ret_amt = tot_items - paid_items, tot_fees - paid_fees, tot_amt - paid_amt
+    return {"total_items": tot_items, "collected_fees": tot_fees, "paid_items": paid_items,
+            "pct_paid_items": paid_items / tot_items * 100 if tot_items else 0.0,
+            "paid_fees": paid_fees, "pct_fees_paid": paid_fees / tot_fees * 100 if tot_fees else 0.0,
+            "paid_item_amount": paid_amt, "purchase_power": paid_amt / paid_fees if paid_fees else 0.0,
+            "returned_items": ret_items, "pct_returned_items": ret_items / tot_items * 100 if tot_items else 0.0,
+            "returned_fees": ret_fees, "pct_returned_fees": ret_fees / tot_fees * 100 if tot_fees else 0.0,
+            "returned_item_amount": ret_amt}
+
+
+def _pvr_sums(s):
+    paid = s[s["PD"] == 1]
+    return (_sum(s["Items"]), _sum(s["CollectedFees"]), _sum(paid["Items"]), _sum(paid["CollectedFees"]),
+            _sum(paid["Item_Amts"]), _sum(s["Item_Amts"]))
+
+
 def paid_vs_returned_stats(fr, accttype, n=12):
     z = fr.zt_type(accttype)
     if z is None or z.empty:
@@ -235,21 +336,51 @@ def paid_vs_returned_stats(fr, accttype, n=12):
     s = z[z["noticedate"].dt.to_period("M").isin(mons)]
     if s.empty or not float(s["Items"].sum()):
         return None          # notices, but none in the window: no shares to show
-    paid, ret = s[s["PD"] == 1], s[s["PD"] == 0]
-    tot_items, tot_fees = float(s["Items"].sum()), float(s["CollectedFees"].sum())
-    paid_items, ret_items = float(paid["Items"].sum()), float(ret["Items"].sum())
-    paid_fees, ret_fees = float(paid["CollectedFees"].sum()), float(ret["CollectedFees"].sum())
-    paid_amt, ret_amt = float(paid["Item_Amts"].sum()), float(ret["Item_Amts"].sum())
-    return {"first_month": str(mons[0]), "last_month": str(mons[-1]), "total_items": tot_items,
-            "collected_fees": tot_fees, "paid_items": paid_items, "pct_paid_items": paid_items / tot_items * 100,
-            "paid_fees": paid_fees, "pct_fees_paid": paid_fees / tot_fees * 100 if tot_fees else 0,
-            "paid_item_amount": paid_amt, "purchase_power": paid_amt / paid_fees if paid_fees else 0,
-            "returned_items": ret_items, "pct_returned_items": ret_items / tot_items * 100,
-            "returned_fees": ret_fees, "pct_returned_fees": ret_fees / tot_fees * 100 if tot_fees else 0,
-            "returned_item_amount": ret_amt}
+    out = _pvr_from_sums(*_pvr_sums(s))
+    out.update({"first_month": str(mons[0]), "last_month": str(mons[-1]), "_sums": _pvr_sums(s)})
+    return out
 
 
-def paid_vs_returned(fr, out_dir, size=(7.2, 3.9), ref=None):
+def paid_vs_returned_total(stats):
+    """The Total row: every account type's figures summed, its shares and purchase power recomputed from the sums (the
+    analysis team's table does the same; an average of the two rows' percentages would be wrong)."""
+    sums = [sum(v) for v in zip(*(s["_sums"] for s in stats.values()))]
+    out = _pvr_from_sums(*sums)
+    first = next(iter(stats.values()))
+    out.update({"first_month": first["first_month"], "last_month": first["last_month"]})
+    return out
+
+
+PVR_HEADERS = ["Account Type", "Total Items", "Collected Fees", "Paid Items", "% Paid Items", "Paid Fees",
+               "% Total Fees Paid", "Paid Item Amount", "Purchase Power x", "Returned Items", "% Returned Items",
+               "Returned Fees", "% Returned Fees", "Returned Item Amount"]
+
+
+def _pvr_cells(label, s):
+    return [label, f"{s['total_items']:,.0f}", money_hu(s["collected_fees"]), f"{s['paid_items']:,.0f}",
+            pct_hu(s["pct_paid_items"]), money_hu(s["paid_fees"]), pct_hu(s["pct_fees_paid"]),
+            money_hu(s["paid_item_amount"]), f"{_half_up(s['purchase_power'], 1)}", f"{s['returned_items']:,.0f}",
+            pct_hu(s["pct_returned_items"]), money_hu(s["returned_fees"]), pct_hu(s["pct_returned_fees"]),
+            money_hu(s["returned_item_amount"])]
+
+
+def paid_vs_returned_words(stats):
+    """The slide's spoken line and its second reading note, worded from the figures (the line used to be a constant,
+    "about a quarter of the fee dollars", over a slide that showed about 5%). -> (say_first, reading_note)."""
+    types = [t for t in ("Personal", "Business") if t in stats] or list(stats)
+    fees = [f"{pct_hu(stats[t]['pct_returned_fees'])} of {t.lower()} fee dollars" for t in types]
+    say = (f"Returned items bring in {' and '.join(fees)}; the rest comes from items the program paid. "
+           "Every column is in the table above the bars.")
+    parts = []
+    for t in types:
+        s = stats[t]
+        ri, rf = float(_half_up(s["pct_returned_items"], 2)), float(_half_up(s["pct_returned_fees"], 2))
+        rel = "above" if ri > rf else ("below" if ri < rf else "equal to")
+        parts.append(f"{t}: returned items are {pct_hu(ri)} of items, {rel} their {pct_hu(rf)} share of fee dollars.")
+    return say, " ".join(parts)
+
+
+def paid_vs_returned(fr, out_dir, size=(7.2, 3.3), ref=None):
     key = "paid_vs_returned"
     stats = {t: paid_vs_returned_stats(fr, t) for t in ("Personal", "Business")}
     stats = {t: s for t, s in stats.items() if s}
@@ -265,8 +396,9 @@ def paid_vs_returned(fr, out_dir, size=(7.2, 3.9), ref=None):
         ax.bar(xs, paid, color=R.NAVY, width=0.62, label="Paid")
         ax.bar(xs, ret, bottom=paid, color=R.ORANGE, width=0.62, label="Returned")
         for i, (p, r_) in enumerate(zip(paid, ret)):
-            ax.text(i, p / 2, f"{p:.1f}%", ha="center", va="center", color="white", fontsize=12, fontweight="bold")
-            ax.text(i, p + r_ / 2, f"{r_:.1f}%", ha="center", va="center", color="white", fontsize=12, fontweight="bold")
+            ax.text(i, p / 2, f"{_half_up(p, 1)}%", ha="center", va="center", color="white", fontsize=12, fontweight="bold")
+            ax.text(i, p + r_ / 2, f"{_half_up(r_, 1)}%", ha="center", va="center", color="white", fontsize=11,
+                    fontweight="bold")
         ax.set_title(f"{t} accounts", fontsize=12, color=R.NAVY, loc="left", fontweight="bold")
         R.style_axes(ax, grid="y")
         ax.set_ylim(0, 100)
@@ -274,23 +406,21 @@ def paid_vs_returned(fr, out_dir, size=(7.2, 3.9), ref=None):
     axes[0].set_ylabel("Share of total", fontsize=10.5, color=R.TICK)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", ncol=2, frameon=False, fontsize=10.5, labelcolor=R.TICK)
-    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
     path = R.save(fig, out_dir, key)
-    res = ChartResult(key, "Collected fees - paid vs. returned items", path, numbers=stats)
-    heads = ["Account Type", "Total Items", "Collected Fees", "Paid Items", "% Paid Items", "Paid Fees",
-             "% Fees Paid", "Paid Item Amount", "Purchase Power x", "Returned Items", "% Returned Items",
-             "Returned Fees", "% Returned Fees", "Returned Item Amount"]
-    rows = []
+    total = paid_vs_returned_total(stats) if len(stats) > 1 else None
+    nums = {t: {k: v for k, v in s.items() if k != "_sums"} for t, s in stats.items()}
+    if total:
+        nums["Total"] = total
+    res = ChartResult(key, "Collected fees - paid vs. returned items", path, numbers=nums)
+    rows = [_pvr_cells(t, s) for t, s in stats.items()]
+    if total:
+        rows.append(_pvr_cells("Total", total))
     for t, s in stats.items():
-        rows.append([t, f"{s['total_items']:,.0f}", money(s["collected_fees"]), f"{s['paid_items']:,.0f}",
-                     pct(s["pct_paid_items"], 2), money(s["paid_fees"]), pct(s["pct_fees_paid"], 2),
-                     money(s["paid_item_amount"]), f"{s['purchase_power']:.1f}", f"{s['returned_items']:,.0f}",
-                     pct(s["pct_returned_items"], 2), money(s["returned_fees"]), pct(s["pct_returned_fees"], 2),
-                     money(s["returned_item_amount"])])
         for fld, nm in (("total_items", "total items"), ("collected_fees", "collected fees"),
                         ("paid_items", "paid items"), ("returned_fees", "returned fees")):
             res.parity.append(compare(s[fld], ref.get(f"paid_vs_returned.{t}.{fld}"), measure=f"{t} {nm}"))
-    res.tables["summary"] = {"headers": heads, "rows": rows}
+    res.tables["summary"] = {"headers": list(PVR_HEADERS), "rows": rows}
     return res
 
 
@@ -371,7 +501,8 @@ def not_repaid(fr, accttype, out_dir, size=(6.2, 4.6), ref=None):
     R.style_axes(ax)
     R.month_ticks(ax, lo, hi, every=2)
     ax.yaxis.set_major_formatter(lambda v, _: f"{v:.1f}%")
-    ax.set_ylim(0, max(float(np.nanpercentile(rate.values, 99)) * 1.15, float(np.nanmax(trend)) * 1.6, 0.5))
+    # the axis reaches the highest day, so a spike is drawn whole, not cut off at the 99th percentile
+    ax.set_ylim(0, max(float(np.nanmax(rate.values)) * 1.08, float(np.nanmax(trend)) * 1.6, 0.5))
     ax.set_ylabel("Share of notices not repaid", fontsize=10.5, color=R.TICK)
     ax.legend(loc="upper left", frameon=False, fontsize=10, labelcolor=R.TICK)
     fig.tight_layout()
@@ -381,26 +512,11 @@ def not_repaid(fr, accttype, out_dir, size=(6.2, 4.6), ref=None):
                                "not_repaid_notices": int(daily["f"].sum()),
                                "rate_pct": float(daily["f"].sum() / max(1, daily["n"].sum()) * 100),
                                "trend_end_pct": float(trend[-1])})
-    bad_co = getattr(fr, "co_problem", None) is not None
-    rows, nums = [], []
-    for m in _month_range(fr, 12):
-        sm_ = s[s["noticedate"].dt.to_period("M") == m]
-        if sm_.empty:
-            continue
-        fees = float(sm_["CollectedFees"].sum())
-        days = int(sm_["noticedate"].nunique())
-        items = float(sm_["Items"].sum()) if "Items" in sm_ else float("nan")
-        pay = float(sm_["PD"].sum()) / items * 100 if items else float("nan")
-        inelig = float(sm_["limit"].isna().mean() * 100)
-        fatal_pct = float(sm_["fatal"].mean() * 100)
-        loss_rate = None if bad_co else (float(sm_["loss"].sum()) / fees * 100 if fees else 0.0)
-        rows.append([R.periods.mon_yy(f"{m.year}-{m.month:02d}"), f"{sm_['acctid'].nunique():,}", money(fees), f"{days}",
-                     money(fees / days if days else 0), pct(pay, 2), pct(inelig, 2), pct(fatal_pct, 2),
-                     "n/a" if loss_rate is None else pct(loss_rate, 2)])
-        nums.append({"month": str(m), "accounts": int(sm_["acctid"].nunique()), "fees": fees, "business_days": days,
-                     "pay_rate_pct": pay, "ineligible_pct": inelig, "fatal_pct": fatal_pct, "loss_rate_pct": loss_rate})
-    res.tables["monthly"] = {"headers": ["Month", "OD Accts", "Collected Fees", "Biz Days", "Fees / Biz Day", "Pay Rate",
-                                         "Ineligible", "% Fatal", "Loss Rate"], "rows": rows}
+    # the notebook's 198_NEWTS_BETA rows, shared with the fee-trending table (monthly_rows); figures rounded half up
+    nums = monthly_rows(fr, accttype, 12)
+    rows = [_fee_cells(r) + [pct_hu(r["fatal_pct"]), "n/a" if r["loss_rate_pct"] is None else pct_hu(r["loss_rate_pct"])]
+            for r in nums]
+    res.tables["monthly"] = {"headers": FEE_HEADERS + ["% Fatal", "Loss Rate"], "rows": rows}
     res.numbers["monthly"] = nums
     first = nums[0] if nums else None
     if first:
@@ -416,7 +532,7 @@ def not_repaid(fr, accttype, out_dir, size=(6.2, 4.6), ref=None):
         res.notes.append(f"{nums[-1]['month']} reads {nums[-1]['fatal_pct']:.2f}% fatal against a median of "
                          f"{np.median([m['fatal_pct'] for m in nums[:-1]]):.2f}% for the eleven months before: it has had the "
                          "least time to settle and should be read with that in mind.")
-    if bad_co:
+    if getattr(fr, "co_problem", None) is not None:
         res.notes.append(fr.co_problem)
     return res
 
@@ -460,46 +576,92 @@ def _squarify(values, x, y, w, h):
     return rects
 
 
+def exception_window(fr):
+    """The analysis notebook's treemap window (cell 14, generate_two_images_from_dfs): the 365 days back from the NEWEST
+    notice date in ZTrend, both ends included. Not the data as-of date: notices stop a few days before it. -> (lo, hi)
+    or None with no notices."""
+    z = fr.zt
+    if z is None or z.empty:
+        return None
+    hi = pd.Timestamp(z["noticedate"].max()).normalize()
+    return hi - pd.Timedelta(days=365), hi
+
+
+def _exception_items(fr, accttype):
+    """ZTrend item rows of one account type in the exception window. The notebook splits the treemap into Personal and
+    Business by the account's IsPersonal flag (a third account type goes where its flag puts it); without the flag, or
+    for a third type asked for by name (the DBIC channel table's "Private Banking"), by account type."""
+    win = exception_window(fr)
+    if win is None:
+        return None, None
+    z = fr.zt
+    lo, hi = win
+    s = z[(z["noticedate"] >= lo) & (z["noticedate"] <= hi)]
+    if accttype in ("Personal", "Business") and "IsPersonal" in fr.za.columns:
+        ip = R._yes(fr.za.drop_duplicates("acctid").set_index("acctid")["IsPersonal"])
+        personal = s["acctid"].map(ip)
+        s = s[personal.notna() & (personal.astype(bool) == (accttype == "Personal"))]
+    else:
+        s = s[s["accttype"] == accttype]
+    return s, win
+
+
+def _flag(s, c):
+    return pd.to_numeric(s[c], errors="coerce").fillna(0)
+
+
+def _k(n):
+    """The notebook's count label (format_k): thousands rounded to a whole K."""
+    return f"{int(round(n / 1000))}K" if n >= 1000 else str(n)
+
+
+def _window_text(win):
+    lo, hi = win
+    return f"{lo:%b} {lo.day}, {lo.year} to {hi:%b} {hi.day}, {hi.year}"
+
+
 def channel_medians(fr, accttype, channels=None):
-    """Median item amount (ZTrend Item_Amts) per presentment channel over the 365 days to the as-of date, plus
+    """Median item amount (ZTrend Item_Amts) per presentment channel over the exception window (exception_window), plus
     "Total" over every item in those channels. Folded into the DBIC "Exception items by channel" slide (Aaron,
     2026-11-17: it and the treemap slide carried the same items, so they are one slide). None with no notices."""
     z = fr.zt_type(accttype)
     if z is None or z.empty or "Item_Amts" not in z.columns:
         return None
-    lo, hi = fr.trailing(365)
-    s = z[(z["noticedate"] > lo) & (z["noticedate"] <= hi)]
+    s, win = _exception_items(fr, accttype)
+    if s is None:
+        return None
     want = None if channels is None else {str(c).upper() for c in channels}
     out, anyf = {}, pd.Series(False, index=s.index)
     for c in CHANNELS:
         if c not in s.columns or (want is not None and c not in want):
             continue
-        flag = pd.to_numeric(s[c], errors="coerce").fillna(0) > 0
+        flag = _flag(s, c) == 1
         if flag.any():
-            out[c] = float(s.loc[flag, "Item_Amts"].median())
+            out[c] = float(s.loc[flag, "Item_Amts"].pipe(_cents).median())
             anyf |= flag
     if not out:
         return None
-    out["Total"] = float(s.loc[anyf, "Item_Amts"].median())
-    return {"window": [str(lo + pd.Timedelta(days=1))[:10], str(hi)[:10]], "medians": out}
+    out["Total"] = float(s.loc[anyf, "Item_Amts"].pipe(_cents).median())
+    return {"window": [str(win[0])[:10], str(win[1])[:10]], "medians": out}
 
 
 def exception_treemap(fr, accttype, out_dir, size=(5.9, 3.3), ref=None):
+    """The notebook's personal_treemap / business_treemap (cell 14): per channel, the items flagged for it (the flag
+    summed) and their median item amount (rows flagged 1), over exception_window."""
     key = f"exception_items_{accttype.lower()}"
     z = fr.zt_type(accttype)
     if z is None or z.empty:
         return R.skipped(key, f"Exception items by channel - {accttype}", "no ZTrend notices")
-    lo, hi = fr.trailing(365)
-    s = z[(z["noticedate"] > lo) & (z["noticedate"] <= hi)]
+    s, win = _exception_items(fr, accttype)
     have = [c for c in CHANNELS if c in s.columns]
     if not have:
         return R.skipped(key, f"Exception items by channel - {accttype}", "ZTrend carries no channel columns")
     stats = []
     for c in have:
-        flag = pd.to_numeric(s[c], errors="coerce").fillna(0) > 0
-        n = int(flag.sum())
+        f = _flag(s, c)
+        n = int(f.sum())
         if n:
-            stats.append({"channel": c, "items": n, "median_amount": float(s.loc[flag, "Item_Amts"].median())})
+            stats.append({"channel": c, "items": n, "median_amount": float(s.loc[f == 1, "Item_Amts"].pipe(_cents).median())})
     if not stats:
         return R.skipped(key, f"Exception items by channel - {accttype}", "no channel-coded items in the window")
     stats.sort(key=lambda r: -r["items"])
@@ -516,7 +678,7 @@ def exception_treemap(fr, accttype, out_dir, size=(5.9, 3.3), ref=None):
         dark = col in (R.NAVY, R.TEAL, R.SLATE, R.ORANGE, R.STEEL)
         ink = "white" if dark else R.NAVY
         big = w * h > 0.05
-        cnt = (f"{r_['items'] / 1000:.0f}K items" if r_["items"] >= 1000 else f"{r_['items']:,} items")
+        cnt = f"{_k(r_['items'])} items"
         if w < 0.12 or h < 0.16:
             # Dannemora FCU: CHK and ATM labels ran over each other in slivers; a sliver is named below the chart
             tiny.append(f"{r_['channel']} {cnt}")
@@ -524,7 +686,7 @@ def exception_treemap(fr, accttype, out_dir, size=(5.9, 3.3), ref=None):
         ax.text(x + 0.012, y + 0.02, r_["channel"], ha="left", va="top", color=ink, fontsize=15 if big else 9.5,
                 fontweight="bold")
         if big:
-            ax.text(x + w / 2, y + h / 2, f"Median\n${r_['median_amount']:,.2f}", ha="center", va="center",
+            ax.text(x + w / 2, y + h / 2, f"Median\n{money_hu(r_['median_amount'], 2)}", ha="center", va="center",
                     color=ink, fontsize=12)
         ax.text(x + 0.012, y + h - 0.02, cnt, ha="left", va="bottom", color=ink, fontsize=11 if big else 8.5)
     if tiny:
@@ -534,9 +696,9 @@ def exception_treemap(fr, accttype, out_dir, size=(5.9, 3.3), ref=None):
         fig.subplots_adjust(0.005, 0.005, 0.995, 0.995)
     path = R.save(fig, out_dir, key)
     res = ChartResult(key, f"Exception items by channel - {accttype}", path,
-                      numbers={"window": [str(lo + pd.Timedelta(days=1))[:10], str(hi)[:10]], "channels": stats,
-                               "total_items": int(sum(r["items"] for r in stats))})
+                      numbers={"window": [str(win[0])[:10], str(win[1])[:10]], "window_text": _window_text(win),
+                               "channels": stats, "total_items": int(sum(r["items"] for r in stats))})
     res.tables["channels"] = {"headers": ["Channel", "Items", "Median item amount"],
-                              "rows": [[r["channel"], f"{r['items']:,}", money(r["median_amount"], 2)] for r in stats]}
+                              "rows": [[r["channel"], f"{r['items']:,}", money_hu(r["median_amount"], 2)] for r in stats]}
     res.notes.append("Tile area is the item count; the figure inside is the median item amount for that channel.")
     return res

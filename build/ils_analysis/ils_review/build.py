@@ -151,8 +151,8 @@ def _sec_dbic(run, key):
         types = sorted({t for (t, _) in d.channels[0]})
         medians = {t: CS.RF.channel_medians(run.fr, t, d.channels[1]) for t in types}
         src = CS._src(run.cfg, run.fr, "dbic", "zt", extra="Paid and returned items: the DBIC channel table, trailing "
-                      "60 days. Median item amount: ZTrend Item_Amts on notices flagged for each channel, 365 days to the "
-                      "as-of date.")
+                      "60 days. Median item amount: ZTrend Item_Amts on notices flagged for each channel, the 365 days to "
+                      "the newest notice, both ends included (the analysis notebook's treemap window).")
     return dbic_slides.add_dbic_section(run.dk, d, section=key, divider=False, progress=run.say, medians=medians,
                                         medians_source=src)
 
