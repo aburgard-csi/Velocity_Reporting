@@ -36,7 +36,7 @@ below; read on every call), and the client's prep deck is its newest `<id>-<yyyy
 matched by CLIENT NUMBER: the prep deck is named for the upcoming review month and the analysis deck for the pull
 month, so the periods never agree. The analysis deck is built again without its own matrix section (merge_review puts
 the prep deck's Matrix Parameters / Overrides slides at the start of each risk analysis; built with both, the matrix
-slides appear twice) into `with_prep/`, merged, validated, and delivered as `<id>-<yyyy.mm>-ILS-REV-<Client> ILS
+slides appear twice) into `with_prep/`, merged, validated, and delivered as `<id>-<yyyy.mm>-ILS-<Client> ILS
 Review.pptx`. No folder, or no prep deck for the client: the button is not offered.
 
 **Contact Us.** The builder draws the client's CSM card itself. The ILS consultant card is the schedule row's

@@ -97,6 +97,12 @@ Summary: The ILS analysis deck can now carry the institution profile slide the a
 - `sql/ils_fi_profile_all_clients.sql` is that SELECT for every client (the one-client WHERE taken off; the two account counts grouped by client). A person runs it and saves the result as `Inputs\ILS FI Profile\fi_profile <YYYY-MM-DD>.csv`; the newest file wins (`rpe_env` kind "ILS FI profile", not scanned by the watch).
 - `ils_review/fi_profile.py` reads the client's row and draws the slide after About this data. Nothing is typed in from a delivered deck: a blank cell reads "not in the profile", and the active DDA count is labelled as the warehouse's (status above 2, not deleted), since no count in the extracts reproduces it.
 - `tests/test_ils_fi_profile.py`.
+## 2026-12-01 — ILS Review decks: no "-REV-" in the file name
+
+Summary: The ILS Review deck (the analysis with the prep slides merged in) is now named `<id>-<yyyy.mm>-ILS-<Client> ILS Review.pptx`, without the "-REV-" tag, like the ILS Analysis deck. A deck delivered under the old name is archived when it is rebuilt.
+
+- Aaron, 2026-12-01: "drop the -REV- tag too", after the "-ANL-" tag came off the analysis deck the same morning. `ils_job.TITLES` gives the review deck an empty tag and `LEGACY_TAGS` keeps "REV", so `deck_glob` (by title) still finds an older deck and `deliver` archives it when its replacement lands. No "-REV-" deck was in any CSM's Outputs when this shipped. The PGL and KO names are unchanged.
+- `tests/test_ils_review_card.py`: the with-prep test archives a "-REV-" deck; the title glob finds the review deck and never the analysis, PGL or prep deck beside it.
 
 ## 2026-12-01 — ILS Analysis decks: no "-ANL-" in the file name
 

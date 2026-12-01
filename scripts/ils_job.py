@@ -30,11 +30,12 @@ for p in (REPO / "build", HERE):
 ILS_DIRNAME = "ILS"
 # review / review_prep: the ILS Review card's two decks (scripts/ils_review_runs.py, 2026-11-24), the ILS Program
 # Analysis deck and the same deck with the client's prep slides merged in
-# The analysis deck carries no tag (Aaron, 2026-12-01: "Drop the -ANL- section"): its title says what it is. Decks
-# delivered before then carry "-ANL-", so LEGACY_TAGS keeps them found, and archived when their replacement lands.
+# The analysis and review decks carry no tag (Aaron, 2026-12-01: "Drop the -ANL- section", then "drop the -REV- tag
+# too"): the title says what each is. Decks delivered before then carry "-ANL-" / "-REV-", so LEGACY_TAGS keeps them
+# found, and archived when their replacement lands.
 TITLES = {"pgl": ("PGL", "ILS Pre-Go-Live Review"), "kickoff": ("KO", "ILS Kickoff"),
-          "review": ("", "ILS Analysis"), "review_prep": ("REV", "ILS Review")}
-LEGACY_TAGS = {"review": ("ANL",)}
+          "review": ("", "ILS Analysis"), "review_prep": ("", "ILS Review")}
+LEGACY_TAGS = {"review": ("ANL",), "review_prep": ("REV",)}
 
 
 def deck_name(kind, cid, period, name, tag=None):
@@ -52,8 +53,8 @@ def deck_glob(kind, cid):
 
 
 def deliver(kind, cid, deck, period, client_name):
-    """Copy a finished deck to `Outputs/<CSM>/ILS/` as `deck_name` gives it: `<id>-<yyyy.mm>-ILS-<PGL|KO|REV>-<client>
-    <title>.pptx`, or no tag for the analysis deck (James Gilmore, 2026-10-29: "the decks should be going in the respective output folders").
+    """Copy a finished deck to `Outputs/<CSM>/ILS/` as `deck_name` gives it: `<id>-<yyyy.mm>-ILS-<PGL|KO>-<client>
+    <title>.pptx`, or no tag for the analysis and review decks (James Gilmore, 2026-10-29: "the decks should be going in the respective output folders").
 
     A subfolder, not `Outputs/<CSM>/` itself: the ARS readers (the rebuild check, the In Outputs chip,
     deck readiness, the dashboard, the supersede step) take any `<id>-<period>-*.pptx` there for the

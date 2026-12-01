@@ -229,7 +229,13 @@ def test_the_analysis_deck_carries_no_tag_and_replaces_one_named_with_the_old_an
     assert not old.exists() and sorted(p.name for p in ils.glob("*.pptx")) == [Path(out["deck"]).name]
     assert [p.name for p in (ils / "_Archive").glob("*.pptx")][0].startswith(old.stem + " (superseded ")
     import ils_job
-    assert ils_job.deck_name("review_prep", CID, "2026.11", "Harbor FCU") == f"{CID}-2026.11-ILS-REV-Harbor FCU ILS Review.pptx"
+    assert ils_job.deck_name("review_prep", CID, "2026.11", "Harbor FCU") == f"{CID}-2026.11-ILS-Harbor FCU ILS Review.pptx"
+    # the review deck is found by its title: never the analysis deck, a PGL review, or a prep deck beside it
+    for other in ("ILS-Harbor FCU ILS Analysis", "ILS-PGL-Harbor FCU ILS Pre-Go-Live Review",
+                  "ILS-Harbor FCU Prep Slides"):
+        (ils / f"{CID}-2026.11-{other}.pptx").write_bytes(b"z")
+    (ils / f"{CID}-2026.11-ILS-REV-Harbor FCU ILS Review.pptx").write_bytes(b"r")
+    assert [p.name for p in ils.glob(ils_job.deck_glob("review_prep", CID))] == [f"{CID}-2026.11-ILS-REV-Harbor FCU ILS Review.pptx"]
     assert ils_job.deck_name("pgl", CID, "2026.11", "Harbor FCU") == f"{CID}-2026.11-ILS-PGL-Harbor FCU ILS Pre-Go-Live Review.pptx"
 
 
@@ -269,12 +275,17 @@ def test_with_prep_the_matrix_section_is_left_out_and_the_merged_deck_is_deliver
     prep.mkdir()
     (prep / "7001-2027.01-ILS-Harbor FCU Prep Slides.pptx").write_bytes(b"x")
     monkeypatch.setenv(RR.PREP_ENV, str(prep))
+    ils = root / "Outputs" / "A Csm" / "ILS"
+    ils.mkdir(parents=True)
+    old = ils / f"{CID}-2026.11-ILS-REV-Harbor FCU ILS Review.pptx"     # named before the -REV- tag was dropped
+    old.write_bytes(b"x")
     calls, secs = [], []
     monkeypatch.setattr(RR, "run_streamed", _stub_builder(calls, secs))
     monkeypatch.setattr(RR, "validate", lambda deck, say=print: (True, "0 FAIL, 4 REVIEW", []))
     out = RR.run_review({"client": CID, "client_name": "Harbor FCU", "merge_prep": True}, say=lambda s: None)
     assert out["ok"] and out["prep"] == "7001-2027.01-ILS-Harbor FCU Prep Slides.pptx"
-    assert out["deck"].endswith(f"{CID}-2026.11-ILS-REV-Harbor FCU ILS Review.pptx")
+    assert out["deck"].endswith(f"{CID}-2026.11-ILS-Harbor FCU ILS Review.pptx")
+    assert not old.exists() and [p.name for p in (ils / "_Archive").glob("*.pptx")][0].startswith(old.stem)
     assert secs and "matrix" not in secs[0] and "kpi_rollup" in secs[0] and "comm_strategies" in secs[0]
     merge_cmd = calls[1][0]
     assert merge_cmd[1] == str(RR.MERGE_TOOL) and merge_cmd[merge_cmd.index("--prep") + 1].endswith("Prep Slides.pptx")
