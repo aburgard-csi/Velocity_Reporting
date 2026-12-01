@@ -436,6 +436,9 @@ def add_eligibility(dk, cfg, fr, *, section, progress=None):
         which = "a blank status code" if topr and topr[0] == "Blank" else (f"status code {label(topr[0])}" if topr else "")
         title = (f"{share:.0f}% of {t.lower()} NSF/OD users hold accounts with {which}" if share is not None
                  else f"{t} accounts by overdraft status code")
+        allo = fr.open_accounts(t)
+        all_open = (f"{RA._yes(allo['CanOverdraft']).mean() * 100:.1f}% of all {len(allo):,} open {t.lower()} accounts"
+                    if len(allo) and "CanOverdraft" in allo.columns else "the share of all open accounts")
         drawn = set((res.numbers.get("by_segment_and_code") or {}).get("USER", {}))
         off = [label(r[0]) for r in body if r[0] not in drawn]
         # the population is stated with its eligibility rate, so this slide and "who is eligible" (all open accounts)
@@ -445,8 +448,8 @@ def add_eligibility(dk, cfg, fr, *, section, progress=None):
                        section=section,
                        source=_src(cfg, fr, "za", extra=OPEN_ACTIVE + " Users are accounts with at least one NSF/OD item in 365 "
                                    "days. Pay rate = paid items over items presented in 365 days (PD_365 / items365). "
-                                   f"{tabs['eligible_pct']:.1f}% of these open active accounts can overdraft; the share of ALL open "
-                                   "accounts is lower, because accounts with no recent activity are more often ineligible. "
+                                   f"{tabs['eligible_pct']:.1f}% of these open active accounts can overdraft, against {all_open} "
+                                   "(a different population: it includes accounts with no recent activity). "
                                    "Every code is listed in 'Appendix: every overdraft status code'."))
         _picture(s, res, LEFT, BODY_T + 0.05, 6.4, 4.5)
         table(s, {"headers": ["Status code", "Accounts", "Can overdraft", "NSF/OD users", "Pay rate"], "rows": rows}, 7.1,
@@ -651,7 +654,14 @@ def add_reg_e(dk, cfg, fr, *, section, progress=None):
                 bl.append(f"Opted-in accounts carry {it['Y'] / max(1.0, sum(it.values())) * 100:.0f}% of the items; opted-out "
                           f"accounts carry {dc['N'] / max(1.0, sum(dc.values())) * 100:.0f}% of the declines.")
             T.bullets_real(s, 8.1, bottom + 0.2, 4.73, BODY_B - bottom - 0.25, bl, size=14, min_size=11)
-        say_first(s, "Accounts that opted in to Reg E bring in more fees per user and hold higher limits.")
+        fpu = {k: n_(rows[k][ci["Fees / User"]]) for k in ("Y", "N", "D") if k in rows}
+        others = [k for k in fpu if k != "Y"]
+        if others and all(fpu["Y"] > fpu[k] for k in others):
+            lead = (f"Accounts that opted in to Reg E bring in {rows['Y'][ci['Fees / User']]} per user, against "
+                    + " and ".join(f"{rows[k][ci['Fees / User']]} ({names[k]})" for k in others) + ".")
+        else:
+            lead = "Fees per user differ by Reg E election; read the table by row."
+        say_first(s, lead)
     return notes
 
 
