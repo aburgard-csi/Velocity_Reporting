@@ -276,11 +276,19 @@ def add_branch_section(dk, cfg, loaded, accttype, *, section, cv=None, divider=F
 # ── individual slides ───────────────────────────────────────────────────────
 def _slide_overview(dk, cfg, loaded, accttype, summary, intensity, od, vol, growth,
                     year, *, section):
+    br = loaded.branches
+    held = sorted(str(br.names.get(c, c)) for c in br.back_office) if br is not None else []
+    held_txt = (f"; held out as back-office: {', '.join(held[:3])}{' and others' if len(held) > 3 else ''}" if held else "")
     s = dk.content(f"{accttype} branch behaviour — executive overview",
-                   f"Open {accttype.lower()} accounts across {summary['n_branches']} "
-                   f"{'branches and digital channels' if cfg.include_digital else 'retail branches'}"
-                   f", as of {dk.date_str}.",
-                   section=section)
+                   f"Open {accttype.lower()} accounts ({count(summary['n_open'])}) across {summary['n_branches']} "
+                   f"{'branches and digital channels' if cfg.include_digital else 'retail branches'}{held_txt}.",
+                   section=section,
+                   source=((getattr(dk, "source", None) or "Source: ZAccounts extract.") + " Open accounts of the type in the branches analysed. Back-office codes "
+                           "(named as such, or holding open accounts with none opened in 365 days) are held out: "
+                           + (", ".join(f"{br.names.get(c, c)} ({br.reasons.get(c, '')})" for c in sorted(br.back_office, key=str))
+                              if br is not None and br.back_office else "none") + ". Fees per user = collected fees in 365 "
+                           "days over accounts with at least one NSF/OD item in 365 days, the same definition as the Reg E "
+                           "table; it differs from that table's figure only by the accounts held out here."))
 
     cards = [
         (count(summary["n_open"]), f"Open {accttype.lower()} accounts",
@@ -290,7 +298,7 @@ def _slide_overview(dk, cfg, loaded, accttype, summary, intensity, od, vol, grow
         (pct(summary["pct_presented"]), "Presented an item",
          f"{count(summary['n_presented'])} accounts, trailing 12mo"),
         (money(summary["avg_fee_per_user"]), "Fees per user",
-         f"{money(summary['fee_income'])} collected in total"),
+         f"{money(summary['fee_income'])} over {count(summary['n_users'])} users"),
     ]
     if vol is not None:
         med = vol["median_cv"].median()

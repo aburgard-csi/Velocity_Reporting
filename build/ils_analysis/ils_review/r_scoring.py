@@ -23,10 +23,40 @@ DEP_EDGES = [100, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 8000,
 DEP_LABELS = ["<= $100", "$101-250", "$251-500", "$501-750", "$751-1000", "$1001-1500", "$1501-2000", "$2001-3000",
               "$3001-4000", "$4001-5000", "$5001-6000", "$6001-8000", "$8001-10000", "$10001-12000", "$12001-14000",
               "$14001-15000", "$15001+"]
-X_AGE = [30, 180, 365, 730, 1095, 3285, np.inf]
-X_AGE_LABELS = ["1-30 Days", "31-180 Days", "181 Days - 1 Yr", "1-2 Yrs", "2-3 Yrs", "3-9 Yrs", "10+ Yrs"]
+# The notebook's age_cut2 (cell 36) cuts at 3,650 days and calls the band below it "3-9 Yrs"; it holds 3 to 10 years,
+# so it is labelled that here. (It used to cut at 3,285 days under a "10+ Yrs" label, which held 9 years and over.)
+X_AGE = [30, 180, 365, 730, 1095, 3650, np.inf]
+X_AGE_LABELS = ["1-30 Days", "31-180 Days", "181 Days - 1 Yr", "1-2 Yrs", "2-3 Yrs", "3-10 Yrs", "10+ Yrs"]
+SAMPLE_SEED = 9001                      # the notebook's random_state (cell 118)
+
+
+def sample_size(population):
+    """The notebook's sample size for the notices-by-matrix-position figure (cell 113): 100,000, 50,000, 20,000 or
+    10,000 by population, every notice under 10,000."""
+    for n in (100_000, 50_000, 20_000, 10_000):
+        if population >= n:
+            return n
+    return int(population)
+
+
+def sample_notices(w, n):
+    """The notebook's sample (cells 24 and 118): notices in account-number then date order, `n` drawn with seed 9001.
+    Account numbers that are not all numeric are put in text order."""
+    if n >= len(w):
+        return w
+    key = pd.to_numeric(w["acctid"], errors="coerce")
+    if key.isna().any():
+        key = w["acctid"].astype(str)
+    order = w.assign(_k=key.to_numpy()).sort_values(["_k", "noticedate"], kind="mergesort")
+    return order.sample(n=n, random_state=SAMPLE_SEED).drop(columns="_k")
 X_DEP = [500, 1500, 3000, 6000, 9000, np.inf]
 X_DEP_LABELS = ["<= $500", "$501-$1500", "$1501-$3000", "$3001-$6000", "$6001-$9000", "$9001+"]
+
+
+def _tex_safe(labels):
+    """Dollar labels with the "$" escaped: two of them in one label ("$501-$1500") read as mathtext and drew the
+    figures in italics with the dollar signs gone."""
+    return [str(x).replace("$", r"\$") for x in labels]
 
 
 def _cut(v, edges):
@@ -54,7 +84,7 @@ def odlimit_heatmap(fr, accttype, out_dir, size=(6.4, 4.9)):
     fig, ax = R.new_fig(*size)
     m = ax.imshow(g.to_numpy(), origin="lower", aspect="auto", cmap=_ramp())
     ax.set_xticks(range(len(DEP_LABELS)))
-    ax.set_xticklabels(DEP_LABELS, rotation=45, ha="right", fontsize=8, color=R.TICK)
+    ax.set_xticklabels(_tex_safe(DEP_LABELS), rotation=45, ha="right", fontsize=8, color=R.TICK)
     ax.set_yticks(range(len(AGE_LABELS)))
     ax.set_yticklabels(AGE_LABELS, fontsize=8.5, color=R.TICK)
     ax.set_xlabel("33-day deposits", fontsize=10, color=R.TICK)
@@ -75,19 +105,43 @@ def odlimit_heatmap(fr, accttype, out_dir, size=(6.4, 4.9)):
                               "level: the matrix as it is operating, not as it is configured."])
 
 
-def notice_crosstab_heatmap(fr, accttype, out_dir, size=(6.4, 4.9)):
-    key = f"notice_crosstab_{accttype.lower()}"
-    n = fr.notices
-    if n is None:
-        return R.skipped(key, "Notices by matrix position", "no ZTrend file")
-    lo, hi = fr.scoring_window()
-    w = n[(n["accttype"] == accttype) & (n["noticedate"] >= lo) & (n["noticedate"] <= hi) & (n["age_days"] >= 1)]
-    if w.empty:
-        return R.skipped(key, "Notices by matrix position", "no notices in the window")
+def _crosstab(w):
     a = _cut(w["age_days"], X_AGE)
     d = _cut(w["deptotal33"].fillna(0.0), X_DEP)
-    g = pd.crosstab(pd.Series(a, name="a"), pd.Series(d, name="d")).reindex(
+    return pd.crosstab(pd.Series(a, name="a"), pd.Series(d, name="d")).reindex(
         index=range(len(X_AGE_LABELS)), columns=range(len(X_DEP_LABELS)), fill_value=0)
+
+
+def busiest_cell_text(g):
+    """The sentence naming the matrix position with the most notices, read from the grid it describes."""
+    tot = int(g.to_numpy().sum())
+    if not tot:
+        return "No notices fall in the window."
+    i, j = np.unravel_index(int(np.argmax(g.to_numpy())), g.shape)
+    v = int(g.iat[i, j])
+    row = g.sum(axis=1)
+    k = int(np.argmax(row.to_numpy()))
+    return (f"The most notices sit at {X_AGE_LABELS[i]} with 33-day deposits of {X_DEP_LABELS[j]}: {v:,} of {tot:,} "
+            f"({v / tot * 100:.0f}%). By account age, {X_AGE_LABELS[k]} holds the most, {int(row.iloc[k]):,} "
+            f"({row.iloc[k] / tot * 100:.0f}%).")
+
+
+def notice_crosstab_heatmap(fr, accttype, out_dir, size=(6.4, 4.9), cfg=None):
+    """The notebook's 'Frequency of Sampled Notices Cross-Tabulated By Matrix Position' (cells 113, 118, 119): the
+    Scoring Summary's notices (the predictor slides' window and population, `scoring_summary.scoring_notices`), a sample
+    sized by population drawn as the notebook draws it, by account age and 33-day deposits at the notice."""
+    from .scoring_summary import scoring_notices
+    key = f"notice_crosstab_{accttype.lower()}"
+    got = scoring_notices(fr, cfg, accttype)
+    if got is None:
+        return R.skipped(key, "Notices by matrix position", "no ZTrend file")
+    w, lo, hi = got
+    w = w[w["age_days"].notna()]
+    if w.empty:
+        return R.skipped(key, "Notices by matrix position", "no notices in the window")
+    n_samp = sample_size(len(w))
+    g_all = _crosstab(w)
+    g = _crosstab(sample_notices(w, n_samp))
     fig, ax = R.new_fig(*size)
     m = ax.imshow(g.to_numpy(), origin="lower", aspect="auto", cmap=_ramp())
     vmax = g.to_numpy().max() or 1
@@ -96,7 +150,7 @@ def notice_crosstab_heatmap(fr, accttype, out_dir, size=(6.4, 4.9)):
             v = int(g.iat[i, j])
             ax.text(j, i, f"{v:,}", ha="center", va="center", fontsize=9, color="white" if v > vmax * 0.45 else R.NAVY)
     ax.set_xticks(range(len(X_DEP_LABELS)))
-    ax.set_xticklabels(X_DEP_LABELS, rotation=30, ha="right", fontsize=9, color=R.TICK)
+    ax.set_xticklabels(_tex_safe(X_DEP_LABELS), rotation=30, ha="right", fontsize=9, color=R.TICK)
     ax.set_yticks(range(len(X_AGE_LABELS)))
     ax.set_yticklabels(X_AGE_LABELS, fontsize=9, color=R.TICK)
     ax.set_xlabel("33-day deposits at the notice", fontsize=10, color=R.TICK)
@@ -106,22 +160,37 @@ def notice_crosstab_heatmap(fr, accttype, out_dir, size=(6.4, 4.9)):
     cb = fig.colorbar(m, ax=ax, fraction=0.04, pad=0.02)
     cb.ax.tick_params(labelsize=9, colors=R.TICK)
     cb.outline.set_visible(False)
-    cb.set_label("Notices", fontsize=9.5, color=R.TICK)
+    cb.set_label("Sampled notices" if n_samp < len(w) else "Notices", fontsize=9.5, color=R.TICK)
     fig.tight_layout()
     path = R.save(fig, out_dir, key)
+    sampled = n_samp < len(w)
+    how = (f"A random sample of {n_samp:,} of the {len(w):,} notices in the window, drawn as the analysis notebook draws "
+           "it: the sample size is set by the population (10,000, 20,000, 50,000 or 100,000 notices; every notice under "
+           f"10,000), notices in account-number then date order, seed {SAMPLE_SEED}."
+           if sampled else f"Every one of the {len(w):,} notices in the window is counted (under 10,000, the notebook samples none).")
     return ChartResult(key, "Notices by matrix position", path,
-                       numbers={"window": [str(lo)[:10], str(hi)[:10]], "notices": int(len(w)),
+                       numbers={"window": [str(lo)[:10], str(hi)[:10]], "notices": int(len(w)), "sample": int(n_samp),
                                 "grid": {f"{X_AGE_LABELS[i]} | {X_DEP_LABELS[j]}": int(g.iat[i, j])
-                                         for i in range(g.shape[0]) for j in range(g.shape[1])}},
-                       notes=["Every notice in the window is counted. The hand-built deck's R figure counts a random "
-                              "sample of 100,000 notices."])
+                                         for i in range(g.shape[0]) for j in range(g.shape[1])},
+                                "grid_all_notices": {f"{X_AGE_LABELS[i]} | {X_DEP_LABELS[j]}": int(g_all.iat[i, j])
+                                                     for i in range(g.shape[0]) for j in range(g.shape[1])},
+                                "read": busiest_cell_text(g)},
+                       notes=[how + " The window and population are the predictor slides' ("
+                              + ("notices from 425 to 60 days before the newest notice, with a limit at or under the "
+                                 "matrix maximum" if getattr(cfg, "default_basis", "notebook") == "notebook" else
+                                 "365 days ending 60 days before the data date")
+                              + "). Account age bands cut at 3,650 days, as the notebook's do; its \"3-9 Yrs\" band is "
+                                "labelled 3-10 Yrs here."])
 
 
 def limit_distribution(fr, accttype, out_dir, size=(6.0, 4.8)):
     key = f"limit_distribution_{accttype.lower()}"
     p = fr.active_open(accttype)
+    # the same population as the limit-band profile table beside it (`strat_table`): open active accounts that can
+    # overdraft. Without the CanOverdraft filter the histogram counted more accounts than its own table (2026-12-01).
+    p = p[_yes(p["CanOverdraft"]).to_numpy()] if not p.empty else p
     if p.empty:
-        return R.skipped(key, "ILS limit distribution", "no open active accounts")
+        return R.skipped(key, "ILS limit distribution", "no open active accounts that can overdraft")
     lim = _num(p["ODLimit"]).fillna(0.0)
     items = _num(p["items365"]).fillna(0.0)
     seg = np.where(items >= 24, 2, np.where(items > 0, 1, 0))
@@ -179,10 +248,13 @@ def strat_table(fr, accttype, ref=None):
         age = (fr.asof - pd.to_datetime(s["opendate"], errors="coerce")).dt.days / 365.25
         items = _num(s["items365"]).fillna(0).sum()
         paid = _num(s["PD_365"]).fillna(0).sum()
+        # a blank deposit figure is no deposits, as the notebook reads it (cell 17 fills ZAccounts' numeric columns with 0):
+        # skipping the blanks put each median on the accounts that had deposits and read high in the low-limit bands
+        dep = {c: _num(s[c]).fillna(0.0) for c in ("DepCount33", "DepAmt33", "depAmt365")}
         rows.append([name, f"{len(s):,}", f"{int((s['RegEOptinvalue'].astype(str).str.upper() == 'Y').sum()):,}",
-                     f"{age.median():.1f}", f"{_num(s['DepCount33']).median():.0f}", money(_num(s["DepAmt33"]).median()),
+                     f"{age.median():.1f}", f"{dep['DepCount33'].median():.0f}", money(dep["DepAmt33"].median()),
                      money(_num(s["CollectedFees365"]).sum()),
                      money(float(fee_ret.reindex(s["acctid"]).sum())) if fee_ret is not None else "—",
                      money(float(fee_paid.reindex(s["acctid"]).sum())) if fee_paid is not None else "—",
-                     pct(paid / items * 100) if items else "—", money(_num(s["depAmt365"]).median())])
+                     pct(paid / items * 100) if items else "—", money(dep["depAmt365"].median())])
     return {"headers": heads, "rows": rows, "population": int(len(p))}

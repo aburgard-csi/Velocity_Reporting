@@ -56,6 +56,29 @@ def _band(series, bands):
     return out
 
 
+# ── speaker-note sentences, each worded from the figure it sits over (2026-12-01: three of them were constants that
+# contradicted their slides on a client's deck: "many accounts have already moved" under a share of a few percent,
+# "a small share" over a ratio of nearly one in four, and a one-month NSF share in a title read as the year's) ──
+def _share(part, whole):
+    return part / whole * 100 if whole else 0.0
+
+
+def limit_changes_say_first(changed, eligible):
+    sh = _share(changed, eligible)
+    return (f"{changed:,} of {eligible:,} eligible accounts ({sh:.0f}%) have carried more than one distinct limit; the "
+            f"other {eligible - changed:,} have carried one. The extract has the count of limits, not when they changed.")
+
+
+def chargeoffs_say_first(charged_off, opened):
+    return (f"In the last 12 months, {_share(charged_off, opened):.0f} personal accounts were charged off for every 100 "
+            f"opened: {charged_off:,} charge-offs against {opened:,} accounts opened.")
+
+
+def nsf_share_say_first(nsf_share_12m, months):
+    return (f"Over the last {months} complete months, returned items (NSF) brought in {nsf_share_12m:.1f}% of personal "
+            f"collected fees and paid items (OD) {100 - nsf_share_12m:.1f}%.")
+
+
 def _slide(dk, cfg, fr, title, sub, say, *, section, kinds=("za", "zt"), extra=""):
     s = dk.content(title, sub, section=section, source=CS._src(cfg, fr, *kinds, extra=extra))
     s.notes_slide.notes_text_frame.text = f"Say first: {say}\n" + s.notes_slide.notes_text_frame.text
@@ -180,7 +203,7 @@ def add_calculating(dk, cfg, fr, S, *, section, progress=None):
         ch = int((u > 1).sum())
         s3 = _slide(dk, cfg, fr, f"{ch / max(1, len(el)) * 100:.0f}% of eligible accounts have had more than one limit",
                     "Distinct limits each eligible open personal account has carried.",
-                    "Limits are recalculated, so many accounts have already moved at least once.", section=section)
+                    limit_changes_say_first(ch, len(el)), section=section)
         grp = [("1", (u == 1).sum()), ("2", (u == 2).sum()), ("3 to 5", u.between(3, 5).sum()), ("6 or more", (u >= 6).sum())]
         png3 = _columns([g / max(1, len(el)) * 100 for _, g in grp], [a for a, _ in grp], [int(g) for _, g in grp], dk.chart_dir,
                         "calc_limit_changes", ylab="Share of eligible accounts", fmt=lambda v: f"{v:.0f}%")
@@ -283,15 +306,21 @@ def add_nsf_share(dk, cfg, fr, S, *, section, progress=None):
     png = R.save(fig, dk.chart_dir, "mix_nsf_share")
     cur, old = share[-1], share[-13]
     ph = movement_phrase(cur, old, lambda v: f"{v:.1f}%")
-    s = _slide(dk, cfg, fr, f"Returned items bring in {cur:.0f}% of personal fee revenue",
-               f"NSF fees (returned items) as a share of all collected fees, by month, {labels[0]} to {labels[-1]}.",
-               "Most fee revenue is on items ILS lets through; the NSF share is the rest.", section=section, kinds=("zt", "za"),
+    # the title is the last 12 complete months' share, not the newest month's: one month's share in the title was read
+    # as the year's (2026-12-01)
+    n12, o12 = sum(nsf[-12:]), sum(od[-12:])
+    share12 = n12 / (n12 + o12) * 100 if n12 + o12 else 0.0
+    s = _slide(dk, cfg, fr, f"Returned items brought in {share12:.1f}% of personal fee revenue over 12 months",
+               f"NSF fees (returned items) as a share of all collected fees, by month, {labels[0]} to {labels[-1]}; "
+               f"the share in the title covers {labels[-12]} to {labels[-1]}.",
+               nsf_share_say_first(share12, 12), section=section, kinds=("zt", "za"),
                extra="NSF = collected fees on returned items (PD 0); OD = collected fees on paid items (PD 1); not netted for refunds. Complete months only.")
     T.image_real(s, png, 0.5, 1.75, 7.8, 4.75)
     _tiles(s, [(f"{cur:.1f}%", f"NSF share, {labels[-1]}"), (f"{old:.1f}%", f"NSF share, {labels[-13]}"), (money(nsf[-1]), f"NSF fees, {labels[-1]}")])
     _read(s, f"Each point is one month. {labels[-1]} is {ph} in {labels[-13]}.")
     dk.sidecars.append({"key": "mix_nsf_share", "title": "NSF share of fee revenue", "png": "mix_nsf_share.png",
-                        "numbers": {"months": labels, "nsf_fees": nsf, "od_fees": od, "nsf_share_pct": share}})
+                        "numbers": {"months": labels, "nsf_fees": nsf, "od_fees": od, "nsf_share_pct": share,
+                                    "nsf_share_12m_pct": share12}})
     return []
 
 
@@ -322,7 +351,7 @@ def add_chargeoffs(dk, cfg, fr, S, *, section, progress=None):
     ratio = sum(cos) / max(1, sum(ops)) * 100
     s = _slide(dk, cfg, fr, f"In 12 months {sum(cos):,} accounts charged off and {sum(ops):,} were opened",
                f"Personal accounts by month, {labels[0]} to {labels[-1]} (12 complete months).",
-               "Charge-offs are a small share of the accounts the program brings in each month.", section=section,
+               chargeoffs_say_first(sum(cos), sum(ops)), section=section,
                extra="Charge-offs counted by Chargeoff_Date month; accounts opened by opendate month; complete months only.")
     T.image_real(s, png, 0.5, 1.75, 7.8, 4.75)
     _tiles(s, [(f"{sum(cos):,}", "Accounts charged off, 12 months"), (f"{sum(ops):,}", "Accounts opened, 12 months"), (f"{ratio:.0f}%", "Charge-offs per account opened")])

@@ -268,11 +268,14 @@ def test_communication_strategies_only_when_active():
     assert any("None active" in shp.text_frame.text for s in sh2.prs.slides for shp in s.shapes if shp.has_text_frame)
 
 
-def test_strategic_refunds_and_windfall_are_not_in_the_deck():
+def test_strategic_refunds_are_not_in_the_deck_and_the_predictors_follow_the_notebook():
+    """Strategic refunds stay out. The Scoring Summary predictors are the notebook's six in its order (cell 116, the
+    hand-built deck's slides 49-54): ILS Limit before Days OD, and Windfall Ratio back in last (2026-12-01)."""
     from ils_review.config import SECTIONS, DEFAULT_SECTIONS
     import ils_review.matrix_data as MD
     assert "strategic_refunds" not in SECTIONS and "strategic_refunds" not in DEFAULT_SECTIONS
-    assert "windfall" not in {p.key for p in SS.predictors("deck")}
+    assert [p.key for p in SS.predictors("deck")] == ["days_on_book", "dep33_amt", "dep33_count", "ils_limit", "days_od",
+                                                      "windfall"]
     assert not hasattr(MD, "has_strategic_refunds")
 
 
@@ -307,11 +310,12 @@ def test_a_decline_extract_that_ends_before_the_window_reads_na_not_zero():
     d = RA.debit_decline_tables(R.Frame(ld), "Personal")
     assert d["declines_stale"] and d["declines_end"] == pd.Timestamp("2025-02-01")
     rows = d["score_bands"]["rows"]
-    assert rows and all(r[3] == "n/a" and r[4] == "n/a" for r in rows)
+    di = d["score_bands"]["headers"].index("Declines, Last 90 Days")
+    assert rows and all(r[di] == "n/a" and r[di + 1] == "n/a" for r in rows)
     # a current extract still counts
     ld.declines["decline_date"] = pd.to_datetime([ASOF - pd.Timedelta(days=5)] * 2)
     d = RA.debit_decline_tables(R.Frame(ld), "Personal")
-    assert not d["declines_stale"] and any(r[3] != "n/a" for r in d["score_bands"]["rows"])
+    assert not d["declines_stale"] and any(r[di] != "n/a" for r in d["score_bands"]["rows"])
 
 
 def test_charged_off_accounts_without_notice_history_are_counted():
@@ -581,18 +585,19 @@ def test_cure_is_sixty_days_and_the_default_basis_is_separate():
     assert w["cured"].tolist() == [True, True, False] or w["cured"].dtype == bool
 
 
-def test_the_default_story_sits_in_the_four_agenda_parts():
+def test_the_default_story_sits_in_the_agenda_parts():
     """Aaron, 2026-11-05: the agenda is four parts, no descriptions; every default section belongs to one, and the
-    matrix sections are the ones built after Contact Us (the appendix)."""
+    matrix sections are the ones built after Contact Us (the appendix). 2026-12-01: a fifth, the business block's
+    "Business Account Summary Details" part, as the analysts' deck opens its business slides with that divider."""
     from ils_review import config as C
-    parts = {C.PART_INDUSTRY, C.PART_PERFORMANCE, C.PART_OBSERVATIONS, C.PART_APPENDIX}
+    parts = {C.PART_INDUSTRY, C.PART_PERFORMANCE, C.PART_OBSERVATIONS, C.PART_BUSINESS, C.PART_APPENDIX}
     for key in C.DEFAULT_SECTIONS:
         if key != "data_notes":
             assert C.PART_OF[key] in parts, key
     assert set(C.APPENDIX_KEYS) == {k for k, v in C.PART_OF.items() if v == C.PART_APPENDIX}
     order = [C.PART_OF[k] for k in C.DEFAULT_SECTIONS if k in C.PART_OF]
     assert [p for i, p in enumerate(order) if i == 0 or p != order[i - 1]] == [
-        C.PART_INDUSTRY, C.PART_PERFORMANCE, C.PART_OBSERVATIONS, C.PART_APPENDIX]
+        C.PART_INDUSTRY, C.PART_PERFORMANCE, C.PART_OBSERVATIONS, C.PART_BUSINESS, C.PART_APPENDIX]
 
 def test_the_scoring_summary_shows_fatal_notices_one_per_charged_off_account():
     """Aaron, 2026-11-30: "switch it to % Fatal Notices". The notebook basis counted every notice on or after a
@@ -754,9 +759,12 @@ def test_channel_medians_are_per_channel_over_the_year():
     ld = _loaded()
     ld.ztrend["POS"] = [1, 0, 1, 0]
     ld.ztrend["ACH"] = [0, 1, 0, 1]
+    # the notebook's treemap window: 365 days back from the newest notice (2025-11-01), both ends included
+    ld.ztrend["noticedate"] = pd.to_datetime(["2024-10-31", "2024-11-01", "2025-10-01", "2025-11-01"])
     fr = R.Frame(ld)
     m = F.channel_medians(fr, "Personal")
-    assert m["medians"] == {"ACH": 30.0, "POS": 80.0, "Total": 55.0}      # the 2025-09-01 notices fall outside the year
+    assert m["window"] == ["2024-11-01", "2025-11-01"]
+    assert m["medians"] == {"ACH": 25.0, "POS": 80.0, "Total": 30.0}      # the 2024-10-31 notice falls outside the year
     assert F.channel_medians(fr, "Personal", ["POS"])["medians"] == {"POS": 80.0, "Total": 80.0}
     assert F.channel_medians(fr, "Business") is None
 

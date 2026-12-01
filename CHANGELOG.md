@@ -15,6 +15,88 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-01 — ILS Analysis deck: eligibility, branch, Reg E and debit-decline slides follow the analysts' notebook
+
+Summary: The ILS Analysis deck's eligibility, branch, Reg E and debit-decline slides now count the same accounts the analysts' notebook counts, and each slide says which accounts those are. The deck gains the debit-decline slides, a POS and ATM by branch slide and a "Business Account Summary Details" divider. The branch-behaviour slides no longer set a branch aside for being large.
+
+A comparison of one client's deck with the analysts' delivered deck for the same pull found the account slides counting different populations. Each change below matches the analysis notebook (`ILS Analysis - Python Script.ipynb`) or its helper `debit_decline_file.py`, not the delivered deck's labels. Every slide states its population on its face and in its notes.
+- **Eligibility tables** (`r_accounts.eligibility_tables`, the notebook's `199_OD_BETA` / `201_HU_BETA`):
+  - a blank 33- or 365-day deposit counts as $0 in the medians, as the notebook fills the extract's numeric columns with 0 before any table;
+  - a Pay Rate column (paid items over items presented, `PD_365 / items365`);
+  - the segment table's Reg E Opt In counts every opted-in account, not only those that can overdraft;
+  - the notebook's `REGE_OUT` is opted in AND cannot overdraft. The delivered deck heads it "Reg E Opt Out"; here it reads "Opted In, Cannot Overdraft";
+  - the median 33- and 365-day deposit and pay rate columns;
+  - medians round half up at the cent, as the analysts' Excel tables do.
+- **Debit declines** join the default sections:
+  - the personal segmentation follows `debit_decline_file.py`: accounts that can overdraft, updated in 365 days, Reg E D or N, any status; its deposit averages are over accounts with a deposit;
+  - the business segmentation is gone; the analysts build none;
+  - the limit-band tables (`230_Rege_Lim`) gain a Scored column and stop at the matrix maximum, and an account with no limit is no longer counted as Zero Score;
+  - business bands run on past 2,500 (2501-3000, 3001-3500, 3500+) through a new `DECLINE_LIMIT_BANDS`; `SCORE_BANDS`, which the Scoring Summary's limit profile also reads, is unchanged.
+- **Branch summary** (`r_accounts.branch_report`, the notebook's `300_branch_report` and `TS_b_px`):
+  - branches with 100 or more open accounts, every one of them, where a floor of 0.14% of accounts had let a small digital branch rank first;
+  - the top-ten tables show NSF/OD users of every account status, from the notices of the 365 days to the newest notice, under an "NSF/OD Users" heading. They had shown open active accounts headed "Accounts";
+  - Reg E opt-in is over all open accounts;
+  - accounts opened in 365 days count every status, and the new-account opt-in is the notebook's `REGE_NEW_90`; the bars and points are labelled.
+- **New section `branch_atm`:** the notebook's `107_rank_atm` / `126_br_pos_atm`, the POS and ATM share of NSF/OD items against Reg E opt-in, with the top ten.
+- **Reg E:**
+  - by year opened counts every account of the type, closed and charged-off included (`112_REG2`), in the notebook's year bands;
+  - the election table (`111_REGE`, open active accounts) shows every column: % Can OD, collected fees, users, heavy users and their fees;
+  - the notebook's ribbon of items and declines by election, every status, sits beneath it.
+- **Branch classification** (`ils_data.classify_branches`):
+  - a code is no longer set aside as back-office for holding more than 20% of open accounts: on one client that held out its largest real branch from the branch-behaviour slides while the rankings kept it;
+  - a code is back-office by its name, or by holding open accounts with none opened in 365 days; the rule is skipped when the extract has no open dates.
+- **Fees per user** on the branch overview now uses the deck's user definition (an NSF/OD item in 365 days). The card names its user count, and the subtitle names the back-office codes held out.
+- **Business divider:** a fifth agenda part, "Business Account Summary Details", opens the business Scoring Summary, as the analysts' divider does. The pullback slide moves ahead of it, so the part holds business slides only.
+- `tests/test_ils_accounts_notebook.py`; `tests/test_ils_analysis.py` updated for the fifth part and the Scored column.
+## 2026-12-01 — ILS Analysis Scoring Summary: the analysis notebook's predictors, bands and sample; four notes worded from their figures
+
+Summary: The ILS Analysis deck's Scoring Summary now matches the analysis team's notebook. It adds a Windfall Ratio slide for personal and business accounts and puts the predictors in the notebook's order. Deposit counts use the notebook's bands, and the ILS Limit chart keeps its empty bands. The notices-by-matrix-position heat map uses the same window and sample as the notebook. The limit histogram counts the same accounts as its table. Four speaker notes and one title now state what their figures show. The rate shown, % Fatal Notices, is unchanged.
+
+- **Windfall Ratio is back as a predictor slide**, the hand-built deck's personal and business Windfall slides. It was held out on 2026-11-04 because the matrix trends are shown On / Off only; this slide uses the notebook's "Analysis 2" ratio at each notice, not the trend.
+  - Formula (cell 111): 33-day deposits over the average of the 66-, 99- and 124-day deposit totals, blanks read as $0, in the bands 0-0.1 to 5+.
+  - A notice with no deposit history has no ratio, so it is left out of the table, as the notebook leaves it out.
+  - The ZTrend loader reads only two of the four deposit totals, so `scoring_summary.deposit_history` reads the four columns from the ZTrend file once per build.
+  - On the client it was checked against, notices, collected fees and losses match the hand-built tables band by band.
+- **Order:** Days On Book, 33 Day Deposits, 33 Day Deposit Count, ILS Limit, Days OD, Windfall Ratio (notebook cell 116). ILS Limit used to come after Days OD.
+- **33 Day Deposit Count** uses the notebook's `dept33_cut`: 0, 1, 2-5, 6-10, then steps of five to 36-40, then 41+. It replaces twelve bands of our own, one of which straddled two of the notebook's.
+- **The ILS Limit chart keeps its empty bands** up to the band holding the matrix maximum, as the notebook's chart does. The table still lists only bands with notices, and the speaker notes name the empty bands.
+- **The dashed average line** on every predictor slide is now every notice in the window, the notebook's one rate. Windfall Ratio's line had read lower than the other slides' because it left out the notices with no ratio.
+- **Notices by matrix position:**
+  - It now reads the predictor slides' window and population (`scoring_summary.scoring_notices`). It had used the as-of date minus 60 days, a window three days off.
+  - It counts the notebook's sample: 10,000, 20,000, 50,000 or 100,000 notices by population, seed 9001. That reproduces the hand-built figure's row totals exactly. The note had said the hand-built figure sampled 100,000.
+  - The age rows cut at 3,650 days, as the notebook's do. The top row was labelled "10+ Yrs" but held 9 years and over; the band below it now reads "3-10 Yrs".
+  - The "how to read it" line was a constant; it now names the cell with the most notices from the grid. The dollar axis labels no longer render as mathtext.
+- **Limit distribution:** the histogram now counts open active accounts that can overdraft, the population of the limit band profile table beside it. It had no CanOverdraft filter and counted more accounts than its own table.
+- **Limit band profile:** a blank 33-day deposit count, 33-day deposit amount or 365-day deposit amount counts as no deposits, as the notebook reads it. This reproduces the hand-built medians.
+- **Speaker notes and a title now worded from their figures** (`analysis_slides.yoy_say_first`, `story_slides.*_say_first`):
+  - Year over year said "fees are higher than a year ago" over a fall in fees. It now follows the +/-2% band: almost flat, up with the figures, or "did not increase" with the figures.
+  - The NSF share title stated one month's share as if it were the year's. It now states the last 12 complete months' share.
+  - The charge-offs note said "a small share" over a ratio near one in four. It now states the ratio.
+  - The limit-changes note said "many accounts have already moved" under a title of a few percent. It now states the count and the share.
+  - The heavy-user note says "most" only when the group holds more than half of the fees.
+- **Charts:** `charts.predictor_bubble` draws a band with no notices as a tick with no bubble or label.
+- `tests/test_ils_scoring_parity.py` covers all of the above, synthetic data only. Each speaker-note test builds the slide and fails if its sentence contradicts the figures. `tests/test_ils_analysis.py` pins the new predictor order.
+## 2026-12-01 — ILS Analysis decks: the fee slides follow the analysis notebook
+
+Summary: The ILS Analysis fee slides now count the way the analysts' notebook does: fees per business day, the 30-day line over notice days with every day drawn whole, the full paid vs. returned table with a Total row, halves rounded up, and the exception items over the year back from the newest notice. The paid vs. returned note now states the slide's own returned shares.
+
+- Checked against the analysts' official deck for one client on the same pull (Aaron, 2026-12-01), and their notebook (`ILS Analysis - Python Script.ipynb`) and `paid_returned_files.py`.
+- **Collected fee trending.** The table is the notebook's `198_NEWTS_BETA`, built once (`r_fees.monthly_rows`) and read by the fee-trending and not-repaid slides alike: OD accounts, collected fees, Biz Days (the dates in the month with notices), Fees / Biz Day in cents, pay rate and Ineligible. Fees per day had divided by calendar days, which read about 40% low. The 30-day line is the notebook's `01_TS_FEES`: an exponentially weighted moving average (span 30, `adjust=False`) over the dates that have notices, its first 38 left out as warm-up; it had been a rolling mean over calendar days with weekends filled with zero, about 30% low. The axis reaches the highest day, so no spike is cut off. The year-on-year line is per business day too.
+- **Paid vs. returned.** All 14 columns of the analysis team's table and a Total row (the account types summed, its shares recomputed from the sums), above the bars. The subtitle no longer says "open and active" accounts: the table counts every account status's items, as theirs does. ZTrend money columns are summed in float64 at the cent (the loader keeps them as float32, which drifted a returned-item total by $1-2).
+- **Its spoken line was a constant** ("about a quarter of the fee dollars come from returned items") over a slide whose returned shares were far lower. It is now worded from the returned fee shares (`r_fees.paid_vs_returned_words`), as is the reading note beside the bars; `tests/test_ils_fees.py` builds the slide on two synthetic books and fails when the note states a share the table does not.
+- **Rounding.** Fee slide figures round halves up, as the analysts' Excel output does (an exact 0.125% reads 0.13%, not 0.12%; Fees / Biz Day shows its cents). The KPI rollup's figures use the same rule.
+- **Percent not repaid.** The chart's axis is set from the highest day, not the 99th percentile, so a spike is drawn whole. The trend line is unchanged.
+- **Trends in exception items.** The window is the notebook's treemap window, the 365 days back from the newest notice in ZTrend with both ends included (it was 365 days to the data as-of date, first day excluded, a few days later than the notices run), accounts split by IsPersonal, and counts labelled as the notebook's (thousands rounded to a whole K). The slide and its notes state the window; the notes name ZTrend as the source and say the DBIC is not used. The DBIC channel slide's medians follow the same window.
+- `tests/test_ils_fees.py` (new, synthetic data); `tests/test_ils_analysis.py::test_channel_medians_are_per_channel_over_the_year` moved to the new window.
+- **About this data** no longer says the DBIC feeds exception items by channel (they come from ZTrend now); its ZTrend row says what the notices feed, and the DBIC footnote names the 365 days to the newest notice. The ZTrend loader reads `deptotal99` and `deptotal124` too, so the Windfall Ratio predictor takes them from the loaded frame instead of reading the file a second time.
+## 2026-12-01 — ILS analysis deck: the financial institution profile (the analysts' slide 28)
+
+Summary: The ILS analysis deck can now carry the institution profile slide the analysts' decks have (headquarters, assets, branches, regulator, Fed district, core, ILS go-live, version and contract dates), read from a FedFis export someone with warehouse access saves once for every client. Without that file the slide is left out and the Data Notes page says why.
+
+- Aaron, 2026-12-01: "I believe slide 28 comes from FedFis." It does: the analysts' `FinancialInstitution` class reads FED_FIS joined to CLIENT_SETUP from the analytics warehouse into a `fi_data.csv` that stays in the analyst's own working folder, so it never reaches the data pull and the warehouse is not reachable from here.
+- `sql/ils_fi_profile_all_clients.sql` is that SELECT for every client (the one-client WHERE taken off; the two account counts grouped by client). A person runs it and saves the result as `Inputs\ILS FI Profile\fi_profile <YYYY-MM-DD>.csv`; the newest file wins (`rpe_env` kind "ILS FI profile", not scanned by the watch).
+- `ils_review/fi_profile.py` reads the client's row and draws the slide after About this data. Nothing is typed in from a delivered deck: a blank cell reads "not in the profile", and the active DDA count is labelled as the warehouse's (status above 2, not deleted), since no count in the extracts reproduces it.
+- `tests/test_ils_fi_profile.py`.
 ## 2026-12-01 — ILS Review decks: no "-REV-" in the file name
 
 Summary: The ILS Review deck (the analysis with the prep slides merged in) is now named `<id>-<yyyy.mm>-ILS-<Client> ILS Review.pptx`, without the "-REV-" tag, like the ILS Analysis deck. A deck delivered under the old name is archived when it is rebuilt.

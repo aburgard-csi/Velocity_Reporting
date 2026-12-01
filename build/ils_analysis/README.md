@@ -30,6 +30,7 @@ without the `matrix` section, merges the client's prep slides with `merge_review
 | `peers_slides`, `peer_pull` | **new**: the peer comparison on `build/peer_compare.py` (Live Review's arithmetic, five peers at least); `peer_pull` reads other ILS clients' own ZAccounts extracts from the analysis share (read-only) into `Build Artifacts/ils_analysis/peers/` |
 | `standard_slides` | **new**: the agenda, and the industry / regulatory slides read from the cycle's `industry_<yyyy-mm>.json` in `Build Artifacts/ils_analysis/standard/` |
 | `theme`, `charts`, `ds_charts`, `template`, `config`, `build`, `cli` | rewritten for the RPE canvas and styling (see below) |
+| `fi_profile` | **new** (2026-12-01): the analysts' slide 28, "FI Demographic Information", after About this data: headquarters, assets, branches, regulator, Fed district, core, ILS go-live, version and contract dates, from the FedFis profile export in `Inputs/ILS FI Profile/` (`sql/ils_fi_profile_all_clients.sql`, run by a person with warehouse access). No file or no row: no slide, said on Data Notes |
 | `scoring_summary` | `compute_predictor` implemented (it was a placeholder); registry kept, deck bands added |
 | `ils_data` | the load kept; the data as-of date is now the data's own maximum `lastupdate`; DebitDecline and RefundHistory loaders added |
 | `r_common`, `r_fees`, `r_accounts`, `r_scoring`, `client_slides` | **new**: the charts the team pastes in each cycle from R, Power BI and Excel, computed from the extracts |
@@ -66,7 +67,8 @@ See `Build Artifacts\ils_analysis\out\INVENTORY.md` for the slide-by-slide map, 
 figure and how closely it matches the hand-built Achieva deck. In short: KPI rollup, fee trending, paid vs returned,
 exception items by channel (the DBIC's paid and returned items with ZTrend's median item amount, one slide; the treemaps when
 there is no DBIC channel table), eligibility, Reg E tables, debit-decline segmentation and the Scoring Summary tables
-reproduce the deck's figures from the extracts; the not-repaid chart, branch bubbles, alluvial, windfall predictor and
+(the Windfall Ratio predictor included, from ZTrend's 33-, 66-, 99- and 124-day deposit totals, since 2026-12-01)
+reproduce the deck's figures from the extracts; the not-repaid chart, branch bubbles, alluvial and
 the deck's "open active" population are close but depend on definitions that are not in the extracts; the peer NSF / OD
 fee slides need ILS-wide data and are labelled placeholders.
 
@@ -101,7 +103,11 @@ fee slides need ILS-wide data and are labelled placeholders.
   `ACTIVITY` flag (cell 38), which reproduces the analyst decks' figure exactly. It replaced a 240-day deposit window fitted
   on Achieva, which ran -3% to +9% on twelve other clients.
 * **Bands.** `scoring_summary.DECK_BANDS` overrides the three predictors whose bands differ in the deck (Days OD, Windfall Ratio,
-  ILS Limit); `predictors("readme")` is the analysis registry.
+  ILS Limit); `predictors("readme")` is the analysis registry. The predictors run in the notebook's order (Days On Book,
+  33 Day Deposits, 33 Day Deposit Count, ILS Limit, Days OD, Windfall Ratio), the deposit count in the notebook's bands
+  (0, 1, 2-5, then steps of five to 41+), and the ILS Limit chart keeps its empty bands up to the matrix maximum.
+* **Notices by matrix position.** The predictor slides' window and population, sampled as the notebook samples them
+  (10,000 / 20,000 / 50,000 / 100,000 notices by population, seed 9001), account age cut at 3,650 days.
 
 The 40-day default was fitted to one client (Achieva) and tested on a second (Affinity, built with no code change); it
 held to about 0.6 pt on mature accounts but not on accounts under 30 days old. Treat it as unconfirmed with the analysis
