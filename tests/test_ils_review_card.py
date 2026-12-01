@@ -181,7 +181,7 @@ def _stub_builder(calls, sections_seen):
             sections_seen.append(cmd[cmd.index("--sections") + 1].split(","))
         deck = out_dir / f"{CID}-2026.11-ILS-Harbor FCU ILS Analysis.pptx"
         Presentation().save(str(deck))
-        return 0, ["Building section: x", "  ! The deck has 61 slides, over the 50-slide limit; name fewer sections.",
+        return 0, ["Building section: x", "  The deck has 61 slides; the goal is 50 or fewer.",
                    f"Saved: {deck}", "Done — 50 generated slide(s) in a 61-slide deck.",
                    "1 section(s) reported an error; see the Data Notes slide.", "Deck checks: 0 FAIL, 1 REVIEW.",
                    "  REVIEW slide 9 (x): column 'y' is zero in every row", str(deck)]
@@ -198,7 +198,7 @@ def test_the_run_builds_validates_and_delivers_to_the_csms_ils_folder(root, monk
     assert out["ok"] and out["delivered"] and out["deck"] == str(dest) and dest.is_file()
     assert out["folder"] == str(root / "Build Artifacts" / "ils" / "review" / CID / PULL)
     assert out["verdict"] == "0 FAIL, 4 REVIEW"
-    assert any("over the 50-slide limit" in n for n in out["notes"])
+    assert any("the goal is 50 or fewer" in n for n in out["notes"])
     assert any("reported an error" in n for n in out["notes"]) and any(n.startswith("Deck checks") for n in out["notes"])
     cmd, cwd = calls[0]
     assert cwd == RR.BUILDER_DIR and cmd[1:3] == ["-m", "ils_review.cli"] and "--sections" not in cmd

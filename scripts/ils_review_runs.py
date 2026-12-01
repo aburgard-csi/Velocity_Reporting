@@ -464,7 +464,7 @@ def _deck_from(lines, out_dir):
 
 
 def builder_notes(lines):
-    """The builder's own lines the CSM should see: slide count against its cap, failed sections, its deck checks."""
+    """The builder's own lines the CSM should see: slide count against the goal, failed sections, its deck checks."""
     out = [m.group(1) for m in (NOTE_RX.match(ln) for ln in lines) if m]
     return out[:MAX_NOTES] + ([f"... and {len(out) - MAX_NOTES} more deck-check line(s) in the log"]
                               if len(out) > MAX_NOTES else [])

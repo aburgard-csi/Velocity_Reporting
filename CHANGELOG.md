@@ -15,6 +15,14 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-01 — ILS Analysis deck: 50 slides is a goal, not a cap
+
+Summary: An ILS Analysis deck longer than 50 slides is no longer flagged as an error. Fifty stays the goal; the build log and the Sheila card state the slide count against it.
+
+- Aaron, 2026-12-01: "remove the 50-slide cap", "that's a goal but not realistic today". The cap (`config.MAX_SLIDES`, 2026-11-04) added every longer deck to the build's errors, so each such build said "1 section(s) reported an error" when no section had failed. The 1174 rebuild after the notebook parity work runs 82 slides.
+- `config.SLIDE_GOAL` = 50 replaces it. A longer deck builds and delivers unchanged; `build.py` logs "The deck has N slides; the goal is 50 or fewer." and nothing more.
+- `tests/test_ils_analysis.py`, `tests/test_ils_review_card.py`.
+
 ## 2026-12-01 — ILS Analysis deck: eligibility, branch, Reg E and debit-decline slides follow the analysts' notebook
 
 Summary: The ILS Analysis deck's eligibility, branch, Reg E and debit-decline slides now count the same accounts the analysts' notebook counts, and each slide says which accounts those are. The deck gains the debit-decline slides, a POS and ATM by branch slide and a "Business Account Summary Details" divider. The branch-behaviour slides no longer set a branch aside for being large.

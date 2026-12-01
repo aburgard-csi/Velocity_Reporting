@@ -113,11 +113,14 @@ SECTIONS = {
     )
 }
 
-# Groups that are on the agenda but get no divider slide, to keep the deck inside MAX_SLIDES: the story's three acts
+# Groups that are on the agenda but get no divider slide, to keep the deck near SLIDE_GOAL: the story's three acts
 # (calculating, performing, pulling back) and "Where the Program Stands" keep theirs.
 NO_DIVIDER_GROUPS = {"peers", "matrix", "industry", "drivers"}
 
-MAX_SLIDES = 50         # Aaron / coordinator, 2026-11-04: 50 slides at most, cover, agenda, dividers and Contact included
+# 50 slides, cover, agenda, dividers and Contact included, is a GOAL, not a limit (Aaron, 2026-12-01: "remove the 50-slide
+# cap ... that's a goal but not realistic today"). It was a hard cap from 2026-11-04 that logged every longer deck as a
+# section error. A longer deck now builds and delivers as it is; the build log states the count against the goal.
+SLIDE_GOAL = 50
 
 DEFAULT_SECTIONS = [
     # The four parts of the agenda (Aaron, 2026-11-05): Industry Update, Program Performance, Observations and

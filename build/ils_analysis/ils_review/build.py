@@ -49,7 +49,7 @@ from . import r_common
 from . import scoring_summary
 from . import story_slides
 from . import theme as T
-from .config import (APPENDIX_KEYS, GROUP_DIVIDERS, MAX_SLIDES, NO_DIVIDER_GROUPS, PART_APPENDIX, PART_OF,
+from .config import (APPENDIX_KEYS, GROUP_DIVIDERS, SLIDE_GOAL, NO_DIVIDER_GROUPS, PART_APPENDIX, PART_OF,
                      SECTIONS, BuildConfig)
 from .ils_data import count
 from .template import Shell
@@ -554,11 +554,11 @@ def build_review(cfg: BuildConfig, progress=None):
             run.errors.append(f"Financial institution profile failed to build — {type(exc).__name__}: {exc}.")
 
     _finish(run)
-    if len(shell.prs.slides) > MAX_SLIDES:
-        msg = f"The deck has {len(shell.prs.slides)} slides, over the {MAX_SLIDES}-slide limit; name fewer sections (--sections) or shorten the appendix."
+    if len(shell.prs.slides) > SLIDE_GOAL:
+        # a goal, not a limit (config.SLIDE_GOAL): said in the log and on the Sheila card, never counted as an error
+        msg = f"The deck has {len(shell.prs.slides)} slides; the goal is {SLIDE_GOAL} or fewer."
         run.build_log.append(msg)
-        run.errors.append(msg)
-        say("  ! " + msg)
+        say("  " + msg)
     out_path = cfg.resolve_output(period)
     say("Saving…")
     shell.save(out_path)
