@@ -194,7 +194,7 @@ def test_the_run_builds_validates_and_delivers_to_the_csms_ils_folder(root, monk
     monkeypatch.setattr(RR, "run_streamed", _stub_builder(calls, secs))
     monkeypatch.setattr(RR, "validate", lambda deck, say=print: (True, "0 FAIL, 4 REVIEW", []))
     out = RR.run_review({"client": CID, "client_name": "Harbor FCU"}, say=lambda s: None)
-    dest = root / "Outputs" / "A Csm" / "ILS" / f"{CID}-2026.11-ILS-ANL-Harbor FCU ILS Analysis.pptx"
+    dest = root / "Outputs" / "A Csm" / "ILS" / f"{CID}-2026.11-ILS-Harbor FCU ILS Analysis.pptx"
     assert out["ok"] and out["delivered"] and out["deck"] == str(dest) and dest.is_file()
     assert out["folder"] == str(root / "Build Artifacts" / "ils" / "review" / CID / PULL)
     assert out["verdict"] == "0 FAIL, 4 REVIEW"
@@ -212,6 +212,25 @@ def test_the_run_builds_validates_and_delivers_to_the_csms_ils_folder(root, monk
     assert RR.review_doc(CID)["decks"]["analysis"]["name"] == dest.name
     # nothing in the CSM's own folder for the ARS readers to take as the client's RPE deck
     assert R.output_decks(f"{CID}-*.pptx") == []
+
+
+def test_the_analysis_deck_carries_no_tag_and_replaces_one_named_with_the_old_anl_tag(root, monkeypatch):
+    """Aaron, 2026-12-01: "Drop the -ANL- section". A deck delivered under the old name is archived, never left
+    beside its replacement, and the card still finds an -ANL- deck from an earlier review."""
+    _ready(root)
+    ils = root / "Outputs" / "A Csm" / "ILS"
+    ils.mkdir(parents=True)
+    old = ils / f"{CID}-2026.11-ILS-ANL-Harbor FCU ILS Analysis.pptx"
+    old.write_bytes(b"x")
+    monkeypatch.setattr(RR, "run_streamed", _stub_builder([], []))
+    monkeypatch.setattr(RR, "validate", lambda deck, say=print: (True, "0 FAIL", []))
+    out = RR.run_review({"client": CID, "client_name": "Harbor FCU"}, say=lambda s: None)
+    assert out["ok"] and Path(out["deck"]).name == f"{CID}-2026.11-ILS-Harbor FCU ILS Analysis.pptx"
+    assert not old.exists() and sorted(p.name for p in ils.glob("*.pptx")) == [Path(out["deck"]).name]
+    assert [p.name for p in (ils / "_Archive").glob("*.pptx")][0].startswith(old.stem + " (superseded ")
+    import ils_job
+    assert ils_job.deck_name("review_prep", CID, "2026.11", "Harbor FCU") == f"{CID}-2026.11-ILS-REV-Harbor FCU ILS Review.pptx"
+    assert ils_job.deck_name("pgl", CID, "2026.11", "Harbor FCU") == f"{CID}-2026.11-ILS-PGL-Harbor FCU ILS Pre-Go-Live Review.pptx"
 
 
 def test_a_deck_from_an_earlier_reviews_pull_does_not_make_the_card_read_as_done(root):
@@ -362,9 +381,9 @@ def test_this_reviews_deck_in_outputs_reads_in_outputs_and_an_earlier_one_does_n
     W = _web()
     monkeypatch.setattr(RR, "readiness", lambda cid: {"state": "ready", "pull": PULL})
     monkeypatch.setattr(RR, "_decks_in_outputs", lambda cid, pull=None: {
-        "analysis": {"name": "7001-2026.11-ILS-ANL-Harbor FCU ILS Analysis.pptx", "current": True},
+        "analysis": {"name": "7001-2026.11-ILS-Harbor FCU ILS Analysis.pptx", "current": True},
         "review": {"name": "7001-2026.05-ILS-REV-Harbor FCU ILS Review.pptx", "current": False}})
-    assert W.ils_list_state(CID, True)["decks"] == ["7001-2026.11-ILS-ANL-Harbor FCU ILS Analysis.pptx"]
+    assert W.ils_list_state(CID, True)["decks"] == ["7001-2026.11-ILS-Harbor FCU ILS Analysis.pptx"]
 
 
 def test_a_pre_go_live_client_with_no_review_scheduled_is_not_blocked(monkeypatch):

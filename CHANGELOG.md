@@ -15,6 +15,13 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-01 — ILS Analysis decks: no "-ANL-" in the file name
+
+Summary: The ILS Analysis deck Sheila puts in Outputs is now named `<id>-<yyyy.mm>-ILS-<Client> ILS Analysis.pptx`, without the "-ANL-" tag. A deck already delivered under the old name is archived when it is rebuilt.
+
+- Aaron, 2026-12-01: "Drop the -ANL- section." The tag was added with the ILS Review card (2026-11-24) to match the PGL and KO decks; the title already says what the deck is. `ils_job.deck_name` builds every ILS deck's name and `ils_job.deck_glob` finds them, matching the analysis deck by its title, so a deck named "-ILS-ANL-" before today is still found by the card. `deliver` archives an "-ANL-" deck of the same period when its replacement lands, rather than leaving both. The PGL, KO and REV (with prep slides) names are unchanged.
+- `tests/test_ils_review_card.py::test_the_analysis_deck_carries_no_tag_and_replaces_one_named_with_the_old_anl_tag`.
+
 ## 2026-11-30 — Excluded Accounts: the Code column fits long product codes
 
 Summary: The Excluded Accounts table's Code column now widens to fit long product codes, taking the room from the product names, so a deck with nine-digit codes no longer fails the gate.

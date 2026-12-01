@@ -190,7 +190,7 @@ def last_output(kind, cid):
     try:
         import ils_job
         sent = sorted((R.client_outputs(cid) / ils_job.ILS_DIRNAME).glob(
-            f"{cid}-*-ILS-{ils_job.TITLES[kind][0]}-*.pptx"), key=lambda p: p.stat().st_mtime)
+            ils_job.deck_glob(kind, cid)), key=lambda p: p.stat().st_mtime)
         if sent and sent[-1].stat().st_mtime >= d.stat().st_mtime - 5:
             d = sent[-1]
     except (OSError, SystemExit):

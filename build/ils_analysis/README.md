@@ -11,7 +11,7 @@ CLI unchanged, as its own process, for a client on the ILS analysts' review sche
 current: the pull staged unzipped from `Inputs\ILS Analysis\<id>\<pull>\` into the local cache, the deck into
 `Build Artifacts\ils\review\<id>\<pull>\`, `--consultant` from the schedule's consultant and CSM Contacts.csv. That
 route, not this package, copies a deck that passes `validation/validate_deck.py` at 0 FAIL to
-`Outputs\<CSM>\ILS\` as `<id>-<yyyy.mm>-ILS-ANL-<Client> ILS Analysis.pptx`. Its second button builds again
+`Outputs\<CSM>\ILS\` as `<id>-<yyyy.mm>-ILS-<Client> ILS Analysis.pptx`. Its second button builds again
 without the `matrix` section, merges the client's prep slides with `merge_review.py`, and delivers
 `<id>-<yyyy.mm>-ILS-REV-<Client> ILS Review.pptx` the same way.
 

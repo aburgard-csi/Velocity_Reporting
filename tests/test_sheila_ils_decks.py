@@ -120,7 +120,7 @@ def test_the_badge_counts_ready_reviews_with_no_deck_for_this_review(root, monke
     rows = served(monkeypatch, W.compute_clients())
     ready = [cid for cid, c in rows.items() if c.get("ils") and c["csm"] == "A Csm" and core.ils_word(c["ils"]) == "ready to build"]
     assert ready == ["7102"]
-    rows["7102"]["ils"]["decks"] = ["7102-2026.11-ILS-ANL-Birch CU ILS Analysis.pptx"]
+    rows["7102"]["ils"]["decks"] = ["7102-2026.11-ILS-Birch CU ILS Analysis.pptx"]
     assert core.ils_word(rows["7102"]["ils"]) == "in Outputs"
     badge = H.PAGE[H.PAGE.index("function paintIlsBadge()"):]
     assert 'ilsKind(c).k === "ready"' in badge[:600] and "(!csm || c.csm === csm)" in badge[:600]

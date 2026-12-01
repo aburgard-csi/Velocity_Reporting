@@ -27,7 +27,7 @@ and the landed pull itself, never the analysts' shares:
 **The run.** The pull is staged UNZIPPED into the local cache (`<ti_cache_root>/ils_review/<id>/<pull>/`, kept inside
 `build/local_cache.py`'s size and age limits with the Transaction Intelligence cache), the builder runs into
 `Build Artifacts/ils/review/<id>/<pull>/` (the deck and `charts/`), validate_deck runs on the deck, and only a 0 FAIL
-deck with the validator's own zero exit is copied to `Outputs/<CSM>/ILS/` as `<id>-<yyyy.mm>-ILS-ANL-<Client> ILS
+deck with the validator's own zero exit is copied to `Outputs/<CSM>/ILS/` as `<id>-<yyyy.mm>-ILS-<Client> ILS
 Analysis.pptx` (ils_job.deliver; the deck it replaces moves to `ILS/_Archive/`). Anything else stays in Build
 Artifacts and the card says why. `yyyy.mm` is the pull month, as the builder names it.
 
@@ -272,9 +272,8 @@ def _decks_in_outputs(cid, pull=None):
     except (OSError, SystemExit):
         return {"analysis": None, "review": None}
     for key, kind in (("analysis", "review"), ("review", "review_prep")):
-        tag = ils_job.TITLES[kind][0]
         try:
-            decks = sorted(d.glob(f"{cid}-*-ILS-{tag}-*.pptx"), key=lambda p: p.stat().st_mtime)
+            decks = sorted(d.glob(ils_job.deck_glob(kind, cid)), key=lambda p: p.stat().st_mtime)
         except OSError:
             decks = []
         want = pull_period(pull)
