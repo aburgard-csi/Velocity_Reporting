@@ -714,6 +714,30 @@ def test_changing_cycle_drops_what_was_cached_about_the_old_one(monkeypatch):
         W._clients["doc"] = None
 
 
+def test_a_refresh_running_across_a_cycle_change_does_not_store_the_old_cycle(monkeypatch):
+    """A refresh that started on the old cycle and finishes after the pick used to store the old
+    cycle's list, so the page snapped back to it (Daniel Wood, 2026-12-02)."""
+    monkeypatch.setattr(W.L, "cycle_period", lambda *a: "2026.12")
+    monkeypatch.setattr(W, "prewarm", lambda *a, **k: None)
+    calls = []
+
+    def compute():
+        calls.append(W.current_period())
+        if len(calls) == 1:                       # the cycle is picked while this one is computing
+            W._selected["period"] = "2026.11"
+            return {"period": "2026.12", "clients": []}
+        return {"period": W.current_period(), "clients": []}
+    monkeypatch.setattr(W, "compute_clients", compute)
+    try:
+        W._clients.update(doc=None, busy=None, error=None)
+        assert W.refresh_clients() is None
+        assert W._clients["doc"]["period"] == "2026.11"
+        assert calls == ["2026.12", "2026.11"]
+    finally:
+        W._selected["period"] = None
+        W._clients.update(doc=None, busy=None, error=None)
+
+
 def test_the_list_carries_the_menu_for_the_page(monkeypatch):
     monkeypatch.setattr(W.L, "cycle_period", lambda *a: "2026.10")
     monkeypatch.setattr(W, "available_periods", lambda *a, **k: ["2026.10", "2026.09"])
