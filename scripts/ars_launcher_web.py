@@ -441,8 +441,18 @@ def _run_refresh(claim, fresh):
     busy, gen = claim
     err = None
     try:
+        # The cycle can change while a refresh is computing (seconds against the share). A list
+        # computed for the cycle that was on screen when it started must not be stored over the
+        # one just picked: it put the page back on the old cycle and held it there until the next
+        # refresh (Daniel Wood, 2026-12-02: "it wont update when I select one in the dropdown").
         with _fresh_reads(fresh):
-            doc = compute_clients()
+            for _ in range(3):
+                cycle = current_period()
+                doc = compute_clients()
+                if current_period() == cycle:
+                    break
+            else:
+                raise OSError("the cycle kept changing while the list was being read")
         with _clients_lock:
             old = _clients["doc"]
         if old and old.get("period") and not doc.get("period"):

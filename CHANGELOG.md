@@ -15,6 +15,12 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-02 — CSM Sheila: picking a cycle sticks even while the list is refreshing (`scripts/ars_launcher_web.py`)
+
+Summary: Choosing an earlier cycle from the menu at the top right of CSM Sheila now always switches to it. Before, if the client list happened to be refreshing at that moment, Sheila could jump straight back to the current month.
+
+Daniel Wood, 2026-12-02: "I see the cycle toggle in top right of the app but it wont update when I select one in the dropdown." A list refresh takes seconds against the share. One that started before the pick finished after it and stored the old cycle's list over the new one, so the page went back to the old cycle and stayed there until the next refresh. A refresh now notes the cycle it started on and reads the list again if the cycle changed meanwhile. `tests/test_ars_launcher_web.py` pins it.
+
 ## 2026-12-01 — ILS Analysis deck: 50 slides is a goal, not a cap
 
 Summary: An ILS Analysis deck longer than 50 slides is no longer flagged as an error. Fifty stays the goal; the build log and the Sheila card state the slide count against it.
