@@ -188,8 +188,9 @@ def compute_pack(client_id, period, name, ics=False, lists_dir=None, prior_pack=
     clock.lap(f"transaction files loaded ({ctx.txn_report.rows:,} rows)" if ctx.txn_report is not None
               else "transaction files (none)")
     from ti import completeness
-    metrics["input_gaps"] = completeness.gaps(period, months, anchor, getattr(ctx, "txn_window", None), ctx.txn,
-                                              cfg.get("_deposit_raw"))
+    on_hand = (period, months, anchor, getattr(ctx, "txn_window", None), ctx.txn, cfg.get("_deposit_raw"))
+    metrics["input_gaps"] = completeness.gaps(*on_hand)
+    metrics["input_gaps_note"] = completeness.deck_note(*on_hand)
     for gap in metrics["input_gaps"]:
         print(f"{client_id}: INPUT GAP: {gap}", flush=True)
     if require_complete and metrics["input_gaps"]:

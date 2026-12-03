@@ -186,6 +186,62 @@ def recognized(client_id, months: int, anchor, log=print):
     return out
 
 
+_ZIP_NAMES = {}      # (path, modified, size) -> the names its files are read under, so a zip is opened once
+
+
+def _read_under(path):
+    """The names the build reads this one file on hand under (a zip can hold several), judged as `recognized` does."""
+    st = path.stat()
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    if key in _ZIP_NAMES:
+        return _ZIP_NAMES[key]
+    names = []
+
+    def judge(name, outer, opener):
+        if _is_txn_name(name) and loader.file_date(Path(name)) is not None:
+            names.append(name)
+            return
+        with opener() as fh:
+            new, _ = identify(name, outer, fh.read(HEAD_BYTES))
+        if new is not None:
+            names.append(new)
+
+    if path.suffix.lower() == ".zip":
+        with zipfile.ZipFile(path) as z:
+            for info in z.infolist():
+                if not info.is_dir():
+                    judge(Path(info.filename).name, path.name[:-4], lambda n=info.filename: z.open(n))
+    else:
+        judge(path.name, path.name, lambda: open(path, "rb"))
+    _ZIP_NAMES[key] = names
+    return names
+
+
+def months_on_hand(client_id, months: int, anchor) -> set:
+    """The window's data months with a transaction file on hand, as year*12 + month-1, for Sheila's check before a build.
+
+    A file whose own name says what it is and when it was made is counted from the name; only another is opened,
+    once, and judged as the build judges it. A file that cannot be opened is not counted: the build names it."""
+    import rpe_env
+    found = set()
+    for p in rpe_env.txn_files(client_id):
+        name = p.name[:-4] if p.suffix.lower() == ".zip" else p.name
+        if loader.NOT_TXN_RE.search(name):
+            continue
+        if _is_txn_name(name) and loader.file_date(Path(name)) is not None:
+            names = [name]
+        else:
+            try:
+                names = _read_under(p)
+            except (OSError, zipfile.BadZipFile, RuntimeError, NotImplementedError):
+                continue
+        for n in names:
+            if in_window(n, months, anchor):
+                d = loader.file_date(Path(n))
+                found.add(d.year * 12 + d.month - 2)          # the file's month - 1, as the loader reads it
+    return found
+
+
 def one_per_name(sources, parsed):
     """One source per file name: the copy already parsed when one matches it (no copy, no second parse),
     else the newest. A month on hand twice (1798, 2026-10-29: a 12-month zip, the same 12 CSVs unzipped beside

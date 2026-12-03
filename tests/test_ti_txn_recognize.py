@@ -129,3 +129,34 @@ def test_every_gap_is_named():
     full = pd.DataFrame({"date": pd.to_datetime(["2026-10-30"])})
     assert completeness.gaps("2026.11", 3, SimpleNamespace(year=2026, month=10), {"txn_window_missing": []}, rows, full) == []
     assert len(completeness.gaps("2026.11", 3, SimpleNamespace(year=2026, month=10), None, None, None)) == 2
+
+
+def test_the_deck_says_what_it_was_built_without():
+    odd = SimpleNamespace(year=2026, month=10)
+    rows, full = pd.DataFrame({"a": [1]}), pd.DataFrame({"date": [pd.Timestamp("2026-10-01")]})
+    assert completeness.deck_note("2026.11", 12, odd, {"txn_window_missing": []}, rows, full) == ""
+    note = completeness.deck_note("2026.11", 12, odd, {"txn_window_missing": ["Nov 2025", "Dec 2025", "Apr 2026"]}, rows, full)
+    assert note == ("Card transactions cover 9 of the 12 months from Nov 2025 to Oct 2026; "
+                    "not available: Nov 2025 to Dec 2025, Apr 2026.")
+    note = completeness.deck_note("2026.11", 12, SimpleNamespace(year=2026, month=9), None, None, None)
+    assert note == ("No card transactions were available for Nov 2025 to Oct 2026. Account data runs through Sep 2026. "
+                    "The deposits file was not available.")
+
+
+def test_the_gap_line_is_on_the_agenda_only_when_something_is_missing():
+    from pptx import Presentation
+    import build_ti_gen as G
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    assert G.state_gaps(slide, "") is None and G.state_gaps(slide, None) is None
+    assert len(slide.shapes) == 0
+    G.state_gaps(slide, "Deposits run through Sep 2026.")
+    assert [(s.name, s.text_frame.text) for s in slide.shapes] == [(G.GAPS_NAME, "Deposits run through Sep 2026.")]
+
+
+def test_sheila_counts_the_months_the_build_reads(root):
+    """Her check before a build counted by name alone, so a month the build now reads showed as missing (2026-12-03)."""
+    _put(root, "9999_velmtf.txt.zip", "9999_velmtf.txt", BANNER + BODY)
+    _put(root, "9999_master.txt.zip", "9999_master.txt", BANNER.replace("Monthly Transaction File", "Account Master File") + BODY)
+    (root / "Inputs/Txn Files/9999/9999_broken.zip").write_bytes(b"not a zip")
+    assert txn_stage.months_on_hand("9999", 12, ANCHOR) == {2026 * 12 + 7}          # made in September: August's data

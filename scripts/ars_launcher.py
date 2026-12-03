@@ -590,9 +590,10 @@ def txn_window_months(cid):
 
 def txn_months_on_hand(cid, period, months=None):
     """(the data months with a transaction file on hand, the window's data months) for the window
-    of `months` ending at the period's DATA month — from the file NAMES in Inputs/Txn Files/<id>/,
-    never by opening a zip (one folder listing). v5's own name and window rules (ti/txn_stage): a
-    file dated in month M carries month M-1's data. Months are counted as year*12 + month-1.
+    of `months` ending at the period's DATA month, by the build's own rules (ti/txn_stage
+    `months_on_hand`): from the file NAMES in Inputs/Txn Files/<id>/, opening only a file whose name
+    does not say what it is, once. A file dated in month M carries month M-1's data. Months are
+    counted as year*12 + month-1.
 
     The builder anchors on the ODD's newest month (ti_build: `odd.frame_data_month`), which for a
     cycle's extract is the month before the cycle — 1615's October 2026 extract runs to September,
@@ -604,14 +605,7 @@ def txn_months_on_hand(cid, period, months=None):
     anchor = pd.Timestamp(y, m, 1) - pd.offsets.MonthEnd(1)       # the data month: the one before the cycle
     hi = anchor.year * 12 + anchor.month - 1
     window = list(range(hi - (months - 1), hi + 1))
-    found = set()
-    for p in R.txn_files(cid):
-        name = p.name[:-4] if p.suffix.lower() == ".zip" else p.name
-        if not (txn_stage._is_txn_name(name) and txn_stage.in_window(name, months, anchor)):
-            continue
-        d = txn_stage.loader.file_date(Path(name))
-        found.add(d.year * 12 + d.month - 2)          # the file's month - 1, as the loader reads it
-    return found & set(window), window
+    return txn_stage.months_on_hand(cid, months, anchor) & set(window), window
 
 
 def _month_label(n):
