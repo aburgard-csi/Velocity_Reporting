@@ -52,6 +52,7 @@ Summary: A Transaction Intelligence build reads each month's transaction file on
 
 - **Codes, not text** (`ti/transaction_intelligence/loader.py`): account, merchant, type and the other repeated fields are kept as codes from the moment a file is read. Dates, amounts and merchant keys are worked out once per distinct text, not once per row. Categories run in text order, so a grouping lists them as text did.
 - **The raw text is not kept** (`ti/txn_stage.py`): a month is copied out, parsed, and the copy let go. The parsed copy holds the raw file's line count, so a short read is still caught without it. A short read is never kept, and its raw file stays.
+- **The first read of a client copies six months at once** (`txn_stage._Ahead`), ahead of the one being parsed. One reader gets only part of what the share can give.
 - Parsed months older than the window, and those an older loader wrote, are removed. A folder listing that comes back empty removes nothing.
 - `compat.str_values` replaces `astype(str)` on the account and merchant columns in the sections (it was already used on the others, issue #161). A blank account still reads as "nan", as before.
 - The parsed copies are re-made once (`CACHE_VERSION` 9).

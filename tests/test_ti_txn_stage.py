@@ -72,6 +72,55 @@ def test_a_month_that_leaves_the_window_leaves_the_cache_and_a_newer_one_stays(r
     assert held() == ["2026.08"]
 
 
+def _months(src, n):
+    names = []
+    for k in range(n):
+        y, mo = 2026, 8 - k
+        name = f"1100_31004_[{y}.{mo:02d}.05][07.16.16]_monthly_transactions_file.txt"
+        _zip(src, name, BANNER + "".join(ROW.replace("2026-07", f"2026-{mo - 1:02d}").format(d=d, a=d) for d in range(1, 6)), (y, mo, 5, 7, 16, 16))
+        names.append(name)
+    return names
+
+
+def test_months_are_copied_ahead_but_never_more_than_the_limit(root, monkeypatch):
+    import threading
+    names = _months(root / "Inputs/Txn Files/1100", 7)
+    lock, held, most = threading.Lock(), set(), []
+    copy, read = txn_stage.copy_out, txn_stage.loader.read_file
+
+    def copying(cid, source, log=print):
+        with lock:
+            held.add(source[0])
+            most.append(len(held))
+        return copy(cid, source, log)
+
+    def reading(raw, *a):
+        out = read(raw, *a)
+        with lock:
+            held.discard(raw.name)
+        return out
+    monkeypatch.setattr(txn_stage, "copy_out", copying)
+    monkeypatch.setattr(txn_stage.loader, "read_file", reading)
+    df, rpt = txn_stage.load("1100", 12, ANCHOR, lambda *_: None)
+    assert len(df) == 35 and len(rpt.files) == len(names) and not rpt.warnings
+    assert rpt.files == sorted(rpt.files), "the months stay in order, however the copies finish"
+    assert 1 < max(most) <= txn_stage.READ_AHEAD + 1       # the one being parsed, and those ahead of it
+    assert not _files(txn_stage.staged_dir("1100"))
+
+
+def test_a_month_that_cannot_be_copied_is_named_and_the_rest_are_read(root, monkeypatch):
+    names = _months(root / "Inputs/Txn Files/1100", 3)
+    copy = txn_stage.copy_out
+
+    def copying(cid, source, log=print):
+        if source[0] == names[1]:
+            raise OSError("the share dropped")
+        return copy(cid, source, log)
+    monkeypatch.setattr(txn_stage, "copy_out", copying)
+    df, rpt = txn_stage.load("1100", 12, ANCHOR, lambda *_: None)
+    assert len(df) == 10 and [w for w in rpt.warnings if names[1] in w and "the share dropped" in w]
+
+
 def test_a_share_that_lists_nothing_does_not_empty_the_cache(root, monkeypatch):
     _zip(root / "Inputs/Txn Files/1100", NAME, BANNER + ROW.format(d=1, a=1))
     txn_stage.load("1100", 12, ANCHOR, lambda _m: None)
