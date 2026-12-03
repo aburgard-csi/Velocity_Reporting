@@ -107,6 +107,11 @@ class Subsets:
         }
 
 
+def _part(held: pd.DataFrame, df: pd.DataFrame, mask, held_mask) -> pd.DataFrame:
+    """`df[mask]`, on the memory `held` already uses when it is the same rows: a 437-column extract is large."""
+    return held.copy(deep=False) if mask.equals(held_mask) else df[mask]
+
+
 def build_subsets(df: pd.DataFrame, config: dict, anchor: Month) -> Subsets:
     """Apply the client's config to derive every denominator."""
     warnings: list[str] = []
@@ -169,20 +174,21 @@ def build_subsets(df: pd.DataFrame, config: dict, anchor: Month) -> Subsets:
         mask = mask & mailable.str.upper().eq(mail_ok)
         stage("+ Mailable", int(mask.sum()), prev)
 
-    eligible = df[mask]
+    eligible = _part(open_accounts, df, mask, is_open)
     if not len(eligible):
         warnings.append("eligible set is empty; check status and product codes "
                         "against the values actually present in the file")
 
     # ---- Personal / business ------------------------------------------
     biz = is_business(df)
-    eligible_personal = eligible[~biz.reindex(eligible.index, fill_value=False)]
+    personal = ~biz.reindex(eligible.index, fill_value=False)
+    eligible_personal = eligible.copy(deep=False) if personal.all() else eligible[personal]
     eligible_business = eligible[biz.reindex(eligible.index, fill_value=False)]
 
     # ---- Debit ---------------------------------------------------------
     debit = has_debit(df)
     eligible_with_debit = eligible[debit.reindex(eligible.index, fill_value=False)]
-    personal_with_debit = eligible_personal[
+    personal_with_debit = eligible_with_debit.copy(deep=False) if personal.all() else eligible_personal[
         debit.reindex(eligible_personal.index, fill_value=False)]
 
     # ---- L12M, relative to the anchor (never to today) -----------------

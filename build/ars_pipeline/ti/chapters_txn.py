@@ -190,6 +190,9 @@ def compute_all(ctx):
                     T.merchant_profiles, T.mapping_audit, T.card_behavior, T.interchange,
                     T.relationship, T.overlay, T.leakage, T.stressors_txn):
         t = time.perf_counter()
+        if section is T.merchants:                # every reader of the matched competitor rows has run: let them go
+            ctx.shared.pop("cl_parts", None)
+            ctx.shared.pop("cl_tools", None)
         try:
             out.update(section(ctx) or {})
         except Exception as exc:                  # one section, never the chapter (v5's rule)
