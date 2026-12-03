@@ -19,7 +19,8 @@ import pandas as pd
 
 from .financial_services import _pct
 from .lens import Lenses
-from ti.compat import str_values
+from .txn_common import leading
+from ti.compat import code_values, months_of, plain
 
 TICKET_BANDS = [(0, 5, "< $5"), (5, 15, "$5-15"), (15, 30, "$15-30"), (30, 60, "$30-60"),
                 (60, 120, "$60-120"), (120, 300, "$120-300"), (300, 1e18, "$300+")]
@@ -32,6 +33,17 @@ TOP_RECURRING = 12
 TOP_ROUTED = 12
 
 _TOKEN = re.compile(r"^\s*XX\d{3,6}\s+([A-Z]+(?:-[A-Z]+)?)\s+\d{2}/\d{2}\s+(\d{2}):\d{2}\s", re.I)
+
+
+def _tokens(names: pd.Series) -> pd.DataFrame:
+    """Whether each row's description carries the RECUR token, and the hour in it (NaN when it has none), read once
+    per distinct description."""
+    coded = code_values(names)
+    found = pd.Series(np.asarray(coded.cat.categories, dtype=object), dtype=object).str.extract(_TOKEN)
+    token = found[0].astype(str).str.upper()
+    at = coded.cat.codes.to_numpy()
+    return pd.DataFrame({"recurring": token.str.contains("RECUR", na=False).to_numpy(dtype=bool)[at],
+                         "hour": pd.to_numeric(found[1], errors="coerce").to_numpy(dtype=float)[at]}, index=names.index)
 
 
 def _bands(values: pd.Series, bands) -> list[list]:
@@ -48,12 +60,12 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
             base_label: str = "all accounts") -> dict:
     out: dict = {}
     K = key_prefix
-    typ = str_values(df["transaction_type"], lambda v: v.str.upper())
+    typ = code_values(df["transaction_type"], lambda v: v.str.upper())
     is_card = typ.isin(["PIN", "SIG"]).to_numpy()
     if not is_card.any():
         warn("card_behavior: no card rows (PIN/SIG); section skipped")
         return out
-    acct_all = str_values(df["primary_account_num"])
+    acct_all = code_values(df["primary_account_num"])
     in_base = acct_all.isin(account_filter).to_numpy() if account_filter is not None \
         else np.ones(len(df), dtype=bool)
     card = df[is_card & in_base]
@@ -62,8 +74,8 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
         return out
     out[K + "base_label"] = base_label
     amt = card["amount"].abs()
-    acct = str_values(card["primary_account_num"])
-    month = card["transaction_date"].dt.to_period("M")
+    acct = code_values(card["primary_account_num"])
+    month = months_of(card["transaction_date"])
     n_months = max(int(month.nunique()), 1)
 
     # ---- 1. ticket distribution ------------------------------------------------
@@ -73,26 +85,26 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
 
     # ---- 2. intensity: card txns per active account per month -------------------
     per_acct_month = card.groupby([acct, month], observed=True).size()
-    per_acct = per_acct_month.groupby(level=0).mean()
+    per_acct = per_acct_month.groupby(level=0, observed=True).mean()
     out[K + "txns_per_active_acct_mo"] = round(float(per_acct.mean()), 1)
     out[K + "intensity_bands"] = _bands(per_acct, INTENSITY_BANDS)
-    ma = card.assign(_a=acct).groupby(month, observed=True)["_a"].nunique()
+    ma = acct.groupby(month, observed=True).nunique()
     out[K + "active_accounts_monthly"] = [[str(m), int(v)] for m, v in ma.items()]
     md = amt.groupby(month, observed=True).sum()
     out[K + "card_dollars_monthly"] = [[str(m), round(float(v))]
                                        for m, v in md.items()]
 
     # ---- 3. when: weekday x hour-block heat -------------------------------------
-    tok = str_values(card["merchant_name"]).str.extract(_TOKEN)
-    hours = pd.to_numeric(tok[1], errors="coerce")
+    tokens = _tokens(df["merchant_name"])
+    tok = tokens[is_card & in_base]
+    hours = tok["hour"]
     if hours.notna().mean() >= 0.5:
-        dow = card["transaction_date"].dt.dayofweek
-        grid = []
-        for d in range(7):
-            row = []
-            for lo, hi, _label in HOUR_BLOCKS:
-                row.append(int(((dow == d) & (hours >= lo) & (hours < hi)).sum()))
-            grid.append(row)
+        block = np.full(len(hours), -1)
+        for b, (lo, hi, _label) in enumerate(HOUR_BLOCKS):
+            block[((hours >= lo) & (hours < hi)).to_numpy()] = b
+        known = block >= 0
+        cell = card["transaction_date"].dt.dayofweek.to_numpy()[known] * len(HOUR_BLOCKS) + block[known]
+        grid = np.bincount(cell, minlength=7 * len(HOUR_BLOCKS)).reshape(7, len(HOUR_BLOCKS)).tolist()
         out[K + "heat_grid"] = grid
         out[K + "heat_rows"] = WEEKDAYS
         out[K + "heat_cols"] = [label for _, _, label in HOUR_BLOCKS]
@@ -104,15 +116,14 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
         warn("card_behavior: no parseable HH:MM in descriptions; timing grid skipped")
 
     # ---- 4. recurring vs one-off -------------------------------------------------
-    token = tok[0].astype(str).str.upper()
-    if token.str.contains("RECUR", na=False).any():
-        rec = token.str.contains("RECUR", na=False)
+    rec = tok["recurring"]
+    if rec.any():
         out[K + "recurring_txn_pct"] = _pct(int(rec.sum()), len(card))
         out[K + "recurring_dollar_pct"] = _pct(float(amt[rec].sum()), float(amt.sum()))
         rec_accts = acct[rec].nunique()
         out[K + "accounts_with_recurring"] = int(rec_accts)
         out[K + "accounts_with_recurring_pct"] = _pct(int(rec_accts), int(acct.nunique()))
-        top = pd.DataFrame({"key": str_values(card["merchant_key"])[rec], "amount": amt[rec],
+        top = pd.DataFrame({"key": code_values(card["merchant_key"])[rec], "amount": amt[rec],
                             "acct": acct[rec]}).groupby("key", observed=True) \
             .agg(accounts=("acct", "nunique"), txns=("amount", "size"), dollars=("amount", "sum")) \
             .sort_index().sort_values("accounts", ascending=False, kind="mergesort")
@@ -125,9 +136,8 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
     if lenses is not None:
         all_card = df[is_card]
         a_amt = all_card["amount"].abs()
-        a_acct = str_values(all_card["primary_account_num"])
-        a_tok = str_values(all_card["merchant_name"]).str.extract(_TOKEN)[0].astype(str).str.upper()
-        a_rec = a_tok.str.contains("RECUR", na=False)
+        a_acct = code_values(all_card["primary_account_num"])
+        a_rec = tokens.loc[is_card, "recurring"]
         by_lens = []
         for ln in lenses.names():
             mask = a_acct.isin(lenses.ids(ln))
@@ -156,12 +166,12 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
     rails = set(typ[is_card & in_base].unique())
     if {"PIN", "SIG"} <= rails:
         t = typ[is_card & in_base]
-        rt = pd.DataFrame({"key": str_values(card["merchant_key"]), "t": t.to_numpy(),
-                           "amount": amt}).groupby("key", observed=True)
+        rt = pd.DataFrame({"key": code_values(card["merchant_key"]), "pin": (t == "PIN").to_numpy(), "amount": amt})
+        rt = rt[leading(rt["key"], rt["amount"], TOP_ROUTED)]
         rows = []
-        for k, r in rt:
+        for k, r in rt.groupby("key", observed=True):
             n = len(r)
-            pin = int((r["t"] == "PIN").sum())
+            pin = int(r["pin"].sum())
             rows.append([str(k), n, _pct(pin, n), round(float(r["amount"].sum()))])
         rows.sort(key=lambda x: -x[3])
         out[K + "routing_by_merchant"] = rows[:TOP_ROUTED]

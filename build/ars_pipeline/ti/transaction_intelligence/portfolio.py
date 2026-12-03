@@ -17,7 +17,7 @@ from .txn_common import ranked
 import pandas as pd
 
 from ti.core.deposits import MIN_MATCH_PCT
-from ti.compat import str_values
+from ti.compat import code_values, counts_of, distinct, months_of
 
 TOP_MERCHANTS = 15
 CHANNELS = ["PIN", "SIG", "ACH", "CHK"]
@@ -36,12 +36,12 @@ def compute(df: pd.DataFrame, odd: pd.DataFrame | None, warn) -> dict:
     first, last = df["transaction_date"].min(), df["transaction_date"].max()
     out["txn_first_date"] = first.strftime("%Y-%m-%d")
     out["txn_last_date"] = last.strftime("%Y-%m-%d")
-    out["txn_months_covered"] = int(df["transaction_date"].dt.to_period("M").nunique())
+    out["txn_months_covered"] = int(months_of(df["transaction_date"]).nunique())
     out["txn_negative_amount_pct"] = _pct(int((df["amount"] < 0).sum()), n)
     out["txn_amount_missing_pct"] = _pct(int(df["amount"].isna().sum()), n)
 
     # ---- by channel -------------------------------------------------------
-    typ = str_values(df["transaction_type"], lambda v: v.str.upper().str.strip())
+    typ = code_values(df["transaction_type"], lambda v: v.str.upper().str.strip())
     seen = sorted(typ.unique())
     unknown = [t for t in seen if t not in CHANNELS]
     if unknown:
@@ -78,16 +78,16 @@ def compute(df: pd.DataFrame, odd: pd.DataFrame | None, warn) -> dict:
     out["txn_sig_share_pct"] = _pct(sig, pin + sig)
 
     # ---- feed facts: MCC coverage and the two unexplained positional fields --
-    mcc = str_values(df["mcc_code"], lambda v: v.str.strip())
+    mcc = code_values(df["mcc_code"], lambda v: v.str.strip())
     out["txn_mcc_coverage_pct"] = _pct(int((mcc[card] != "") .sum() - int((mcc[card] == "nan").sum())), int(card.sum()))
     for col, key in (("merchant_id", "txn_field9_values"), ("card_present", "txn_field11_values")):
         if col in df.columns:
-            vc = str_values(df[col], lambda v: v.str.strip()).replace({"nan": ""}).value_counts().head(8)
+            vc = counts_of(code_values(df[col], lambda v: v.str.strip().replace({"nan": ""}))).head(8)
             out[key] = [[v, int(c)] for v, c in vc.items()]
             out[key.replace("_values", "_distinct")] = int(df[col].nunique(dropna=True))
 
     # ---- accounts ---------------------------------------------------------
-    acct = str_values(df["primary_account_num"])
+    acct = code_values(df["primary_account_num"])
     out["txn_accounts"] = int(acct.nunique())
     out["txn_per_account"] = round(n / out["txn_accounts"], 1) if out["txn_accounts"] else 0
     out["txn_card_accounts"] = int(acct[card].nunique())
@@ -103,7 +103,7 @@ def compute(df: pd.DataFrame, odd: pd.DataFrame | None, warn) -> dict:
                 break
         if key is not None:
             odd_keys = set(odd[key].astype(str).str.strip().str.replace(r"\.0$", "", regex=True))
-            txn_keys = pd.Index(acct.unique())
+            txn_keys = distinct(acct)
             matched = int(txn_keys.isin(odd_keys).sum())
             out["txn_odd_join_key"] = key
             out["txn_odd_accounts_matched"] = matched
@@ -116,10 +116,10 @@ def compute(df: pd.DataFrame, odd: pd.DataFrame | None, warn) -> dict:
             warn("ODD has no Acct Number / Acct ID column; join rate not measured")
 
     # ---- merchants ----------------------------------------------------------
-    merch = str_values(df["merchant_key"]) if "merchant_key" in df.columns \
-        else str_values(df["merchant_name"]).str.upper()
+    merch = code_values(df["merchant_key"]) if "merchant_key" in df.columns \
+        else code_values(df["merchant_name"], lambda v: v.str.upper())
     n_card = int(card.sum())
-    counts = merch[card].value_counts()
+    counts = counts_of(merch[card])
     out["txn_top_merchants"] = [[name, int(c), _pct(int(c), n_card)]
                                 for name, c in counts.head(TOP_MERCHANTS).items()]
     out["txn_merchants_distinct"] = int(len(counts))
@@ -130,18 +130,14 @@ def compute(df: pd.DataFrame, odd: pd.DataFrame | None, warn) -> dict:
     # ACH / CHK counterparties: who money goes to outside the card
     other = typ.isin(["ACH", "CHK"])
     if other.any():
-        oc = ranked(merch[other].value_counts()).head(TOP_MERCHANTS)
+        oc = ranked(counts_of(merch[other])).head(TOP_MERCHANTS)
         out["txn_top_ach_chk"] = [[name, int(c), round(float(amt[other][merch[other] == name].sum()))]
                                   for name, c in oc.items()]
 
     # ---- monthly series -------------------------------------------------------
-    month = df["transaction_date"].dt.to_period("M")
-    grp = df.groupby(month, observed=True)
-    series = []
-    for per, g in grp:
-        t = str_values(g["transaction_type"], lambda v: v.str.upper())
-        series.append([str(per), len(g), int(g["primary_account_num"].nunique()),
-                       round(float(g["amount"].abs().sum())),
-                       int(t.isin(["PIN", "SIG"]).sum())])
+    by_month = pd.DataFrame({"acct": df["primary_account_num"], "amount": amt,
+                             "card": code_values(df["transaction_type"], lambda v: v.str.upper()).isin(["PIN", "SIG"])})
+    series = [[str(per), len(g), int(g["acct"].nunique()), round(float(g["amount"].sum())), int(g["card"].sum())]
+              for per, g in by_month.groupby(months_of(df["transaction_date"]), observed=True)]
     out["txn_monthly"] = series
     return out

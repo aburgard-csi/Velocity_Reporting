@@ -24,8 +24,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .merchants import OTHER, group_ranges
-from ti.compat import str_values
+from .merchants import OTHER, group_ranges, mcc_numbers
+from ti.compat import code_values
 
 TOP_UNMAPPED = 25
 NAMES_PER_CODE = 3
@@ -45,9 +45,8 @@ DOCUMENTED_NOTE = "deliberate -- SPEC-competition.md:72"
 
 
 def _mcc(card: pd.DataFrame) -> pd.Series:
-    if "mcc_code" not in card.columns:
-        return pd.Series(np.nan, index=card.index)
-    return pd.to_numeric(card["mcc_code"], errors="coerce")
+    codes, at = mcc_numbers(card)
+    return pd.Series(codes.to_numpy()[at], index=card.index)
 
 
 def unmapped_mcc(card: pd.DataFrame, cats: pd.Series, spec: dict,
@@ -59,10 +58,10 @@ def unmapped_mcc(card: pd.DataFrame, cats: pd.Series, spec: dict,
         return []
     frame = pd.DataFrame({"mcc": mcc[other].astype(int),
                           "amount": amounts[other],
-                          "key": str_values(card.loc[other, "merchant_key"])})
+                          "key": code_values(card.loc[other, "merchant_key"])})
     rows = []
     for code, g in frame.groupby("mcc", observed=True):
-        names = (g.groupby("key")["amount"].sum()
+        names = (g.groupby("key", observed=True)["amount"].sum()
                  .sort_values(ascending=False).head(NAMES_PER_CODE).index)
         rows.append([int(code), int(len(g)), round(float(g["amount"].sum())),
                      " · ".join(names)])

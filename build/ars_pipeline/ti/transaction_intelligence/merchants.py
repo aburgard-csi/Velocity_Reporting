@@ -22,7 +22,7 @@ import pandas as pd
 
 from .financial_services import _pct
 from .lens import Lenses
-from ti.compat import str_values
+from ti.compat import code_values, months_of, plain
 
 TOP_MERCHANTS = 20
 TOP_BY_LENS = 1
@@ -66,32 +66,46 @@ def parents(spec: dict) -> dict:
     return out
 
 
+def mcc_numbers(card: pd.DataFrame) -> tuple[pd.Series, np.ndarray]:
+    """(the distinct merchant category codes as numbers, which of them each row carries)."""
+    if "mcc_code" not in card.columns:
+        return pd.Series([np.nan]), np.zeros(len(card), dtype=np.int8)
+    coded = code_values(card["mcc_code"])
+    return (pd.to_numeric(pd.Series(np.asarray(coded.cat.categories, dtype=object)), errors="coerce").astype(float),
+            coded.cat.codes.to_numpy())
+
+
+def _rows_of(labels: pd.Series, at: np.ndarray, index) -> pd.Series:
+    """One label per row, as codes, from one label per distinct value."""
+    held = pd.Categorical(labels)
+    return pd.Series(pd.Categorical.from_codes(held.codes[at], held.categories), index=index)
+
+
 def _categorize(card: pd.DataFrame, spec: dict, warn) -> tuple[pd.Series, str, float]:
     """Per-row category for card rows. Returns (categories, method, mcc_coverage_pct)."""
-    mcc = pd.to_numeric(card["mcc_code"], errors="coerce") if "mcc_code" in card.columns \
-        else pd.Series(np.nan, index=card.index)
-    coverage = _pct(int(mcc.notna().sum()), len(card))
+    mcc, at = mcc_numbers(card)
+    coverage = _pct(int(mcc.notna().to_numpy()[at].sum()), len(card))
     if coverage >= spec.get("mcc_min_coverage_pct", 50):
-        cats = pd.Series(OTHER, index=card.index, dtype=object)
+        cats = pd.Series(OTHER, index=mcc.index, dtype=object)           # one entry per distinct code, then per row
         for name, entry in spec.get("mcc_groups", {}).items():
-            mask = pd.Series(False, index=card.index)
+            mask = pd.Series(False, index=mcc.index)
             for lo, hi in group_ranges(entry):
                 mask |= mcc.between(lo, hi)
             cats[mask] = name
         cats[mcc.isna()] = OTHER
-        return cats, "mcc", coverage
+        return _rows_of(cats, at, card.index), "mcc", coverage
     # keyword buckets over the distinct merchant keys only
-    keys = str_values(card["merchant_key"])
+    keys = code_values(card["merchant_key"])
     lookup = {}
     buckets = {n: (e["words"] if isinstance(e, dict) else e)
                for n, e in (spec.get("keyword_buckets") or {}).items()}
     rxs = _keyword_regex(buckets)
-    for k in keys.unique():
-        cat = next((name for name, rx in rxs if rx.search(k)), "Other")
-        lookup[k] = cat
+    for k in keys.cat.categories:
+        lookup[k] = next((name for name, rx in rxs if rx.search(k)), "Other")
     if coverage:
         warn(f"merchants: MCC on only {coverage}% of card rows; keyword buckets used")
-    return keys.map(lookup), "keywords", coverage
+    cats = pd.Series([lookup[k] for k in keys.cat.categories], dtype=object)
+    return _rows_of(cats, keys.cat.codes.to_numpy(), card.index), "keywords", coverage
 
 
 def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.Timestamp,
@@ -99,12 +113,12 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
             base_label: str = "all accounts") -> dict:
     out: dict = {}
     K = key_prefix
-    typ = str_values(df["transaction_type"], lambda v: v.str.upper())
+    typ = code_values(df["transaction_type"], lambda v: v.str.upper())
     is_card = typ.isin(["PIN", "SIG"]).to_numpy()
     if not is_card.any():
         warn("merchants: no card rows (PIN/SIG); section skipped")
         return out
-    acct = str_values(df["primary_account_num"])
+    acct = code_values(df["primary_account_num"])
     in_base = acct.isin(account_filter).to_numpy() if account_filter is not None \
         else np.ones(len(df), dtype=bool)
     card = df[is_card & in_base]
@@ -113,16 +127,16 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
         return out
     out[K + "base_label"] = base_label
     amt = card["amount"].abs()
-    key = str_values(card["merchant_key"])
+    key = code_values(card["merchant_key"])
     total_spend = float(amt.sum())
-    card_accts = str_values(card["primary_account_num"])
+    card_accts = code_values(card["primary_account_num"])
     out[K + "card_accounts"] = int(card_accts.nunique())
     out[K + "card_spend"] = round(total_spend)
 
     # ---- 1. top merchants by card spend + concentration -----------------------
     g = pd.DataFrame({"key": key, "amount": amt, "acct": card_accts}).groupby("key", observed=True)
-    per = g.agg(accounts=("acct", "nunique"), txns=("amount", "size"),
-                dollars=("amount", "sum")).sort_values("dollars", ascending=False)
+    per = plain(g.agg(accounts=("acct", "nunique"), txns=("amount", "size"),
+                      dollars=("amount", "sum"))).sort_values("dollars", ascending=False)
     # masked tokens are not merchants: some feeds (1441) carry the masked
     # card/account ref as the description ('Xx5283 Purchase') -- a key
     # that is a masked ref plus a generic word must never headline
@@ -174,13 +188,13 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
              f"({method}); the category table is context, not coverage")
 
     # ---- 3. new vs faded merchants --------------------------------------------
-    month = card["transaction_date"].dt.to_period("M")
+    month = months_of(card["transaction_date"])
     months = sorted(month.unique())
     if len(months) > NEW_WINDOW_MONTHS:
-        recent = set(months[-NEW_WINDOW_MONTHS:])
+        recent = {m.ordinal for m in months[-NEW_WINDOW_MONTHS:]}
         material = per[per["dollars"] >= total_spend * MATERIAL_SHARE].index
-        first = pd.DataFrame({"key": key, "m": month}).groupby("key", observed=True)["m"]
-        fm, lm = first.min(), first.max()
+        first = pd.DataFrame({"key": key, "m": month.array.asi8}).groupby("key", observed=True)["m"]
+        fm, lm = plain(first.min()), plain(first.max())
         new = [k for k in material if fm.get(k) in recent]
         faded = [k for k in material if lm.get(k) not in recent]
         out[K + "new"] = [[k, round(float(per.loc[k, "dollars"])), int(per.loc[k, "accounts"])]
@@ -193,9 +207,9 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
     # ---- 4. by lens -------------------------------------------------------------
     if lenses is not None:
         all_card = df[is_card]
-        a_acct = str_values(all_card["primary_account_num"])
+        a_acct = code_values(all_card["primary_account_num"])
         a_amt = all_card["amount"].abs()
-        a_key = str_values(all_card["merchant_key"])
+        a_key = code_values(all_card["merchant_key"])
         n_months = max(len(months), 1)
         by_lens = []
         for ln in lenses.names():
@@ -205,7 +219,8 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
             if not n:
                 continue
             spend = float(a_amt[mask].sum())
-            top = a_key[mask].groupby(a_key[mask]).size().sort_values(ascending=False)
+            held = a_key[mask]
+            top = plain(held.groupby(held, observed=True).size()).sort_values(ascending=False)
             by_lens.append([ln, lenses.label(ln), n, round(spend / n),
                             round(float(mask.sum()) / n / n_months, 1),
                             str(top.index[0]) if len(top) else None])

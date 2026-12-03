@@ -33,6 +33,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from ti.compat import code_values
+
 WINDOW_DAYS = 3            # 0-3 days after a deposit: the deposit day and the three after it
 MAX_DAYS = 366             # the daily series stored in the pack, at most
 LARGE_PCTL = 0.90
@@ -153,10 +155,8 @@ def _keyed(series) -> tuple:
     return rows.astype(np.int64), pd.Index(kuniq)
 
 
-def _aligned(cat: pd.Series, index) -> np.ndarray:
-    if cat.index.equals(index):
-        return cat.to_numpy(object)
-    return cat.reindex(index).to_numpy(object)
+def _aligned(cat: pd.Series, index) -> pd.Series:
+    return cat if cat.index.equals(index) else cat.reindex(index)
 
 
 def flows(txn: pd.DataFrame, card_category: pd.Series | None,
@@ -182,12 +182,13 @@ def flows(txn: pd.DataFrame, card_category: pd.Series | None,
         if cat is None:
             continue
         vals = _aligned(cat, txn.index)
-        keep = ok & ~pd.isna(vals)
-        keep &= vals.astype(str) != "Other"
+        keep = ok & vals.notna().to_numpy()
+        if keep.any():
+            keep[keep] = (code_values(vals[keep]) != "Other").to_numpy()
         if not keep.any():
             continue
-        c, u = pd.factorize(vals[keep].astype(str), sort=True)
-        u = [str(x) for x in u]
+        held = code_values(vals[keep])                    # codes, never a text array over every row
+        c, u = held.cat.codes.to_numpy(), [str(x) for x in held.cat.categories]
         if fam == "card":
             card_names = set(u)
         else:

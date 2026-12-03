@@ -644,7 +644,7 @@ def deposit_timing(h, t) -> str | None:
     slide, top_y = h["slide"]((head, sub), "What is spent after a deposit")
     path = h["chart"]("dep_timing", h["charts"].dumbbell, rows,
                       f"spent 0-{w} days after a deposit", "an even spread",
-                      delta_fmt="+{:.1f} pts", delta_color=h.get("NAVY") or "#1B365D")
+                      delta_fmt="+{:.1f} pts", delta_color=h["charts"].NAVY)
     if path:
         h["picture"](slide, path, top=top_y + 0.05, max_h=4.6, rail=True)
     h["rail"](slide, items, top=top_y)

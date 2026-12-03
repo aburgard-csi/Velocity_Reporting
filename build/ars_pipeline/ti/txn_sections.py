@@ -13,7 +13,7 @@ Lists v5 writes beside its outputs (`lists/*.csv`) go to `ctx.shared["lists_dir"
 sets one, and nowhere when it does not (the parity check).
 """
 from ti import dictionaries
-from ti.compat import str_values
+from ti.compat import code_values
 
 
 def base_accounts(ctx):
@@ -158,13 +158,14 @@ def competition(ctx):
     personal, business, base_label = base_accounts(ctx)
     spec = C.load_config(dictionaries.folder(), ctx.config)
     ctx.shared["comp_spec"] = spec
+    named = C.name_rows(ctx.txn, spec, ctx.shared.get("fin_rows")) if not ctx.txn.empty else None
     out, _files = C.compute(ctx.txn, ctx.lenses, spec, ctx.shared.get("fin_rows"), ctx.anchor_ts,
                             ctx.shared.get("lists_dir"), ctx.warn, account_filter=personal,
-                            key_prefix="comp_", base_label=base_label)
+                            key_prefix="comp_", base_label=base_label, named=named)
     if business is not None and len(business):
         compb, _ = C.compute(ctx.txn, None, spec, ctx.shared.get("fin_rows"), ctx.anchor_ts, None,
                              lambda _m: None, account_filter=business, key_prefix="compb_",
-                             base_label="transacting business accounts")
+                             base_label="transacting business accounts", named=named)
         out.update({k: v for k, v in compb.items() if k in COMPB_KEYS})
     # v5's run pops these hand-offs before writing; overlay, leakage, stressors read them
     ctx.shared["competitor_accounts"] = out.pop("_competitor_accounts", None)
@@ -251,9 +252,9 @@ def mapping_audit(ctx):
     from ti.transaction_intelligence import merchants as M
     personal, _business, _label = base_accounts(ctx)
     df = ctx.txn
-    is_card = str_values(df["transaction_type"], lambda v: v.str.upper()).isin(["PIN", "SIG"])
+    is_card = code_values(df["transaction_type"], lambda v: v.str.upper()).isin(["PIN", "SIG"])
     if personal is not None:
-        is_card &= str_values(df["primary_account_num"]).isin(personal)
+        is_card &= code_values(df["primary_account_num"]).isin(personal)
     card = df[is_card]
     if not len(card):
         return {}

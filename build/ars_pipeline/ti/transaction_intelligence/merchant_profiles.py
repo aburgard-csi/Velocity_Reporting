@@ -23,9 +23,9 @@ import pandas as pd
 from ..core.account_lenses import AGE_BANDS, TENURE_BANDS
 from .financial_services import _pct
 from .lens import Lenses
-from .merchants import MASKED_TOKEN, OTHER, _categorize, group_ranges
+from .merchants import MASKED_TOKEN, OTHER, _categorize, group_ranges, mcc_numbers
 from .txn_common import ranked
-from ti.compat import str_values
+from ti.compat import code_values, months_of, plain
 
 GROWTH_WINDOW_MONTHS = 3
 GROWTH_MOVERS = 5                    # biggest risers and biggest fallers shown
@@ -53,11 +53,11 @@ BAND_COLUMNS = ["band", "accounts", "spend_per_acct", "txns_per_acct_mo",
 def _rows_frame(card: pd.DataFrame, spec: dict) -> pd.DataFrame:
     cats, _method, _cov = _categorize(card, spec, lambda _m: None)
     return pd.DataFrame({
-        "acct": str_values(card["primary_account_num"]).to_numpy(),
-        "key": str_values(card["merchant_key"]).to_numpy(),
+        "acct": code_values(card["primary_account_num"]).array,
+        "key": code_values(card["merchant_key"]).array,
         "amount": card["amount"].abs().to_numpy(),
-        "cat": cats.to_numpy(),
-        "m": card["transaction_date"].dt.to_period("M").to_numpy(),
+        "cat": cats.array,
+        "m": months_of(card["transaction_date"]).array,
         "date": card["transaction_date"].to_numpy()})
 
 
@@ -69,9 +69,9 @@ def _growth(rows: pd.DataFrame, months: list, K: str, warn) -> dict:
         return {}
     recent, prior = months[-w:], months[-2 * w:-w]
     rec = rows[rows["m"].isin(recent)]
-    r_d = rec.groupby("key")["amount"].sum()
-    r_n = rec.groupby("key")["acct"].nunique()
-    p_d = rows[rows["m"].isin(prior)].groupby("key")["amount"].sum()
+    r_d = plain(rec.groupby("key", observed=True)["amount"].sum())
+    r_n = plain(rec.groupby("key", observed=True)["acct"].nunique())
+    p_d = plain(rows[rows["m"].isin(prior)].groupby("key", observed=True)["amount"].sum())
     both = pd.DataFrame({"prior": p_d, "recent": r_d}).fillna(0.0)
     both = both[~both.index.str.match(MASKED_TOKEN)]
     lived = both[(both["prior"] > 0) & (both["recent"] > 0)
@@ -113,7 +113,7 @@ def _mcc_three_ways(per: pd.DataFrame, card: pd.DataFrame, name, K: str) -> dict
     (members). R6 (2026-11-05): ranked by dollars alone, a code with many members and small
     tickets (fast food, transit) never showed. Every row carries all three measures and its
     rank on each, so a code can be read across the three lists; ties break on the lower code."""
-    card_accounts = int(str_values(card["primary_account_num"]).nunique())
+    card_accounts = int(code_values(card["primary_account_num"]).nunique())
     ranks = {}
     for measure, _label in MCC_MEASURES:
         order = per.sort_index().sort_values(measure, ascending=False, kind="mergesort").index
@@ -164,7 +164,8 @@ def _mcc_codes(card: pd.DataFrame, spec: dict, K: str, warn) -> dict:
     if "mcc_code" not in card.columns:
         warn("merchant_profiles: no mcc_code column; the MCC table is skipped")
         return {}
-    mcc = pd.to_numeric(card["mcc_code"], errors="coerce")
+    codes, at = mcc_numbers(card)
+    mcc = pd.Series(codes.to_numpy()[at], index=card.index)
     coverage = _pct(int(mcc.notna().sum()), len(card))
     floor = spec.get("mcc_min_coverage_pct", 50)
     if coverage < floor:
@@ -174,7 +175,7 @@ def _mcc_codes(card: pd.DataFrame, spec: dict, K: str, warn) -> dict:
     ok = mcc.notna()
     per = pd.DataFrame({"code": mcc[ok].astype(int),
                         "amount": card["amount"].abs()[ok],
-                        "acct": str_values(card["primary_account_num"])[ok]}) \
+                        "acct": code_values(card["primary_account_num"])[ok]}) \
         .groupby("code").agg(accounts=("acct", "nunique"), txns=("amount", "size"),
                              dollars=("amount", "sum"))
     per = per.sort_index().sort_values("dollars", ascending=False, kind="mergesort")
@@ -265,9 +266,9 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
             base_label: str = "all accounts") -> dict:
     out: dict = {}
     K = key_prefix
-    typ = str_values(df["transaction_type"], lambda v: v.str.upper())
+    typ = code_values(df["transaction_type"], lambda v: v.str.upper())
     is_card = typ.isin(["PIN", "SIG"]).to_numpy()
-    acct_all = str_values(df["primary_account_num"])
+    acct_all = code_values(df["primary_account_num"])
     in_base = acct_all.isin(account_filter).to_numpy() if account_filter is not None \
         else np.ones(len(df), dtype=bool)
     card = df[is_card & in_base]
@@ -281,9 +282,10 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
     out.update(_growth(rows, months, K, warn))
     out.update(_mcc_codes(card, spec, K, warn))
 
-    per = rows.groupby("acct").agg(spend=("amount", "sum"), txns=("amount", "size"),
-                                   first=("date", "min"))
-    named = rows[rows["cat"] != OTHER].groupby("acct")["cat"].nunique()
+    per = plain(rows.groupby("acct", observed=True).agg(spend=("amount", "sum"), txns=("amount", "size"),
+                                                        first=("date", "min")))
+    in_group = rows[(rows["cat"] != OTHER).to_numpy()]
+    named = plain(in_group.groupby("acct", observed=True)["cat"].nunique())
     per["named"] = named.reindex(per.index).fillna(0).astype(int)
     out.update(_breadth(per, K))
 
@@ -291,7 +293,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
         warn("merchant_profiles: no lenses; age, tenure and first-swipe cuts skipped")
         return out
     attrs = lenses.attrs
-    cat_dollars = rows[rows["cat"] != OTHER].groupby(["acct", "cat"])["amount"].sum()
+    cat_dollars = plain(in_group.groupby(["acct", "cat"], observed=True)["amount"].sum())
     for key, column, bands in (("by_age", "Account Holder Age", AGE_BANDS),
                                ("by_tenure", "tenure_years", TENURE_BANDS)):
         if column not in attrs.columns:

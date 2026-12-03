@@ -24,6 +24,7 @@ validated and reported.
 
 from __future__ import annotations
 
+import functools
 import re
 from dataclasses import dataclass, field
 
@@ -100,12 +101,14 @@ def compute(subsets: Subsets, config: dict, warn) -> dict:
 
     waves = [Month.from_tag(c.split()[0]) for c in resp_cols]
 
+    @functools.cache                                  # asked once per wave, then read by every block below
     def mailed(m: Month) -> pd.Series:
         col = f"{m.tag} Mail"
         if col not in elig.columns:
             return pd.Series(False, index=elig.index)
         return elig[col].notna() & (norm(elig[col]) != "")
 
+    @functools.cache
     def responded(m: Month) -> pd.Series:
         col = f"{m.tag} Resp"
         if col not in elig.columns:

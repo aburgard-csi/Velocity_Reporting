@@ -22,7 +22,8 @@ import pandas as pd
 from .financial_services import _pct
 from .lens import Lenses
 from .merchant_profiles import AGE_BANDS
-from ti.compat import str_values
+from .txn_common import leading
+from ti.compat import code_values, months_of, plain
 
 SIG_GOAL = 60.0                      # legacy 04: the share of card $ on signature to aim for
 SIG_RISK = 40.0                      # legacy 09: a product below this looks PIN-defaulted
@@ -46,20 +47,20 @@ def _mix(frame: pd.DataFrame) -> list:
 def _by_attr(frame: pd.DataFrame, values: pd.Series, bands: list | None) -> list:
     """SIG share by an ODD attribute: banded when `bands` is given, else by
     value. Groups under MIN_GROUP_ACCOUNTS are dropped, not shown small."""
-    v = values.reindex(frame["acct"].to_numpy())
+    ids = frame["acct"].cat
+    v, codes = values.reindex(np.asarray(ids.categories)), ids.codes.to_numpy()      # read once per account
     rows = []
     if bands:
-        num = pd.to_numeric(v, errors="coerce").to_numpy()
+        num = pd.to_numeric(v, errors="coerce").to_numpy()[codes]
         for lo, hi, label in bands:
             sub = frame[(num >= lo) & (num < hi)]
             if sub["acct"].nunique() >= MIN_GROUP_ACCOUNTS:
                 rows.append([label, *_mix(sub)])
         return rows
-    lab = v.astype(str).str.strip().to_numpy()
-    for value in pd.unique(lab):
+    lab = code_values(v.astype(str).str.strip()).take(codes)
+    for value, sub in frame.groupby(lab.array, sort=False, observed=True):
         if value in ("", "nan", "None"):
             continue
-        sub = frame[lab == value]
         if sub["acct"].nunique() >= MIN_GROUP_ACCOUNTS:
             rows.append([value[:30], *_mix(sub)])
     rows.sort(key=lambda r: -r[3])
@@ -71,9 +72,9 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
             base_label: str = "all accounts") -> dict:
     out: dict = {}
     K = key_prefix
-    typ = str_values(df["transaction_type"], lambda v: v.str.upper())
+    typ = code_values(df["transaction_type"], lambda v: v.str.upper())
     is_card = typ.isin(["PIN", "SIG"]).to_numpy()
-    acct_all = str_values(df["primary_account_num"])
+    acct_all = code_values(df["primary_account_num"])
     in_base = acct_all.isin(account_filter).to_numpy() if account_filter is not None \
         else np.ones(len(df), dtype=bool)
     card = df[is_card & in_base]
@@ -85,11 +86,11 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
     out[K + "rails"] = rails
     out[K + "routing_available"] = len(rails) == 2
     frame = pd.DataFrame({
-        "acct": str_values(card["primary_account_num"]).to_numpy(),
+        "acct": code_values(card["primary_account_num"]).array,
         "sig": (typ[is_card & in_base] == "SIG").to_numpy(),
         "amount": card["amount"].abs().to_numpy(),
-        "key": str_values(card["merchant_key"]).to_numpy(),
-        "month": card["transaction_date"].dt.to_period("M").astype(str).to_numpy()})
+        "key": code_values(card["merchant_key"]).array,
+        "month": months_of(card["transaction_date"]).array})
     n_months = max(int(frame["month"].nunique()), 1)
     accounts, sig_pct, spend = _mix(frame)
     out[K + "card_accounts"] = accounts
@@ -112,7 +113,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
     for m, g in frame.groupby("month", sort=True):
         pin = float(g.loc[~g["sig"], "amount"].sum())
         sig = float(g.loc[g["sig"], "amount"].sum())
-        monthly.append([m, round(pin), round(sig), _pct(sig, pin + sig), int(g["acct"].nunique())])
+        monthly.append([str(m), round(pin), round(sig), _pct(sig, pin + sig), int(g["acct"].nunique())])
     out[K + "monthly"] = monthly
     out[K + "monthly_columns"] = ["month", "pin_dollars", "sig_dollars", "sig_pct", "accounts"]
     if len(monthly) >= 3:
@@ -123,7 +124,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
                                     else "declining" if shift < -SHIFT_PP else "stable")
 
     # ---- 3. accounts by their own mix; PIN-heavy -------------------------------------
-    per = frame.groupby(["acct", "sig"])["amount"].sum().unstack(fill_value=0.0)
+    per = plain(frame.groupby(["acct", "sig"], observed=True)["amount"].sum()).unstack(fill_value=0.0)
     per = per.reindex(columns=[False, True], fill_value=0.0)
     per.columns = ["pin", "sig"]
     per["total"] = per["pin"] + per["sig"]
@@ -144,7 +145,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
         round(float(heavy["total"].mean()) / n_months) if len(heavy) else 0)
 
     # ---- 4. by merchant: observed routing, not the legacy imputation ----------------
-    by_m = frame.groupby("key")
+    by_m = frame[leading(frame["key"], frame["amount"], TOP_MERCHANTS)].groupby("key", observed=True)
     rows = []
     for k, g in by_m:
         pin = float(g.loc[~g["sig"], "amount"].sum())
