@@ -28,6 +28,19 @@ def _n(m, key, default=0):
     return m.get(key, default) or default
 
 
+# Groups defined by how the account ended up, so their rate restates the definition (closed accounts "close" at 208%).
+OUTCOME_GROUPS = ("closed", "still_open", "recently_inactive", "declining")
+
+
+def _named_groups(al):
+    """The groups worth comparing: those with a rate, without the ones the outcome itself defines, personal only where it
+    is not the whole book, and ICS direct mail only where it is not every ICS account."""
+    ics = next((r for r in al if r[0] == "ics"), None)
+    book = next((r for r in al if r[0] == "all"), None)
+    return [r for r in al if r[0] != "all" and not (r[0] == "personal" and book is not None and list(r[2:]) == list(book[2:])) and r[6] is not None and r[0] not in OUTCOME_GROUPS
+            and not (r[0] == "ics_dm" and ics is not None and list(r[2:]) == list(ics[2:]))]
+
+
 def _rated(rows):
     """The branches the chart draws: the ones with enough accounts at risk to rank, which is the floor
     the headline and the footnote already state (monthly_analysis.attrition). The chart used to draw
@@ -51,15 +64,15 @@ def attrition_branch(h, m) -> str | None:
     aworst = m.get("attrition_branch_worst")
     abest = m.get("attrition_branch_best")
     if aworst:
-        items.append(("Highest", f"{aworst[1]:.1f}%", f"{aworst[0]}, {aworst[2]:,} at risk"))
+        items.append(("Highest", f"{aworst[1]:.1f}%", f"{headlines.branch_name(aworst[0])}, {aworst[2]:,} at risk"))
     if abest:
-        items.append(("Lowest", f"{abest[1]:.1f}%", f"{abest[0]}, {abest[2]:,} at risk"))
+        items.append(("Lowest", f"{abest[1]:.1f}%", f"{headlines.branch_name(abest[0])}, {abest[2]:,} at risk"))
     right = h["rail"](s, items, top=top)
     path = h["chart"]("attrition_branch", charts.branch_bars, _rated(ab), m.get("attrition_rate") or 0.0)
     if path:
         h["chart_left"](s, path, top, right)
     h["text"](s, h["MARGIN_L"] + 0.02, FOOT_Y, h["CONTENT_W"], 0.3,
-              "Bar is the closure rate; the figure inside is closures. "
+              "Bars: 12-month closure rate. "
               "Small branches swing hard -- only branches with 150+ "
               "at risk are charted or ranked.", size=FOOT_PT, color=h["GREY"])
     return None
@@ -72,7 +85,7 @@ def attrition_by_group(h, m) -> str | None:
         return "missing attrition_by_lens"
     book = next((r for r in al if r[0] == "all"), None)
     book_rate = book[6] if book and book[6] is not None else 0.0
-    named = [r for r in al if r[0] != "all" and r[6] is not None]
+    named = _named_groups(al)
     ics_row = next((r for r in al if r[0] == "ics"), None)
     gap = m.get("attrition_ics_vs_book_pp")
 
@@ -121,8 +134,7 @@ def attrition_branch_and_group(h, m) -> str | None:
         return attrition_branch(h, m)
 
     book = next((r for r in al if r[0] == "all"), None)
-    named = sorted((r for r in al if r[0] != "all" and r[6] is not None),
-                   key=lambda r: -r[6])
+    named = sorted(_named_groups(al), key=lambda r: -r[6])
     s, top = h["slide"](headlines.attrition_branch(m), "Attrition by branch")
     table_left = h["RIGHT_EDGE"] - GROUP_W
     h["text"](s, table_left, top, GROUP_W, 0.3, "By group, per account-year at risk",
@@ -137,7 +149,7 @@ def attrition_branch_and_group(h, m) -> str | None:
     if path:
         h["chart_left"](s, path, top, table_left - 0.25)
     h["text"](s, h["MARGIN_L"] + 0.02, FOOT_Y, h["CONTENT_W"], 0.3,
-              "Bars: 12-month closure rate by branch, closures inside; only branches with 150+ at risk "
+              "Bars: 12-month closure rate by branch; only branches with 150+ at risk "
               "are charted. Table: groups overlap, so they do not sum to the book.",
               size=FOOT_PT, color=h["GREY"])
     return None

@@ -1,9 +1,13 @@
 """
-The Attrition chapter: where and when accounts close, how much warning the data gives, which
-accounts carry several stresses at once, and how long accounts stay open.
+The Attrition chapter's figures and its slides' titles: where and when accounts close, how much warning
+the data gives, which accounts carry several stresses at once, and how long accounts stay open.
+
+Computed in its place in the cut and drawn in the Attrition & Retention deck
+(`ti/chapters/retention_deck.py`, James Gilmore, 2026-12-02): the chapter's slides moved there, so none
+is in two decks.
 
 Figures: v5's retention, lifecycle, attrition, stressors and profile sections
-(`ti/odd_sections.py`). Slides, in v5's order: attrition by branch and by group (one slide), the
+(`ti/odd_sections.py`). Slides: attrition by branch and by group (one slide), the
 five attrition-module slides, survival by tenure, then competitor spend before closure, which reads
 the transaction file and comes with the transaction chapter's port. The group table splits by lens
 group; the rest describe the whole book, so they read the same in both lens decks.
@@ -15,10 +19,7 @@ accounts under several stresses on the ODD alone and once the transaction file i
 only when a client has just one half of a pair, so "Attrition by group" and "Stresses across both
 files" stay "keep" in `ti/slides.json` for that case.
 """
-from pathlib import Path
-
 from ti import cut, odd_sections
-from ti.deck import combine
 
 TITLES = {
     "attrition_branch": "Attrition by branch",
@@ -42,7 +43,7 @@ TXN_TITLES = ("spend_before_closure",)
 COMBINED = (
     ("cohort_survival", "survival_by_tenure", "How long accounts stay open",
      "How long accounts stay open",
-     "Left: the share of each month's new accounts that closed within a year. Right: the share still open by account age.",
+     "Left: the share of each month's new accounts that are still open. Right: the share still open by account age.",
      "retention_curves"),
 )
 
@@ -85,22 +86,12 @@ def _txn_builders():
     return out
 
 
-def build(ctx):
-    from ti.deck import attrition_inline as I
-    from ti.deck import attrition_slides as A
-    from ti.deck.helpers import Deck
-    deck = Deck(ctx, "the ODD extract (and, for competitor spend before closure and the "
-                     "stresses counted with banking elsewhere, the transaction files)",
-                Path(ctx.art_dir or ".") / "charts" / "attrition")
-    builders = [I.attrition_branch_and_group, A.months_of_warning, A.concurrent_stressors,
-                A.cohort_survival, A.product_and_hazard, A.where_the_risk_sits,
-                I.survival_by_tenure]
-    builders, titles = combine.apply(builders, TITLES, COMBINED)
-    txn = _txn_builders()
-    for name, fn in zip(TXN_TITLES, txn):
+def txn_builders():
+    out = _txn_builders()
+    for name, fn in zip(TXN_TITLES, out):
         fn.__name__ = name
-    return deck.run(builders + txn, titles, ctx.pack.get("metrics") or {})
+    return out
 
 
 CHAPTER = cut.Chapter("TI_ATT", "Attrition", "Closures · Warning · Stresses",
-                      "Where and when accounts close, and the warning signs", stats, build, compute)
+                      "Where and when accounts close, and the warning signs", stats, None, compute)

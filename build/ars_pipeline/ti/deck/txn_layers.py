@@ -607,6 +607,9 @@ def layers_distance(h, t, base):
 
 
 ATTR_TOPIC = "Competition and attrition"
+MIN_CLOSED = 10         # no ratio is drawn on fewer closures, as everywhere else in the deck
+NO_DIFFERENCE = (0.87, 1.15)
+UNSETTLED = ("Card-issuing banks (review)", "Unresolved (ambiguous)")   # our own matching, not a kind of competitor
 
 
 @_reg("layers_attrition", ATTR_TOPIC)
@@ -615,17 +618,25 @@ def layers_attrition(h, t, base):
     if not at:
         return _no(ATTR_TOPIC, "the ODD has no closure dates")
     a = next((r for r in at if r["exposed_to"].startswith("ANY")), None)
-    rows = sorted((r for r in at if not r["exposed_to"].startswith("ANY") and r["exposed"] >= 100 and r["relative_risk"] is not None), key=lambda r: -r["relative_risk"])
+    rows = sorted((r for r in at if not r["exposed_to"].startswith(("ANY",) + UNSETTLED) and r["exposed"] >= 100 and r["closed"] >= MIN_CLOSED and r["relative_risk"] is not None), key=lambda r: -r["relative_risk"])
     if not a or a["relative_risk"] is None:
         return _no(ATTR_TOPIC, "no account closed in the second half of the window")
-    s, top = _slide(h, f"Accounts that paid a competitor closed at {a['closure_pct']}% against {a['unexposed_closure_pct']}% for those that did not",
-                    "Cohort: accounts active in the first half of the window. Exposed = paid that tier in the first half; outcome = closed in the second half. Bars: relative risk of closing (1.0 = no difference)",
+    same = NO_DIFFERENCE[0] < a["relative_risk"] < NO_DIFFERENCE[1]
+    if not same:
+        head = f"Accounts that paid a competitor closed at {a['closure_pct']:.1f}%, the rest at {a['unexposed_closure_pct']:.1f}%"
+    elif rows and rows[0]["relative_risk"] >= NO_DIFFERENCE[1]:
+        r = rows[0]
+        head = f"{r['closure_pct']:.1f}% of accounts paying {r['exposed_to'].split(' (')[0].lower()} competitors closed, {r['unexposed_closure_pct']:.1f}% of the rest"
+    else:
+        head = f"Paying a competitor made no difference: {a['closure_pct']:.1f}% closed, {a['unexposed_closure_pct']:.1f}% of the rest"
+    s, top = _slide(h, head,
+                    "Accounts with card use in the first half of the window. Bars: how many times more often those that paid each kind of competitor then closed in the second half (1.0 = no difference)",
                     ATTR_TOPIC)
-    right = h["rail"](s, [("Paid a competitor", f"{a['exposed']:,}", f"{a['closed']:,} closed after"), ("Did not", f"{a['unexposed']:,}", f"{a['unexposed_closure_pct']}% closed"),
-                          ("Relative risk", f"{a['relative_risk']}", "an association, not proof")], top=top)
+    right = h["rail"](s, [("Paid a competitor", f"{a['exposed']:,}", f"{a['closed']:,} closed after"), ("Did not", f"{a['unexposed']:,}", f"{a['unexposed_closure_pct']:.1f}% closed"),
+                          ("Any competitor", f"{a['relative_risk']:.1f}x", "no difference in closing" if same else "as often, an association")], top=top)
     if rows:
         path = h["chart"]("layers_attrition", CLY.hbar, [[r["exposed_to"], r["relative_risk"], r["exposed_to"]] for r in rows],
-                          xlabel="relative risk of closing", fmt="{:.2f}")
+                          fmt="{:.1f}x")
         if path:
             h["chart_left"](s, path, top, right)
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-build_ti_gen.py — build one client's Transaction Intelligence deck, in one lens.
+build_ti_gen.py — build one client's Transaction Intelligence deck, in one lens, or its Attrition & Retention deck.
 
 The Transaction Intelligence cut (build/ars_pipeline/ti/) is a SEPARATE deck: it never
 edits the ARS deck, its metrics or its template, and nothing in the monthly chain calls it
@@ -30,7 +30,7 @@ The data pack (written by the cut's compute step, not by hand):
      "chapters": {"<code>": {...}}}   # each chapter's own figures
 
 Usage:
-    python build_ti_gen.py <pack.json> <ars_template.pptx> <out.pptx> --lens ars|ics
+    python build_ti_gen.py <pack.json> <ars_template.pptx> <out.pptx> --lens ars|ics|anr
 """
 import argparse
 import json
@@ -115,7 +115,12 @@ def _set_closing_line(slide, text):
                      "the shell changed")
 
 
-def adapt_shell(prs, pack, ln, chapters, art_dir=None, shell=None):
+class NothingToDraw(SystemExit):
+    """Every slide of the deck was declined for this client. A SystemExit, so a build of that deck alone stops with
+    the sentence; ti_build states it for the Attrition & Retention deck and keeps the others."""
+
+
+def adapt_shell(prs, pack, view, chapters, art_dir=None, shell=None):
     """Find the shell's cover, Summit, agenda, Questions and Contact by meaning and
     rewrite them for this client, lens and chapter list. `shell` is the template's own slides
     (taken before any chapter added one); default, every slide in `prs`."""
@@ -139,13 +144,14 @@ def adapt_shell(prs, pack, ln, chapters, art_dir=None, shell=None):
         raise SystemExit(f"{sorted(missing)} not found in the template shell — it changed. "
                          f"Resolve by meaning, do not fall back to indexes.")
 
+    ln = view.lens
     cid, name, month = pack["client_id"], pack["client_name"], reporting_month(pack)
     products = [CD.PRODUCT_ARS] + ([CD.PRODUCT_ICS] if ln.key == "ics" else [])
-    products.append(f"{cut.CUT_NAME} · {ln.label}")
+    products.append(view.chip)
     CD.draw_cover(found["cover"], products, name, month,
                   client_logo=CD.client_logo_for(cid, art_dir),
                   note=(f"Source: the ODD extract {pack['sources']['odd']} for client {cid} {name}. "
-                        f"Cover of the {cut.CUT_NAME} cut, {ln.label}. No figures."))
+                        f"Cover of the {view.name} deck, {ln.label}. No figures."))
 
     # One agenda row per chapter. Codes are registered the way the CashPlease builder registers
     # "CP": set_agenda reads its row names from assemble_combined.PRODUCT_NAME.
@@ -155,7 +161,7 @@ def adapt_shell(prs, pack, ln, chapters, art_dir=None, shell=None):
                   detail_overrides={ch.code: ch.agenda for ch in chapters})
     _agenda_headings_only(found["agenda"], chapters)
     found["agenda"].notes_slide.notes_text_frame.text = (
-        f"Source: the {cut.CUT_NAME} cut's chapter list, {ln.label} (static). No figures.")
+        f"Source: the {view.name} deck's chapter list, {ln.label} (static). No figures.")
 
     _set_closing_line(found["questions"], f"{name}  •  {month}")
     CD.redraw_closing_in_place(found["questions"])     # the brand template's closing style, keeping that line
@@ -216,13 +222,14 @@ def summit_before_questions(prs):
 
 def build(prs, pack, lens_key, chapters, art_dir=None):
     """Assemble the deck in `prs` and return the slides in deck order. No save."""
-    ln = cut.lens(lens_key)
+    view = cut.view(lens_key)
+    ln = view.lens
     from ti import selection
     from ti.deck import helpers as H
     # a chapter tossed in ti/slides.json loses its divider and agenda row as well as its slides
     chapters = [ch for ch in chapters if selection.chapter_kept(ch.title)]
     if not chapters:
-        raise SystemExit(f"no chapter of the {cut.CUT_NAME} cut is built yet — "
+        raise SystemExit(f"no chapter of the {view.name} deck is built yet — "
                          f"nothing to put in a deck")
     shell = list(prs.slides)
     ctx = Ctx(prs, pack, ln, Period(pack["data_month"]).data_pill(), art_dir)
@@ -254,10 +261,10 @@ def build(prs, pack, lens_key, chapters, art_dir=None):
         raise H.ChartFailed(f"{len(H.CHART_FAILURES)} chart(s) failed to draw, so their slides would "
                             f"ship without them: {names}")
     if not built:
-        raise SystemExit(f"every slide of the {cut.CUT_NAME} cut was declined for client "
-                         f"{pack['client_id']} ({len(hidden)} hidden) — nothing to put in a deck")
+        raise NothingToDraw(f"every slide of the {view.name} deck was declined for client "
+                            f"{pack['client_id']} ({len(hidden)} hidden) — nothing to put in a deck")
 
-    keep = adapt_shell(prs, pack, ln, [ch for ch, _ in built], art_dir, shell=shell)
+    keep = adapt_shell(prs, pack, view, [ch for ch, _ in built], art_dir, shell=shell)
     body = []
     for ch, shown in built:
         body.append(divider(prs, ch, pack, ln))
@@ -297,16 +304,16 @@ def main(argv=None):
     ap.add_argument("pack")
     ap.add_argument("template")
     ap.add_argument("out")
-    ap.add_argument("--lens", required=True, choices=sorted(cut.LENSES))
+    ap.add_argument("--lens", required=True, choices=sorted(cut.LENSES) + [cut.RETENTION])
     a = ap.parse_args(argv)
 
     pack = load_pack(a.pack)
     art_dir = os.environ.get("TI_ARTIFACTS") or str(Path(a.out).parent / "ti_art")
     prs = Presentation(a.template)
-    order = build(prs, pack, a.lens, cut.CHAPTERS, art_dir)
+    order = build(prs, pack, a.lens, cut.chapters_of(a.lens), art_dir)
     save(prs, a.out)
     print(f"built {a.out} -> {len(order)} slides ({pack['client_id']} {pack['client_name']}, "
-          f"{cut.lens(a.lens).label})")
+          f"{cut.view(a.lens).name}, {cut.view(a.lens).lens.label})")
 
 
 if __name__ == "__main__":

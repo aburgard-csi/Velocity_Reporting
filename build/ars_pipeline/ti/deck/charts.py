@@ -2469,6 +2469,9 @@ def _quadrant_fig(rows: list, xlabel: str, ylabel: str, quads=None,
     ax.set_xlabel(xlabel, fontsize=11, color=NAVY)
     ax.set_ylabel(ylabel, fontsize=11, color=NAVY)
     ax.margins(0.18)
+    if quads and mx is not None:                      # a strip for the corner names, above every point's own name
+        y0, y1 = ax.get_ylim()
+        ax.set_ylim(y0, y1 + 0.10 * (y1 - y0))
     _clean(ax, left=True)
     # An axis prints its own unit: a money axis in the deck's grammar ($2.5M), any other plain --
     # never a "1e7" offset over "Spend outside the client" (2026-10-28).

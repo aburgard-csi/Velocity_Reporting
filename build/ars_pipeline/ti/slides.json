@@ -1,14 +1,17 @@
 {
- "_about": "Every chapter and slide of the Transaction Intelligence cut, by fixed title: \"keep\" or \"toss\". See ti/selection.py. Slides are grouped by chapter only for reading; a title is unique across the cut.",
+ "_about": "Every chapter and slide of the Transaction Intelligence cut and the Attrition & Retention deck drawn with it, by fixed title: \"keep\" or \"toss\". See ti/selection.py. Slides are grouped by chapter only for reading; a title is unique across the cut.",
  "chapters": {
   "Transaction Intelligence": "keep",
   "Competition": "keep",
-  "Attrition": "keep",
   "Deposits": "keep",
   "ICS Accounts": "keep",
   "Economics": "keep",
   "Value": "keep",
-  "Campaign": "keep"
+  "Campaign": "keep",
+  "What We Are Losing": "keep",
+  "What Comes Before Closing": "keep",
+  "Who Is Fading": "keep",
+  "How Much Warning We Get": "keep"
  },
  "slides": {
   "The book, narrowed": "keep",
@@ -78,6 +81,14 @@
   "Buy now, pay later": "keep",
   "What buy now, pay later pays for": "keep",
   "Who uses buy now, pay later": "keep",
+  "Closures by month": "keep",
+  "What comes before closing": "keep",
+  "What the accounts that stay have in common": "keep",
+  "Before closing, by account type": "keep",
+  "Before closing, by ARS group": "keep",
+  "Account health by group": "keep",
+  "What comes before fading": "keep",
+  "Branches: closing against fading": "keep",
   "Attrition by branch": "keep",
   "How much warning do we get": "keep",
   "Accounts under several stresses": "keep",
@@ -356,7 +367,6 @@
    "How many institutions each account pays",
    "How recently each relationship was paid",
    "Distance from a client branch",
-   "Competition and attrition",
    "Branches: competitor share against closure",
    "Winback counts",
    "Coverage and the unplaced text",
@@ -364,19 +374,6 @@
    "This month's changes",
    "Who moved this month",
    "Triggers this month"
-  ],
-  "Attrition": [
-   "Attrition by branch",
-   "How much warning do we get",
-   "Accounts under several stresses",
-   "New accounts, cohort by cohort",
-   "Where closures cluster",
-   "Where the risk sits",
-   "Attrition by group",
-   "Account retention — survival by tenure",
-   "Competitor spend before closure",
-   "Stresses across both files",
-   "How long accounts stay open"
   ],
   "Deposits": [
    "What deposits look like",
@@ -466,6 +463,34 @@
    "*: responders versus their segment",
    "Reach and response",
    "Repeat responders"
+  ],
+  "What We Are Losing": [
+   "Closures by month",
+   "Attrition by branch",
+   "New accounts, cohort by cohort",
+   "Account retention — survival by tenure",
+   "Where closures cluster",
+   "Attrition by group",
+   "How long accounts stay open"
+  ],
+  "What Comes Before Closing": [
+   "What comes before closing",
+   "What the accounts that stay have in common",
+   "Before closing, by account type",
+   "Before closing, by ARS group",
+   "Competition and attrition",
+   "Competitor spend before closure"
+  ],
+  "Who Is Fading": [
+   "Account health by group",
+   "What comes before fading",
+   "Where the risk sits",
+   "Branches: closing against fading"
+  ],
+  "How Much Warning We Get": [
+   "How much warning do we get",
+   "Accounts under several stresses",
+   "Stresses across both files"
   ]
  },
  "_tossed_2026-11-02": {

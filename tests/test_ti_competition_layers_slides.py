@@ -73,7 +73,7 @@ def make_figures(groups=ARS, labels=ARS_LABELS, per_tier=7):
         "cl_winback": [{"inst": f"Local Institution {i}", "tier": "Local", "heavy_live": 20 - 3 * i, "live": 40, "accounts": 90,
                         "by_group": {g: 2 + i for g in groups}} for i in range(6)],
         "cl_attrition": [{"exposed_to": "ANY depository competitor", "exposed": 900, "closed": 20, "closure_pct": 2.2, "unexposed": 4000, "unexposed_closure_pct": 1.7, "relative_risk": 1.3}] +
-                        [{"exposed_to": t, "exposed": 300, "closed": 6, "closure_pct": 2.0, "unexposed": 4000, "unexposed_closure_pct": 1.7, "relative_risk": 1.0 + 0.2 * i} for i, t in enumerate(TIERS[:4])],
+                        [{"exposed_to": t, "exposed": 3000, "closed": 60, "closure_pct": 2.0, "unexposed": 4000, "unexposed_closure_pct": 1.7, "relative_risk": 1.0 + 0.2 * i} for i, t in enumerate(TIERS[:4])],
         "cl_branches": [{"branch": str(300 + i), "accounts": 500 + 90 * i, "any_pct": 12.0 + i, "local_pct": 2.0, "national_pct": 8.0, "digital_pct": 2.0, "closed_12m": 30 + i,
                          "closure_pct": 5.0 + 0.4 * i} for i in range(6)],
         "cl_changes": {"prior_period": "2026.10", "coverage": {"now": 97.3, "prior": 97.0},
@@ -214,7 +214,8 @@ def test_the_clients_own_base_is_named_by_its_type_and_never_guessed():
 def test_the_layers_slides_follow_the_chapters_own_and_replace_none():
     names = [b.__name__ for b in X.COMP_DRAWN]
     assert len(X.COMP_BUILDERS) == 22      # +2: the BNPL providers-in-depth and who-uses-it slides (test_ti_bnpl_expansion)
-    assert names[-len(LAYERS.BUILDERS):] == [b.__name__ for b in LAYERS.BUILDERS]
+    layers = [b.__name__ for b in LAYERS.BUILDERS if b.__name__ != "layers_attrition"]      # drawn in the Attrition & Retention deck
+    assert len(layers) == len(LAYERS.BUILDERS) - 1 and names[-len(layers):] == layers and "layers_attrition" not in names
     assert all(X.TITLES[b.__name__] for b in LAYERS.BUILDERS) and X.DRAWN_TITLES["layers_map"] == LAYERS.TITLES["layers_map"]
 
 

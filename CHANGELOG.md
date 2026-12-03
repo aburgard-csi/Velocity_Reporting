@@ -15,6 +15,24 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-03 — Transaction Intelligence: a separate Attrition & Retention deck
+
+Summary: The Transaction Intelligence build now also makes an Attrition & Retention deck: what is closing, what comes before closing, who is fading, and how much warning there is. The attrition slides moved into it, so the Transaction Intelligence decks no longer have an Attrition section.
+
+- **The deck** (`<id>-<period>-TI-ANR-<Client> Attrition & Retention.pptx`): four chapters, drawn from the same figures in the same build (`ti/chapters/retention_deck.py`, `cut.RETENTION`). It covers the whole book, so there is one, not one per lens. The launcher needs no change: it already validates and files every TI deck the build makes.
+- **Moved, never copied**: the Attrition chapter's slides and the Competition layers' "Competition and attrition". Their figures are computed where they were. No slide is in two decks (tested).
+- **Eight new slides** (`ti/deck/retention_slides.py`): closures by month, what comes before closing, what the accounts that stay have in common, before closing by account type and by ARS group, account health by group, what comes before fading, and branches closing against fading. Each rate has its count beside it. The wording is association, never cause.
+- **An unusual month** is named and shown with and without. A finding that depends on that month is never a headline.
+- **Corrections to moved slides**:
+  - "Attrition by branch" no longer lists groups the outcome itself defines ("Closed accounts 208.6%", "Still open 0.0%", "Recently inactive", "Declining").
+  - "Where closures cluster" makes room for its whole table; the band named in the headline could be among the rows not shown.
+  - "Competition and attrition" leaves out our own matching buckets ("Card-issuing banks (review)", "Unresolved") and says "paid a competitor", not "exposed".
+  - "How much warning do we get" has no tile for a first-year account's one-month age band.
+  - "Accounts under several stresses" no longer calls a condition unavailable when the ODD side counts it.
+- **A client the files give no attrition figures for** gets no such deck, and the log says why. A chart that fails in it still stops the build.
+- `ti/slides.json`: the Attrition chapter is replaced by the four chapters. The slide ledger lists them.
+- `tests/test_ti_retention_deck.py`.
+
 ## 2026-12-03 — Transaction Intelligence: every account behavior joined to closing and fading
 
 Summary: Transaction Intelligence now works out, for every account, which behaviors came before it closed or started fading. The figures and an account list are in the build's output. No slide changes yet.
