@@ -51,6 +51,7 @@ def share_stack(rows: list, series: list, out):
     ax.set_yticks(ys)
     ax.set_yticklabels([str(r[0]) for r in rows])
     ax.set_xlim(0, 100)
+    ax.set_ylim(-1.0, len(rows) - 0.5)                # the legend sits under the last bar, not against it
     for s in ax.spines.values():
         s.set_visible(False)
     ax.tick_params(length=0, colors=NAVY)

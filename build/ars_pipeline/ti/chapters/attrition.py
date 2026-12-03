@@ -43,7 +43,7 @@ TXN_TITLES = ("spend_before_closure",)
 COMBINED = (
     ("cohort_survival", "survival_by_tenure", "How long accounts stay open",
      "How long accounts stay open",
-     "Left: the share of each month's new accounts that closed within a year. Right: the share still open by account age.",
+     "Left: the share of each month's new accounts that are still open. Right: the share still open by account age.",
      "retention_curves"),
 )
 
