@@ -15,6 +15,17 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-03 — Transaction Intelligence: every account behavior joined to closing and fading
+
+Summary: Transaction Intelligence now works out, for every account, which behaviors came before it closed or started fading. The figures and an account list are in the build's output. No slide changes yet.
+
+- **One account table** (`ti/transaction_intelligence/attrition_behaviors.py`): one row per ODD account, holding the competitors it pays, the outside products it pays for, its card use, merchants, deposits and account facts, and both outcomes. Nothing is classified again: it reads the rows the other sections already matched.
+- **Figures** (`anr_*`): accounts open six months before the window end; behaviors read before that date; closures read after it; health read at the window end. Each behavior is compared across personal, business, responders, mailed non-responders, not mailed, and ICS.
+- **Rules**: no rate under 50 accounts and no ratio under 10 closures on either side. The overdraft limit is read three months early. Groups are as of the split. A closing month 1.75 times the median is shown with and without.
+- **Account list**: `attrition_accounts.csv` with the build's other lists.
+- The section runs after the Competition layers and adds seconds to a build. It says in the log when a source is missing or too short.
+- `tests/test_ti_attrition_behaviors.py`.
+
 ## 2026-12-03 — Transaction Intelligence: shared work is done once, and the two decks are drawn together
 
 Summary: Transaction Intelligence builds are several times faster and use less memory. One kind of figure can change: when a card description fits two banks equally well, the same one is now named every time.

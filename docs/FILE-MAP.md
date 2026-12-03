@@ -224,6 +224,8 @@ This is the readme index — update it whenever files are added, removed, or mov
   `ti/txn_stage.py` reads each of the
   window's zipped files from `Inputs/Txn Files/<id>/` once and keeps the parsed copy, not the text, in a local cache;
   `ti/txn_sections.py` is v5's transaction run one section at a time, in v5's order;
+  `ti/transaction_intelligence/attrition_behaviors.py` (new to RPE) holds the one account table: every behavior the build
+  measures per account, joined to whether the account closed and whether it is fading, and the `anr_*` figures read from it;
   `ti/dictionaries/` the three reference dictionaries the transaction analyses classify against
   (competitors, financial-service patterns, merchant categories; copied from v5 `0_Config/`).
   `ti/chapters/` holds the cut's eight chapters in deck order (Transaction Intelligence, Competition,

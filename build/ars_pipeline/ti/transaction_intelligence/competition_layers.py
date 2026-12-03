@@ -417,6 +417,14 @@ def _is_review_text(core) -> bool:
     return not (VENUE.intersection(s.split()) and not {"PMT", "PAYMENT", "LOAN"}.intersection(s.split()))
 
 
+def nearest_miles(name, key, reg, foot):
+    """How far the institution's nearest branch is from a client branch: its registry record's, else the
+    footprint of a name the universal list carries; None when it has none near."""
+    rec = reg.get(key) if isinstance(key, str) else None
+    near = rec if rec and rec["nearest_mi"] is not None else foot.get(name)
+    return round(near["nearest_mi"], 1) if near and near["nearest_mi"] is not None else None
+
+
 def compute(df, rows, lenses, frame, config, anchor_ts, record, book, dict_spec, warn, base_ids,
             key_prefix="cl_") -> dict:
     """The layered competition figures for one client: tiers, groups, institutions, coverage, universe."""
@@ -481,11 +489,9 @@ def compute(df, rows, lenses, frame, config, anchor_ts, record, book, dict_spec,
         name = r.pop("key")
         m = meta.loc[name]
         rec = reg.get(m["key"]) if isinstance(m["key"], str) else None
-        fp = foot.get(name)
         r.update({"inst": name, "tier": m["tier"], "ambiguous": bool(m["ambiguous"]),
                   "type": (rec["type"] if rec else "Bank"),
-                  "nearest_mi": (round(rec["nearest_mi"], 1) if rec and rec["nearest_mi"] is not None
-                                 else (round(fp["nearest_mi"], 1) if fp and fp["nearest_mi"] is not None else None)),
+                  "nearest_mi": nearest_miles(name, m["key"], reg, foot),
                   "pct": round(r["accounts"] / max(base_n, 1) * 100, 2), "descriptors": top.get(name, [])})
     out[K + "institutions"] = inst_rows
     rq = bank_like.groupby("core").agg(accounts=("acct", "nunique"), txns=("amt", "size"), dollars=("amt", "sum")).sort_values("dollars", ascending=False)
@@ -506,4 +512,5 @@ def compute(df, rows, lenses, frame, config, anchor_ts, record, book, dict_spec,
     out["_cl_active"] = active
     out["_cl_sets"] = sets
     out["_cl_sub"] = sub
+    out["_cl_tools"] = (reg, matcher, foot)      # so a later section matches other accounts' rows the same way
     return out
