@@ -73,7 +73,7 @@ def make_figures(groups=ARS, labels=ARS_LABELS, per_tier=7):
         "cl_winback": [{"inst": f"Local Institution {i}", "tier": "Local", "heavy_live": 20 - 3 * i, "live": 40, "accounts": 90,
                         "by_group": {g: 2 + i for g in groups}} for i in range(6)],
         "cl_attrition": [{"exposed_to": "ANY depository competitor", "exposed": 900, "closed": 20, "closure_pct": 2.2, "unexposed": 4000, "unexposed_closure_pct": 1.7, "relative_risk": 1.3}] +
-                        [{"exposed_to": t, "exposed": 300, "closed": 6, "closure_pct": 2.0, "unexposed": 4000, "unexposed_closure_pct": 1.7, "relative_risk": 1.0 + 0.2 * i} for i, t in enumerate(TIERS[:4])],
+                        [{"exposed_to": t, "exposed": 3000, "closed": 60, "closure_pct": 2.0, "unexposed": 4000, "unexposed_closure_pct": 1.7, "relative_risk": 1.0 + 0.2 * i} for i, t in enumerate(TIERS[:4])],
         "cl_branches": [{"branch": str(300 + i), "accounts": 500 + 90 * i, "any_pct": 12.0 + i, "local_pct": 2.0, "national_pct": 8.0, "digital_pct": 2.0, "closed_12m": 30 + i,
                          "closure_pct": 5.0 + 0.4 * i} for i in range(6)],
         "cl_changes": {"prior_period": "2026.10", "coverage": {"now": 97.3, "prior": 97.0},

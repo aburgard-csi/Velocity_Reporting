@@ -216,3 +216,36 @@ def test_a_first_year_band_gets_no_warning_tile():
     A.months_of_warning(h, {"life_decline": row, "life_control": row, "life_divergence_month": 12,
                             "life_divergence_by_tenure": [["month 7", 51, 1], ["1-3 yr", 2045, 12], ["3-5 yr", 1961, 11]]})
     assert [t[0] for t in tiles] == ["Card spend", "1-3 yr", "3-5 yr"]
+
+
+def test_a_group_that_is_the_whole_book_is_not_a_column(tmp_path):
+    """A credit union with no business accounts: "Personal" would repeat "All accounts" figure for figure."""
+    book = [["all", "All accounts", 10000, 360, 3.6, 8000, 3600, 45.0, 4400, 1600, 800, 300, 900],
+            ["personal", "Personal", 10000, 360, 3.6, 8000, 3600, 45.0, 4400, 1600, 800, 300, 900],
+            ["ics", "ICS", 2000, 110, 5.5, 1900, 800, 42.1, 1100, 400, 250, 100, 50],
+            ["not_ics", "Not ICS", 8000, 250, 3.1, 6100, 2800, 45.9, 3300, 1200, 550, 200, 850]]
+    _deck, said = _draw(tmp_path, _m(anr_groups=book, anr_closure=_cells([g[0] for g in book])), [R.before_closing_by_type])
+    text = "\n".join(said.values())
+    assert "All accounts" in text and "ICS" in text and "Personal" not in text
+
+
+def test_the_branch_headline_names_branches_and_no_branch_at_zero_is_the_benchmark():
+    from ti.deck import headlines
+    m = {"attrition_rate": 5.3, "attrition_branch_worst": ["180", 8.6, 1763], "attrition_branch_best": ["170", 0.0, 747]}
+    assert headlines.attrition_branch(m)[0] == "Branch 180 runs 8.6% attrition; the book runs 5.3%"
+    m["attrition_branch_best"] = ["Main Street", 2.1, 747]
+    assert headlines.attrition_branch(m)[0] == "Main Street keeps attrition to 2.1%; Branch 180 runs 8.6%"
+
+
+@pytest.mark.parametrize("tier, head", [
+    ((190, 6.65, 2.28), "6.7% of accounts paying digital competitors closed, 2.9% of the rest"),
+    ((90, 3.1, 1.05), "Paying a competitor made no difference: 3.0% closed, 3.0% of the rest"),
+    ((7, 6.65, 2.28), "Paying a competitor made no difference: 3.0% closed, 3.0% of the rest")])      # under 10 closures
+def test_no_difference_is_not_told_as_a_finding(tmp_path, tier, head):
+    from ti.deck import txn_layers as L
+    row = lambda to, n, closed, pct, rest, rr: {"exposed_to": to, "exposed": n, "closed": closed, "closure_pct": pct, "unexposed": 100000,  # noqa: E731
+                                                "unexposed_closure_pct": rest, "relative_risk": rr}
+    closed, pct, rr = tier
+    at = [row("ANY depository competitor", 19000, 576, 2.98, 3.0, 0.99), row("Digital", 2857, closed, pct, 2.91, rr)]
+    _deck, said = _draw(tmp_path, {"cl_attrition": at, "cl_base": {"accounts": 120000}}, [lambda h, t: L.layers_attrition(h, t, 120000)])
+    assert head in "\n".join(said.values())

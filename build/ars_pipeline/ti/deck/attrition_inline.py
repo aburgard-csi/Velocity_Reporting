@@ -63,9 +63,9 @@ def attrition_branch(h, m) -> str | None:
     aworst = m.get("attrition_branch_worst")
     abest = m.get("attrition_branch_best")
     if aworst:
-        items.append(("Highest", f"{aworst[1]:.1f}%", f"{aworst[0]}, {aworst[2]:,} at risk"))
+        items.append(("Highest", f"{aworst[1]:.1f}%", f"{headlines.branch_name(aworst[0])}, {aworst[2]:,} at risk"))
     if abest:
-        items.append(("Lowest", f"{abest[1]:.1f}%", f"{abest[0]}, {abest[2]:,} at risk"))
+        items.append(("Lowest", f"{abest[1]:.1f}%", f"{headlines.branch_name(abest[0])}, {abest[2]:,} at risk"))
     right = h["rail"](s, items, top=top)
     path = h["chart"]("attrition_branch", charts.branch_bars, _rated(ab), m.get("attrition_rate") or 0.0)
     if path:

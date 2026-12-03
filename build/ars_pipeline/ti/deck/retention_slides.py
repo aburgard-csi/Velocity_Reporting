@@ -236,7 +236,9 @@ def _by_group(h, t, keys, topic, words, apart):
     have = {r[0]: r for r in t.get("anr_groups") or []}
     keys = [k for k in keys if k in have and have[k][3] >= MIN_ROWS]
     every = have.get("all")
-    if not every or not any(have[k][2] != every[2] for k in keys) or len(keys) < 2:
+    if every:
+        keys = [k for k in keys if have[k][2] != every[2]]      # a group that is the whole book repeats "All accounts"
+    if not every or len(keys) < 2:
         return f"the client's files give no {words} to compare"
     cells = {(r[1], r[2]): r for r in t["anr_closure"]}
     rows = [r for r in ranked(t["anr_closure"], high=RAISED) if sum(cells[(r[1], k)][7] is not None for k in keys) >= 1][:TOP_N]
