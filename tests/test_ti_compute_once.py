@@ -97,6 +97,19 @@ def test_two_institutions_that_tie_are_named_the_same_on_every_run():
     assert one == two == (("reg", "fdic:10"), True)
 
 
+# ---- missing values in a column that is not coded
+
+@pytest.mark.parametrize("values", [[None, None], ["5411", None, "5411"], ["5411", float("nan")]])
+def test_a_missing_value_is_its_own_text_never_another_rows(values):
+    """With pandas 3's own strings astype(str) leaves None missing, and code -1 read the last text present (or nothing at
+    all). A build runs under legacy_strings, where it does not; a test or a tool may not."""
+    with pd.option_context("future.infer_string", True):
+        got = list(code_values(pd.Series(values, dtype=object)))
+    assert len(got) == len(values)
+    for v, g in zip(values, got):
+        assert g == "5411" if v == "5411" else g in ("nan", "None")
+
+
 # ---- the decks, side by side
 
 def _pack(tmp_path, *lenses):
