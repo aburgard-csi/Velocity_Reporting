@@ -15,6 +15,13 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-03 — Transaction Intelligence: "What is spent after a deposit" draws again
+
+Summary: A Transaction Intelligence build for a client with a deposits file no longer stops on the "What is spent after a deposit" slide.
+
+- `ti/deck/deposit_slides.py` handed the chart the slide's navy (0-255) where a chart takes a hex color. The chart failed, and a failed chart stops the deck. It now uses the chart's own navy. No figure changes.
+- `tests/test_ti_daily_deposits.py` draws the real charts from the slides.
+
 ## 2026-12-02 — CSM Sheila: picking a cycle sticks even while the list is refreshing (`scripts/ars_launcher_web.py`)
 
 Summary: Choosing an earlier cycle from the menu at the top right of CSM Sheila now always switches to it. Before, if the client list happened to be refreshing at that moment, Sheila could jump straight back to the current month.

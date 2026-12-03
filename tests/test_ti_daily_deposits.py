@@ -250,6 +250,23 @@ def test_the_charts_render(tmp_path):
     assert charts.daily_overlay(rows, tmp_path / "b.png", l2="BNPL").is_file()
 
 
+def test_every_chart_a_slide_asks_for_can_be_drawn_with_the_deck_s_own_helpers(tmp_path):
+    """Slide colors are 0-255 and chart colors are hex: given a slide color, the timing chart failed to draw and
+    the whole deck stopped."""
+    from ti.deck import charts, helpers
+    seen, h = _harness()
+    drawn = []
+
+    def chart(name, fn, *args, **kw):
+        drawn.append(getattr(charts, fn.__name__)(*args, tmp_path / f"{name}.png", **kw))
+        return str(drawn[-1])
+    h.update(chart=chart, charts=charts, NAVY=helpers.NAVY)
+    t = _metrics()
+    for fn in _builders()[:3]:
+        assert fn(h, t) is None
+    assert len(drawn) == 3 and all(p.is_file() for p in drawn)
+
+
 def test_the_slides_are_registered_and_kept():
     from ti.chapters import deposits
     reg = json.load(open(os.path.join(os.path.dirname(__file__), "..", "build", "ars_pipeline", "ti",
