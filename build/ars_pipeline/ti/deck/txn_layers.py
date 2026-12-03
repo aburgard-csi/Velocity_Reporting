@@ -17,7 +17,7 @@ from .txn_common import RAIL_EDGE, money
 COMPUTED = ("the competition layers section (ti/transaction_intelligence/competition_layers.py), "
             "new to RPE and not ported from the ARS v5 engine")
 TIERS_DRAWN = [CL.LOCAL, CL.REGIONAL, CL.NATIONAL, CL.DIGITAL, CL.OTHER]
-LIST_PAGE = 15
+LIST_PAGE = 14                            # with the header, the rows that end above the logo under a two-line subtitle
 
 LIST_TOPIC = "Every institution paid"
 TOP_DOLLARS, TOP_ACCOUNTS = "The top institutions by dollars", "The top institutions by accounts"

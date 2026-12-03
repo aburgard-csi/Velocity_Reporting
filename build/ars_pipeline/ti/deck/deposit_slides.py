@@ -536,13 +536,14 @@ def _ordinal(n) -> str:
 
 
 def _day_label(iso) -> str:
-    """'2026-07-03' -> '3 Jul 26'."""
+    """'2026-07-03' -> 'Jul 3, 2026'. It was '3 Jul 26', and "1 Dec 25 to 31 Oct 26" was read by the validator as a change
+    from 25 to 31."""
     import datetime as _dt
     try:
         d = _dt.date.fromisoformat(str(iso)[:10])
     except ValueError:
         return str(iso)
-    return f"{d.day} {d.strftime('%b')} {d.year % 100:02d}"
+    return f"{d.strftime('%b')} {d.day}, {d.year}"
 
 
 def daily_deposits(h, t) -> str | None:

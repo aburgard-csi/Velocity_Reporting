@@ -274,3 +274,9 @@ def test_the_slides_are_registered_and_kept():
     for fn in _builders():
         title = deposits.TITLES[fn.__name__]
         assert reg["slides"][title] == "keep" and title in reg["_by_chapter"]["Deposits"]
+
+
+def test_a_date_range_cannot_be_read_as_a_change_between_two_numbers():
+    from ti.deck import deposit_slides as D
+    note = D._base_note({"dep_timing_accounts": 10, "dep_timing_start": "2025-12-01", "dep_timing_end": "2026-10-31"})
+    assert note == "10 accounts in both files, Dec 1, 2025 to Oct 31, 2026"
