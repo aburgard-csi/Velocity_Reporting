@@ -254,10 +254,9 @@ def test_absent_note():
 
 
 def test_chapter_draws_the_combined_slides_not_the_pairs():
-    from ti.chapters import attrition as C
-    import inspect
-    src = inspect.getsource(C.build)
-    assert "attrition_branch_and_group" in src and "attrition_by_group" not in src
+    from ti.chapters import attrition as C, retention_deck as RD
+    drawn = [b.__name__ for ch in RD.CHAPTERS for b in RD.SLIDES[ch.code](None)]
+    assert "attrition_branch_and_group" in drawn and "attrition_by_group" not in drawn
     assert C.TXN_TITLES == ("spend_before_closure",)
 
 

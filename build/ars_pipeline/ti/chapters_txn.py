@@ -161,7 +161,9 @@ COMP_DRAWN, DRAWN_TITLES = _combine(COMP_BUILDERS, DRAWN_TITLES, COMP_COMBINED)
 # beside them and replace none (docs/migration/DUPLICATES.md); COMP_BUILDERS stays v5's twenty.
 TITLES.update(LAYERS.TITLES)
 DRAWN_TITLES.update(LAYERS.TITLES)
-COMP_DRAWN = COMP_DRAWN + LAYERS.BUILDERS
+# One layers slide is about closing, and is drawn in the Attrition & Retention deck (ti/chapters/retention_deck.py).
+MOVED_TO_RETENTION = ("layers_attrition",)
+COMP_DRAWN = COMP_DRAWN + [b for b in LAYERS.BUILDERS if b.__name__ not in MOVED_TO_RETENTION]
 
 SOURCE = "the ODD extract and the monthly debit-card transaction files"
 

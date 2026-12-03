@@ -97,7 +97,7 @@ def months_of_warning(h, t) -> str | None:
         head = "No sustained fade was detectable before closure on this book"
         sub = ("closing accounts did not stay below "
                f"{int(100 * ratio)}% of still-open accounts for any run of "
-               "months; the signal may be shorter than a month or absent")
+               "months; the fade may be shorter than a month or absent")
 
     slide, top = h["slide"]((head, sub), "How much warning do we get")
 
@@ -140,7 +140,9 @@ def months_of_warning(h, t) -> str | None:
     # A tenure band with no detectable fade gets no tile (v5 drew "n/a"); the bands left out are
     # named in a note, so the absence is stated, never zeroed (Sheila's 1798 review, 2026-10-30).
     tenure_rows = t.get("life_divergence_by_tenure") or []
-    for tenure, n, months in [r for r in tenure_rows if r[2] is not None][:2]:
+    # A first-year account's band is one month wide, so its warning only restates its age: the tiles are the
+    # bands in years (Attrition & Retention deck, 2026-12-03).
+    for tenure, n, months in [r for r in tenure_rows if r[2] is not None and not str(r[0]).startswith("month ")][:2]:
         items.append((tenure, f"{months} mo", f"{n:,} closed"))
     h["rail"](slide, items, top=top)
     notes = []
@@ -195,7 +197,7 @@ def _stressors_both_bases(h, t) -> str | None:
     odd_avail = list(t.get("stress_available") or [])
     txn_avail = list(t.get("stress_txn_available") or [])
     added = [c for c in txn_avail if c not in odd_avail]
-    skipped = [c for c in (t.get("stress_txn_skipped") or []) if c]
+    skipped = [c for c in (t.get("stress_txn_skipped") or []) if c and c not in odd_avail]
 
     head = (f"{n_odd:,} accounts carry 2+ stressors on the ODD alone; "
             f"{n_txn:,} once banking elsewhere is counted")
@@ -353,12 +355,16 @@ def product_and_hazard(h, t) -> str | None:
            f"the window rate, the table shows the hazard: of accounts that lived "
            f"to the start of a band, the share that closed inside it")
     slide, top = h["slide"]((head, sub), "Where closures cluster")
+    # the table is sized first, so the band the headline names is never among rows it has no room for
+    unjudged = [str(r[0]) for r in hazard[:MAX_ROWS] if r[3] is None]
+    table_h = 0.29 * (1 + sum(r[3] is not None for r in hazard[:MAX_ROWS]))
+    table_top = min(top + 3.6, (NOTE_Y - 0.05 if unjudged else 6.95) - table_h) if hazard else top + 3.6
     if products:
         rows = [[r[0], None, r[2], r[3]] for r in products[:MAX_PRODUCTS]]
         path = h["chart"]("attrition_product", h["charts"].branch_bars, rows,
                           t.get("attrition_rate") or 0.0)
         if path and h.get("picture"):
-            h["picture"](slide, path, top=top + 0.1, max_h=3.3, rail=True)
+            h["picture"](slide, path, top=top + 0.1, max_h=min(3.3, table_top - top - 0.2), rail=True)
     if hazard:
         columns = t.get("attrition_hazard_columns") or list(HAZARD_HEADERS)
         judged = [r for r in hazard[:MAX_ROWS] if r[3] is not None]
@@ -366,8 +372,7 @@ def product_and_hazard(h, t) -> str | None:
             [r[0], f"{r[1]:,}", f"{r[2]:,}", f"{r[3]:.1f}%"] for r in judged]
         left = h.get("MARGIN_L", DEFAULT_MARGIN_L)
         if judged:
-            h["table"](slide, table, left, top + 3.6, RAIL_EDGE - left)
-        unjudged = [str(r[0]) for r in hazard[:MAX_ROWS] if r[3] is None]
+            h["table"](slide, table, left, table_top, RAIL_EDGE - left)
         if unjudged:
             _note(h, slide, f"No hazard could be measured for {absent_note(unjudged)}; "
                             f"left out of the table.")

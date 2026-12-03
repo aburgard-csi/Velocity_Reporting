@@ -7,6 +7,7 @@ import pytest
 import ti_build
 from ti import chapters_txn as X
 from ti import ledger, portfolio
+from ti.chapters import retention_deck as RD
 from ti.deck import txn_layers as LAYERS
 
 
@@ -19,15 +20,16 @@ def _all_keep(tmp_path):
 # ---------------------------------------------------------------- ledger
 def test_every_builder_has_exactly_one_line():
     rows = ledger.rows()
-    assert len(rows) == len(X.TI_BUILDERS) + len(X.COMP_BUILDERS) + len(LAYERS.BUILDERS)
+    moved = [b for ch in RD.CHAPTERS for b in RD.SLIDES[ch.code](None)]
+    assert len(rows) == len(X.TI_BUILDERS) + len(X.COMP_BUILDERS) + len(LAYERS.BUILDERS) - len(X.MOVED_TO_RETENTION) + len(moved)
     titles = [r[1] for r in rows]
     assert len(set(titles)) == len(titles)
 
 
 def test_chapters_are_assigned():
     rows = ledger.rows()
-    assert {r[0] for r in rows} == {"Transaction Intelligence", "Competition"}
-    assert sum(r[0] == "Competition" for r in rows) == len(X.COMP_BUILDERS) + len(LAYERS.BUILDERS)
+    assert {r[0] for r in rows} == {"Transaction Intelligence", "Competition"} | {ch.title for ch in RD.CHAPTERS}
+    assert sum(r[0] == "Competition" for r in rows) == len(X.COMP_BUILDERS) + len(LAYERS.BUILDERS) - len(X.MOVED_TO_RETENTION)
 
 
 def test_statuses_are_the_four_and_each_has_a_reason_when_not_drawn():
@@ -156,7 +158,8 @@ def test_the_layers_slides_are_in_the_ledger_with_their_status(tmp_path):
     """The ledger listed only the older competition slides, so 55 layers slides were drawn or declined with no line."""
     rows = {r[1]: r for r in ledger.rows(selection_path=_all_keep(tmp_path))}
     for b in LAYERS.BUILDERS:
-        assert X.TITLES[b.__name__] in rows and rows[X.TITLES[b.__name__]][0] == "Competition"
+        assert X.TITLES[b.__name__] in rows and rows[X.TITLES[b.__name__]][0] == (
+            "What Comes Before Closing" if b.__name__ in X.MOVED_TO_RETENTION else "Competition")
     first = X.TITLES[LAYERS.BUILDERS[0].__name__]
     pack = {"hidden_declined": {"ars": [{"title": first, "reason": "no layered figures"}]}}
     got = {r[1]: r for r in ledger.rows(pack, selection_path=_all_keep(tmp_path))}

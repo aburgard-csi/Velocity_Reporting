@@ -1,5 +1,5 @@
-"""The slide ledger: every slide of the Transaction Intelligence and Competition chapters (the competition layers included), and what
-became of it in this build (fs-06). Nothing leaves the deck without a line saying why.
+"""The slide ledger: every slide of the Transaction Intelligence and Competition chapters (the competition layers included) and of the
+Attrition & Retention deck, and what became of it in this build (fs-06). Nothing leaves the deck without a line saying why.
 
 Status, in order of precedence:
     tossed   `ti/slides.json` says toss (a reviewed decision, for every client)
@@ -20,24 +20,27 @@ COLUMNS = ["chapter", "slide", "status", "reason"]
 def rows(pack: dict | None = None, selection_path=None) -> list[list[str]]:
     from ti import chapters_txn as X
     from ti import selection
+    from ti.chapters import attrition, retention_deck
     from ti.deck import txn_layers
 
     hidden: dict[str, str] = {}
     for lens_hidden in ((pack or {}).get("hidden_declined") or {}).values():
         for h in lens_hidden:
             hidden.setdefault(h["title"], h["reason"])
+    titles = {**X.TITLES, **retention_deck.TITLES}
     merged: dict[str, tuple[str, str]] = {}
-    for a, b, topic, *_rest in tuple(X.TI_COMBINED) + tuple(X.COMP_COMBINED):
-        merged[a] = (topic, X.TITLES[b])
-        merged[b] = (topic, X.TITLES[a])
+    for a, b, topic, *_rest in tuple(X.TI_COMBINED) + tuple(X.COMP_COMBINED) + tuple(attrition.COMBINED):
+        merged[a] = (topic, titles[b])
+        merged[b] = (topic, titles[a])
 
     out = []
     # the layers slides are Competition slides too: a slide the layers section declines or the register tosses is listed
-    for chapter, builders in (("Transaction Intelligence", X.TI_BUILDERS),
-                              ("Competition", list(X.COMP_BUILDERS) + list(txn_layers.BUILDERS))):
+    layers = [b for b in txn_layers.BUILDERS if b.__name__ not in X.MOVED_TO_RETENTION]
+    for chapter, builders in ([("Transaction Intelligence", X.TI_BUILDERS), ("Competition", list(X.COMP_BUILDERS) + layers)]
+                              + [(ch.title, retention_deck.SLIDES[ch.code](None)) for ch in retention_deck.CHAPTERS]):
         for builder in builders:
             name = builder.__name__
-            title = X.TITLES[name]
+            title = titles[name]
             topic, other = merged.get(name, (title, None))
             names = {title, topic}
             if any(not selection.slide_kept(t, selection_path) for t in names):

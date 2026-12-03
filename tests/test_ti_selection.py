@@ -37,14 +37,14 @@ def _drawn_titles():
 
 def test_every_key_names_a_real_chapter_or_slide_and_every_slide_is_listed():
     data = json.load(open(SLIDES, encoding="utf-8"))
-    assert set(data["chapters"]) == {ch.title for ch in ALL}
+    assert set(data["chapters"]) == {ch.title for key in ("ars", cut.RETENTION) for ch in cut.chapters_of(key)}
     drawn = _drawn_titles()
-    from ti.chapters import attrition, campaign, deposits, economics, ics, value
+    from ti.chapters import attrition, retention_deck, campaign, deposits, economics, ics, value
     import ti.chapters_txn as T
     # the topic of a pair drawn as one slide (ti/deck/combine.py) is named by the chapter's COMBINED
     combined = {pair[2] for pairs in (T.TI_COMBINED, T.COMP_COMBINED, attrition.COMBINED, deposits.COMBINED,
                                       campaign.COMBINED, economics.COMBINED) for pair in pairs}
-    titled = (set(T.TITLES.values()) | set(attrition.TITLES.values()) | set(deposits.TITLES.values())
+    titled = (set(T.TITLES.values()) | set(retention_deck.TITLES.values()) | set(deposits.TITLES.values())
               | set(ics.ORDER) | set(economics.TITLES.values()) | set(value.TITLES.values())
               | set(campaign.TITLES.values()) | drawn | combined)
     for key in data["slides"]:

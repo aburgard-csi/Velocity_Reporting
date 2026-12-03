@@ -28,6 +28,18 @@ def _n(m, key, default=0):
     return m.get(key, default) or default
 
 
+# Groups defined by how the account ended up, so their rate restates the definition (closed accounts "close" at 208%).
+OUTCOME_GROUPS = ("closed", "still_open", "recently_inactive", "declining")
+
+
+def _named_groups(al):
+    """The groups worth comparing: those with a rate, without the ones the outcome itself defines, and ICS direct mail
+    only where it is not every ICS account."""
+    ics = next((r for r in al if r[0] == "ics"), None)
+    return [r for r in al if r[0] != "all" and r[6] is not None and r[0] not in OUTCOME_GROUPS
+            and not (r[0] == "ics_dm" and ics is not None and list(r[2:]) == list(ics[2:]))]
+
+
 def _rated(rows):
     """The branches the chart draws: the ones with enough accounts at risk to rank, which is the floor
     the headline and the footnote already state (monthly_analysis.attrition). The chart used to draw
@@ -72,7 +84,7 @@ def attrition_by_group(h, m) -> str | None:
         return "missing attrition_by_lens"
     book = next((r for r in al if r[0] == "all"), None)
     book_rate = book[6] if book and book[6] is not None else 0.0
-    named = [r for r in al if r[0] != "all" and r[6] is not None]
+    named = _named_groups(al)
     ics_row = next((r for r in al if r[0] == "ics"), None)
     gap = m.get("attrition_ics_vs_book_pp")
 
@@ -121,8 +133,7 @@ def attrition_branch_and_group(h, m) -> str | None:
         return attrition_branch(h, m)
 
     book = next((r for r in al if r[0] == "all"), None)
-    named = sorted((r for r in al if r[0] != "all" and r[6] is not None),
-                   key=lambda r: -r[6])
+    named = sorted(_named_groups(al), key=lambda r: -r[6])
     s, top = h["slide"](headlines.attrition_branch(m), "Attrition by branch")
     table_left = h["RIGHT_EDGE"] - GROUP_W
     h["text"](s, table_left, top, GROUP_W, 0.3, "By group, per account-year at risk",

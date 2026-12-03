@@ -131,11 +131,11 @@ def drawn_here(monkeypatch):
     monkeypatch.setattr(ti_build, "draw_deck", _fake_draw)
 
 
-def test_two_decks_use_their_own_chart_folders_and_hand_back_what_they_hid(tmp_path, drawn_here, capsys):
+def test_each_deck_uses_its_own_chart_folder_and_hands_back_what_it_hid(tmp_path, drawn_here, capsys):
     pack = _pack(tmp_path, "ars", "ics")
-    assert ti_build.build_decks(pack, tmp_path) == ["ars.pptx", "ics.pptx"]
-    assert pack["hidden_declined"] == {"ars": [{"title": "ars"}], "ics": [{"title": "ics"}]}
-    assert capsys.readouterr().out.split("\n")[:2] == ["drawing ars into art/ars", "drawing ics into art/ics"]
+    assert ti_build.build_decks(pack, tmp_path) == ["ars.pptx", "ics.pptx", "anr.pptx"]
+    assert pack["hidden_declined"] == {k: [{"title": k}] for k in ("ars", "ics", "anr")}
+    assert capsys.readouterr().out.split("\n")[:3] == [f"drawing {k} into art/{k}" for k in ("ars", "ics", "anr")]
 
 
 def test_a_deck_that_cannot_be_drawn_stops_the_build_with_its_reason(tmp_path, drawn_here):
@@ -144,5 +144,6 @@ def test_a_deck_that_cannot_be_drawn_stops_the_build_with_its_reason(tmp_path, d
 
 
 def test_one_deck_is_drawn_in_this_process(tmp_path, drawn_here, capsys):
-    assert ti_build.build_decks(_pack(tmp_path, "ars"), tmp_path) == ["ars.pptx"]
+    from ti import cut
+    assert ti_build.build_decks(_pack(tmp_path, "ars"), tmp_path, cut.chapters_of("ars")) == ["ars.pptx"]
     assert "drawing ars into art\n" in capsys.readouterr().out

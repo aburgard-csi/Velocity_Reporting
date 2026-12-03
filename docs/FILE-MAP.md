@@ -215,7 +215,7 @@ This is the readme index — update it whenever files are added, removed, or mov
   and `Inputs/ICS Referrals` and joined onto the ODD by v5's `ti/monthly_analysis/ics_sources.py`;
   `ti/parity.py` + `scripts/ti_parity.py` check each ported analysis against a v5 run's own figures
   on v5's own frame (read-only; exit status = keys that differ).
-  `ti_build.py` builds the cut for one client (figures once into `ti_pack.json`, a deck per lens);
+  `ti_build.py` builds the cut for one client (figures once into `ti_pack.json`, a deck per lens and the Attrition & Retention deck);
   `build_month.build_client` runs it after the ARS deck only when `RPE_TI=1`, into `<stage>/<id>/ti/`,
   never delivered or combined. `docs/migration/DUPLICATES.md` records where the cut overlaps this repo.
   `ti/deck/` holds v5's chart renderers, headlines and copy rules (palette and face from `brand` /
@@ -226,10 +226,13 @@ This is the readme index — update it whenever files are added, removed, or mov
   `ti/txn_sections.py` is v5's transaction run one section at a time, in v5's order;
   `ti/transaction_intelligence/attrition_behaviors.py` (new to RPE) holds the one account table: every behavior the build
   measures per account, joined to whether the account closed and whether it is fading, and the `anr_*` figures read from it;
+  `ti/chapters/retention_deck.py` is the **Attrition & Retention deck** drawn from them in the same build (one per client, `cut.RETENTION`,
+  `<id>-<yyyy.mm>-TI-ANR-<Client> Attrition & Retention.pptx`): the Attrition chapter's slides moved there, with the new ones in
+  `ti/deck/retention_slides.py` and their charts in `ti/deck/charts_retention.py`; a slide is in one deck only;
   `ti/dictionaries/` the three reference dictionaries the transaction analyses classify against
   (competitors, financial-service patterns, merchant categories; copied from v5 `0_Config/`).
   `ti/chapters/` holds the cut's eight chapters in deck order (Transaction Intelligence, Competition,
-  Attrition, Deposits, ICS accounts, Economics, Value, Campaign); `ti/chapters_txn.py` computes and
+  Attrition (computed here, drawn in the Attrition & Retention deck), Deposits, ICS accounts, Economics, Value, Campaign); `ti/chapters_txn.py` computes and
   builds the first two; `ti/deck/economics_inline.py`, `value_inline.py` and `campaign_inline.py` hold
   v5's economics, value and campaign slides, lifted out of v5's build function
   (`ti/deck/migration_slides.py` is v5's tier-matrix module); `tests/ti_v5_harness.py` stands in for v5's
