@@ -15,6 +15,27 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-03 — Transaction Intelligence: shared work is done once, and the two decks are drawn together
+
+Summary: Transaction Intelligence builds are several times faster and use less memory. One kind of figure can change: when a card description fits two banks equally well, the same one is now named every time.
+
+- **Codes inside the sections** (`ti/compat.py`: `code_values`, `plain`, `distinct`, `counts_of`, `months_of`, `month_starts`): the card file's accounts, merchants and types stay codes through every transaction section. They were turned back into text, over every row, in most of them.
+- **One answer per distinct description** (`financial_services.classify_rows`, `competition.name_rows`, `competition_layers.classify_cards`): a description is matched once, not once per row or per pass. The personal and business competition passes share the answers. A word test skips the patterns a text cannot match.
+- **Deposit streams and income shape** (`ti/core/deposits/streams.py`) are worked out once per file. They were asked for eight times.
+- **The ARS and ICS decks are drawn side by side** (`ti_build.build_decks`), each in its own process with its own chart folder (`art/ars`, `art/ics`). A chart that fails in either still stops the build with its reason.
+- **Deliberate change: a tie between two banks.** When two registered banks fit a description equally well and sit equally far away, the old code took whichever came first in a set, which could change from one run to the next. It now takes the lower registration id, every run. The figures behind the name do not change.
+- **Less held at once.** The matched competitor rows are let go after their last reader, and the card rows after the Deposits chapter. Deposit timing works through the accounts in parts. The merchant and PIN/signature sections copy only the columns they read. Account groups that are the same rows share one table. No figure changes.
+- `tests/test_ti_compute_once.py`, `tests/test_ti_daily_deposits.py`.
+
+## 2026-12-03 — Transaction Intelligence: "What is spent after a deposit" draws again
+
+Summary: Transaction Intelligence decks can be filed again. A client with a deposits file no longer stops the build, and two slides no longer fail the deck check.
+
+- `ti/deck/deposit_slides.py` handed the chart the slide's navy (0-255) where a chart takes a hex color. The chart failed, and a failed chart stops the deck. It now uses the chart's own navy. No figure changes.
+- The same slide's date range, "1 Dec 25 to 31 Oct 26", was read by the validator as a change from 25 to 31, which failed the deck. Dates on the deposits slides now read "Dec 1, 2025".
+- "Every institution paid" (`ti/deck/txn_layers.py`) put 15 institutions on a page, and the table ended under the logo. Every page that held 15 failed the deck, so no deck with one could go to Outputs. A page now holds 14.
+- `tests/test_ti_daily_deposits.py` draws the real charts from the slides. `tests/test_ti_competition_layers_slides.py` checks a full page against the logo.
+
 ## 2026-12-02 — Transaction Intelligence: each month's file is read once and kept small
 
 Summary: A Transaction Intelligence build reads each month's transaction file once, the first time it sees it. Later builds load the months already read in seconds instead of minutes. No figure changes.

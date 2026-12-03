@@ -21,6 +21,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from ti.compat import distinct, plain
 from . import competition_layers as CL
 
 BANDS = ["under 5%", "5-20%", "20%+"]
@@ -56,7 +57,7 @@ def trend(sub, sets):
     cat = pd.Categorical(sub["acct"])
     codes, cats = cat.codes.astype(np.int64), cat.categories
     amt = sub["amt"].to_numpy(dtype=float)
-    pin = (sub["type"].astype(str).str.upper() == "PIN").to_numpy()
+    pin = (sub["type"] == "PIN").to_numpy()
     comp = np.where(sub["inst"].notna().to_numpy(), amt, 0.0)
     rows = []
     for g, ids in [("all", None)] + list(sets.items()):
@@ -244,7 +245,7 @@ def compute(ctx_parts, frame, lenses, anchor_ts, book, points, local_miles, inst
         return out, ["competition layers: no institution matched, so the analyses are not computed"]
     end = pd.Timestamp(anchor_ts) if anchor_ts is not None else pd.Timestamp(sub["date"].max())
     mid = end - pd.DateOffset(months=6)
-    total = sub.groupby("acct")["amt"].sum()
+    total = plain(sub.groupby("acct", observed=True)["amt"].sum())
     out[K + "trend"] = trend(sub, sets)
     mv_inst, mv_tier = movement(matched, end)
     out[K + "movement"], out[K + "tier_movement"] = mv_inst, mv_tier
@@ -259,7 +260,7 @@ def compute(ctx_parts, frame, lenses, anchor_ts, book, points, local_miles, inst
     if frame is not None and key in cols and "Date Closed" in cols:
         closed = pd.Series(pd.to_datetime(frame["Date Closed"], errors="coerce").to_numpy(), index=frame[key].astype(str).to_numpy())
         closed = closed[~closed.index.duplicated()]
-        first_half = set(sub.loc[sub["date"] < mid, "acct"].unique())
+        first_half = set(distinct(sub.loc[sub["date"] < mid, "acct"]))
         out[K + "attrition"] = attrition(matched, first_half, closed, mid, end)
         if "Branch" in cols:
             br = pd.Series(frame["Branch"].to_numpy(), index=frame[key].astype(str).to_numpy())

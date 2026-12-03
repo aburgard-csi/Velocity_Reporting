@@ -197,12 +197,16 @@ def compute_pack(client_id, period, name, ics=False, lists_dir=None, prior_pack=
     if ctx.txn_report is not None:
         metrics.update({"txn_files_loaded": ctx.txn_report.files, "txn_rows": ctx.txn_report.rows,
                         "txn_anchor": f"{ctx.anchor_ts:%Y-%m}", **(getattr(ctx, "txn_window", None) or {})})
+    from ti.chapters import deposits
     for ch in cut.CHAPTERS:
         try:
             metrics.update(ch.compute(ctx) or {})
         except Exception as exc:                      # one chapter, never the cut
             warnings.append(f"{ch.title}: figures not computed ({type(exc).__name__}: {exc})")
         clock.lap(f"chapter {ch.title}")
+        if ch is deposits.CHAPTER:                    # the last reader of the card rows: gigabytes for a large client
+            ctx.txn = None
+            ctx.shared.pop("fin_rows", None)
     warnings += ctx.warnings
 
     if prior_pack:
@@ -271,18 +275,50 @@ def pack_for_reuse(out, client_id, period):
     return pack
 
 
-def build_decks(pack, out_dir, chapters=None):
-    """A deck per available lens into out_dir; returns their paths."""
+def draw_deck(pack, key, out_dir, chapters=None, art="art"):
+    """One lens's deck, drawn and saved; returns its path."""
     from pptx import Presentation
     import build_ti_gen as G
     from ti import cut
-    chapters = list(cut.CHAPTERS if chapters is None else chapters)
+    prs = Presentation(str(TEMPLATE))
+    G.build(prs, pack, key, list(cut.CHAPTERS if chapters is None else chapters), art_dir=str(Path(out_dir) / art))
+    out = Path(out_dir) / cut.deck_name(pack["client_id"], pack["period"], pack["client_name"], key)
+    G.save(prs, out)
+    return out
+
+
+def _draw_apart(pack, key, out_dir):
+    """draw_deck in a process of its own: (path, what it hid, its log, the error it stopped on). Its charts go to a
+    folder of their own, since both decks use the same chart file names."""
+    import contextlib
+    import io
+    import traceback
+    from ti.compat import legacy_strings
+    said = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(said), legacy_strings():
+            out = draw_deck(pack, key, out_dir, art=f"art/{key}")
+        return out, (pack.get("hidden_declined") or {}).get(key), said.getvalue(), None
+    except BaseException as exc:
+        return None, None, said.getvalue(), (f"{type(exc).__name__}: {exc}", traceback.format_exc())
+
+
+def build_decks(pack, out_dir, chapters=None):
+    """A deck per available lens into out_dir; returns their paths. Two decks are drawn side by side, each in
+    its own process, from the one pack; the log reads as if they were drawn one after the other."""
+    if chapters is not None or len(pack["lenses"]) < 2:
+        return [draw_deck(pack, key, out_dir, chapters) for key in pack["lenses"]]
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(max_workers=len(pack["lenses"])) as pool:
+        jobs = [(key, pool.submit(_draw_apart, pack, key, out_dir)) for key in pack["lenses"]]
+        done = [(key, job.result()) for key, job in jobs]
     made = []
-    for key in pack["lenses"]:
-        prs = Presentation(str(TEMPLATE))
-        G.build(prs, pack, key, chapters, art_dir=str(Path(out_dir) / "art"))
-        out = Path(out_dir) / cut.deck_name(pack["client_id"], pack["period"], pack["client_name"], key)
-        G.save(prs, out)
+    for key, (out, hidden, said, failed) in done:
+        print(said, end="", flush=True)
+        if failed:
+            print(failed[1], flush=True)
+            raise SystemExit(f"the {key.upper()} deck was not drawn: {failed[0]}")
+        pack.setdefault("hidden_declined", {})[key] = hidden
         made.append(out)
     return made
 

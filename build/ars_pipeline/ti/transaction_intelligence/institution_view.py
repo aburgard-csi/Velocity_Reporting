@@ -22,7 +22,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from ti.compat import str_values
+from ti.compat import code_values
 
 from .competition import _classify
 
@@ -43,23 +43,23 @@ def compute(df: pd.DataFrame, fin_rows: pd.DataFrame, comp_spec: dict,
         return out
     cat = fin_rows["category"]
     kind = fin_rows["kind"]
-    acct = str_values(df["primary_account_num"])
+    acct = code_values(df["primary_account_num"])
     in_base = acct.isin(account_filter).to_numpy() if account_filter is not None \
         else np.ones(len(df), dtype=bool)
     leak = (cat.notna() & (kind == "leakage")).to_numpy() & in_base
     if not leak.any():
         return out
 
-    table = _classify(pd.Index(text.unique()), comp_spec)
-    inst = text.map(table["category"])
+    said = pd.Series(np.asarray(text[leak]), dtype=object)                 # only the leakage payments are read
+    table = _classify(pd.Index(said.unique()), comp_spec)
+    inst = said.map(table["category"])
     tier_of = {n: i.get("tier", "") for n, i in comp_spec["institutions"].items()}
     tier = inst.map(tier_of)
-    named = leak & tier.isin(DEPOSITORY_TIERS).to_numpy()
     amt = np.nan_to_num(df["amount"].abs().to_numpy())
 
-    rows = pd.DataFrame({"acct": acct.to_numpy()[leak], "category": cat.to_numpy()[leak],
-                         "amount": amt[leak], "named": named[leak],
-                         "institution": inst.to_numpy()[leak], "tier": tier.to_numpy()[leak]})
+    rows = pd.DataFrame({"acct": np.asarray(acct[leak]), "category": np.asarray(cat[leak]),
+                         "amount": amt[leak], "named": tier.isin(DEPOSITORY_TIERS).to_numpy(),
+                         "institution": inst.to_numpy(), "tier": tier.to_numpy()})
     out.update(_tables(rows, key_prefix))
     out[key_prefix + "source"] = "configured"
     return out
@@ -100,22 +100,21 @@ def compute_from_layers(df: pd.DataFrame, fin_rows: pd.DataFrame, sub: pd.DataFr
     registry could not place (ambiguous) is not named."""
     if df.empty or fin_rows is None or sub is None or not len(sub):
         return {}
-    acct = str_values(df["primary_account_num"])
-    in_base = acct.isin(account_filter).to_numpy() if account_filter is not None         else np.ones(len(df), dtype=bool)
+    acct = code_values(df["primary_account_num"])
+    in_base = acct.isin(account_filter).to_numpy() if account_filter is not None \
+        else np.ones(len(df), dtype=bool)
     mask = fin_rows["is_card"].to_numpy() & in_base
     if int(mask.sum()) != len(sub):                      # the rows must line up exactly, or say nothing
         return {}
-    cat = fin_rows["category"].to_numpy()[mask]
-    kind = fin_rows["kind"].to_numpy()[mask]
-    leak = pd.notna(cat) & (kind == "leakage")
+    cat = fin_rows["category"][mask]
+    leak = cat.notna().to_numpy() & (fin_rows["kind"][mask] == "leakage").to_numpy()
     if not leak.any():
         return {}
-    inst = sub["inst"].to_numpy()
-    tier = sub["tier"].to_numpy()
-    named = leak & pd.notna(inst) & (tier != UNRESOLVED)
-    rows = pd.DataFrame({"acct": sub["acct"].to_numpy()[leak], "category": cat[leak],
-                         "amount": sub["amt"].to_numpy()[leak], "named": named[leak],
-                         "institution": inst[leak], "tier": tier[leak]})
+    paid = sub[leak]
+    inst, tier = np.asarray(paid["inst"], dtype=object), np.asarray(paid["tier"], dtype=object)
+    rows = pd.DataFrame({"acct": np.asarray(paid["acct"]), "category": np.asarray(cat[leak]),
+                         "amount": paid["amt"].to_numpy(), "named": pd.notna(inst) & (tier != UNRESOLVED),
+                         "institution": inst, "tier": tier})
     out = _tables(rows, key_prefix)
     out[key_prefix + "source"] = "registry"
     return out

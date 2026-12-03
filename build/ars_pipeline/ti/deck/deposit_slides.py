@@ -536,13 +536,14 @@ def _ordinal(n) -> str:
 
 
 def _day_label(iso) -> str:
-    """'2026-07-03' -> '3 Jul 26'."""
+    """'2026-07-03' -> 'Jul 3, 2026'. It was '3 Jul 26', and "1 Dec 25 to 31 Oct 26" was read by the validator as a change
+    from 25 to 31."""
     import datetime as _dt
     try:
         d = _dt.date.fromisoformat(str(iso)[:10])
     except ValueError:
         return str(iso)
-    return f"{d.day} {d.strftime('%b')} {d.year % 100:02d}"
+    return f"{d.strftime('%b')} {d.day}, {d.year}"
 
 
 def daily_deposits(h, t) -> str | None:
@@ -644,7 +645,7 @@ def deposit_timing(h, t) -> str | None:
     slide, top_y = h["slide"]((head, sub), "What is spent after a deposit")
     path = h["chart"]("dep_timing", h["charts"].dumbbell, rows,
                       f"spent 0-{w} days after a deposit", "an even spread",
-                      delta_fmt="+{:.1f} pts", delta_color=h.get("NAVY") or "#1B365D")
+                      delta_fmt="+{:.1f} pts", delta_color=h["charts"].NAVY)
     if path:
         h["picture"](slide, path, top=top_y + 0.05, max_h=4.6, rail=True)
     h["rail"](slide, items, top=top_y)

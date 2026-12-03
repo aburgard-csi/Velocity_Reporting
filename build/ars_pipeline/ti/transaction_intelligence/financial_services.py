@@ -36,8 +36,8 @@ import pandas as pd
 
 from . import band_lenses
 from .lens import Lenses
-from .merchant import merchant_core, merchant_text
-from ti.compat import str_values
+from .merchant import text_and_core
+from ti.compat import code_values, counts_of, distinct, month_starts, months_of, plain
 
 TOP_PROVIDERS = 8
 TOP_CATEGORIES_BY_LENS = 8
@@ -85,6 +85,7 @@ _ABBREVIATIONS = [(re.compile(r"\b" + a + r"\b"), b) for a, b in (
     ("FEDERAL CREDIT UNION", "FED CU"), ("CREDIT UNION", "CU"), ("FCU", "FED CU"),
     ("FEDERAL", "FED"), ("FINANCIAL", "FIN"), ("NATIONAL", "NATL"),
     ("BANK", "BK"), ("INSURANCE", "INS"))]
+_ABBREVIATED = frozenset(("FEDERAL", "CREDIT", "FCU", "FINANCIAL", "NATIONAL", "BANK", "INSURANCE"))   # each rule's first word
 # A token between two pattern words may be a state code or a connector
 # ("AAA CA INSURANCE", "BANK OF THE SIERRA"); a real word is another
 # business, and an abbreviation the normaliser itself produces (FIN, INS,
@@ -97,7 +98,10 @@ UNSPECIFIED = "Unspecified"         # a matched pattern in none of its category'
 
 def normalize_core(s: str) -> str:
     s = _NA.sub("NA", str(s).upper().strip())
-    s = " ".join(_NON_TOKEN.sub(" ", s).split())
+    words = _NON_TOKEN.sub(" ", s).split()
+    s = " ".join(words)
+    if _ABBREVIATED.isdisjoint(words):
+        return s
     for rx, rep in _ABBREVIATIONS:
         s = rx.sub(rep, s)
     return s
@@ -229,6 +233,12 @@ def _token_regex(patterns: list[str]) -> re.Pattern:
     return re.compile(r"(?<![A-Z0-9])(?:" + "|".join(parts) + r")(?![A-Z0-9])")
 
 
+def _first_words(patterns) -> frozenset:
+    """The word each pattern begins with. A pattern starts on a whole token of the normalised text, so a text
+    holding none of these words matches none of the patterns: the test that saves the regexes on most text."""
+    return frozenset(n.split()[0] for n in (normalize_core(p) for p in patterns if p) if n)
+
+
 def _longest_match(s: str, compiled: list):
     """(category, kind, matched text) for the longest match, or None."""
     best = None
@@ -337,7 +347,7 @@ def classify_strings(cores: pd.Series, spec: dict) -> pd.DataFrame:
     spelling: dict = {}          # normalised pattern -> how the dictionary spells it
     for name, c in spec["categories"].items():
         if c.get("patterns"):
-            entry = (name, c.get("kind", "leakage"), _token_regex(c["patterns"]))
+            entry = (name, c.get("kind", "leakage"), _token_regex(c["patterns"]), _first_words(c["patterns"]))
             (fallback if c.get("fallback") else named).append(entry)
             for p in c["patterns"]:
                 # the fullest spelling wins: ALLY FINANCIAL over ALLY FIN
@@ -376,7 +386,9 @@ def classify_strings(cores: pd.Series, spec: dict) -> pd.DataFrame:
         venue word, or is one word without support (_single_token_is_supported).
         """
         seen = []
-        for name, kind, rx in compiled:
+        for name, kind, rx, first_words in compiled:
+            if first_words.isdisjoint(tokens):
+                continue
             for m in rx.finditer(s):
                 seen.append((name, kind, m.group(0), m.start(), m.end()))
         for name, kind, text, a, b in sorted(seen, key=lambda c: (-len(c[2]), c[3])):
@@ -425,9 +437,13 @@ def classify_strings(cores: pd.Series, spec: dict) -> pd.DataFrame:
             return name, kind, text
         return None
 
+    any_first = frozenset().union(*(e[3] for e in named + fallback)) if named or fallback else frozenset()
     rows = []
     for s in cores:
         n = normalize_core(s) if s else ""
+        if any_first.isdisjoint(n.split(" ")):              # no pattern can start here: most merchants
+            rows.append((s, None, None, None))
+            continue
         if not n or inbound.search(n) or own.search(n):
             # money coming back (a refund, a tax refund, a reversal) is not a payment to the
             # provider; the files carry no debit/credit flag, so the wording is all there is
@@ -469,7 +485,11 @@ def blank_description_decline(text: pd.Series, in_base: np.ndarray, what: str) -
     n = int(in_base.sum())
     if not n:
         return None
-    blank = int(((text.fillna("").astype(str).str.strip() == "").to_numpy() & in_base).sum())
+    if isinstance(text.dtype, pd.CategoricalDtype):
+        empty = np.append([not str(t).strip() for t in text.cat.categories], True)            # code -1: no text at all
+        blank = int((empty[text.cat.codes.to_numpy()] & in_base).sum())
+    else:
+        blank = int(((text.fillna("").astype(str).str.strip() == "").to_numpy() & in_base).sum())
     share = _pct(blank, n)
     if share < BLANK_DESCRIPTION_DECLINE_PCT:
         return None
@@ -487,11 +507,9 @@ def _recency_tier(days: pd.Series, spec: dict) -> pd.Series:
 def _category_pairs(leak_acc: pd.DataFrame) -> list:
     """Legacy 13: unordered pairs of leakage categories that share an
     account, counted once per account. rows: [category_a, category_b, n]."""
-    per_acct = leak_acc.groupby("acct")["category"].agg(lambda s: sorted(set(s)))
-    counts: dict[tuple, int] = {}
-    for cats in per_acct:
-        for pair in combinations(cats, 2):
-            counts[pair] = counts.get(pair, 0) + 1
+    names = sorted(leak_acc["category"].unique())
+    held = {c: set(g["acct"]) for c, g in leak_acc.groupby("category", observed=True)}
+    counts = {(a, b): len(held[a] & held[b]) for a, b in combinations(names, 2) if not held[a].isdisjoint(held[b])}
     return [[a, b, n] for (a, b), n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))]
 
 
@@ -568,27 +586,41 @@ def marketplace_purchase(text: pd.Series) -> np.ndarray:
 
 def classify_rows(df: pd.DataFrame, spec: dict) -> pd.DataFrame:
     """Per-row classification aligned to df.index: text, core, category,
-    kind, provider, is_card. Matched on the full description text (the
+    kind, provider (all held as codes), is_card. Matched on the full description text (the
     institution is found wherever it sits; the city after it does not
     matter), grouped by the core. Adjacency (P2P / fintech) is kept on every
     rail and reported apart from leakage and competitors; only a PayPal
     marketplace purchase is cleared, because that is merchant spend (#261).
     Computed once per run and shared by financial_services and competition."""
-    typ = str_values(df["transaction_type"], lambda v: v.str.upper())
+    typ = code_values(df["transaction_type"], lambda v: v.str.upper())
     is_card = typ.isin(["PIN", "SIG"]).to_numpy()
-    text = merchant_text(df["merchant_name"])
-    core = merchant_core(df["merchant_name"])
-    table = classify_strings(pd.Index(text.unique()), spec)
-    cat = text.map(table["category"])
-    kind = text.map(table["kind"])
-    provider = text.map(table["provider"])
-    purchase = (kind == "adjacency").to_numpy() & marketplace_purchase(text)
-    inbound_rx = _token_regex(spec.get("inbound_words", []))
-    inb = {t: bool(inbound_rx.search(normalize_core(t))) for t in text.unique() if t}
-    return pd.DataFrame({"text": text, "core": core, "category": cat.where(~purchase),
-                         "kind": kind.where(~purchase), "provider": provider.where(~purchase),
-                         "is_card": is_card, "inbound": text.map(inb).fillna(False).astype(bool)},
-                        index=df.index)
+    text, core = text_and_core(df["merchant_name"])
+    said = text.cat.categories                                   # every distinct text once; the rows hold its place
+    table = classify_strings(said, spec)
+    inbound_words = spec.get("inbound_words", [])
+    inbound_rx, inbound_first = _token_regex(inbound_words), _first_words(inbound_words)
+
+    def coming_back(t: str) -> bool:
+        n = normalize_core(t)
+        return not inbound_first.isdisjoint(n.split(" ")) and bool(inbound_rx.search(n))
+    inbound = np.array([coming_back(t) if t else False for t in said], dtype=bool)
+    at = text.cat.codes.to_numpy()
+    out = {"text": text, "core": core}
+    out.update(_per_row(table, at, df.index, said))
+    out.update(is_card=is_card, inbound=inbound[at] if len(inbound) else np.zeros(len(df), dtype=bool))
+    return pd.DataFrame(out, index=df.index)
+
+
+def _per_row(table: pd.DataFrame, at: np.ndarray, index, said) -> dict:
+    """category, kind and provider (the columns `table` has) as one code per row, from one answer per distinct
+    text; a PayPal marketplace purchase is cleared, because that is merchant spend (#261)."""
+    purchase = (table["kind"] == "adjacency").to_numpy() & marketplace_purchase(pd.Series(np.asarray(said), dtype=object))
+    out = {}
+    for col in ("category", "kind", "provider"):
+        values = np.asarray(table[col], dtype=object)
+        held = pd.Categorical(np.where(purchase, None, values))
+        out[col] = pd.Series(pd.Categorical.from_codes(held.codes[at], held.categories), index=index)
+    return out
 
 
 def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.Timestamp,
@@ -626,7 +658,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
     # nan_to_num: a blank amount is $0, never a NaN that poisons the
     # numpy sums (numpy does not skip NaN; round(nan) raises) -- 1585.
     amt = np.nan_to_num(df["amount"].abs().to_numpy())
-    acct = str_values(df["primary_account_num"])
+    acct = code_values(df["primary_account_num"])
     in_base = acct.isin(account_filter).to_numpy() if account_filter is not None \
         else np.ones(len(df), dtype=bool)
     matched = cat.notna().to_numpy()
@@ -648,7 +680,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
     self_names = spec.get("self_names") or []
     if self_names and key_prefix == "fin_":
         srx = _token_regex(self_names)
-        hit_cores = pd.Index([c for c in core.unique() if c and srx.search(normalize_core(c))])
+        hit_cores = pd.Index([c for c in distinct(core) if c and srx.search(normalize_core(c))])
         if len(hit_cores):
             smask = core.isin(hit_cores).to_numpy()
             stab = classify_strings(hit_cores, {"categories": {
@@ -656,9 +688,10 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
                 "false_positives": []})
             # positional throughout: core's index is df's, which need not be 0..n-1 (the
             # old Series(range(n))[mask].groupby(labelled) paired rows by label and misfiled them)
-            sname = core.map(stab["category"]).to_numpy()
             pos = np.flatnonzero(smask)
-            acct_arr = acct.to_numpy()
+            sname = np.full(len(core), None, dtype=object)
+            sname[pos] = pd.Series(np.asarray(core[smask]), dtype=object).map(stab["category"]).to_numpy()
+            acct_arr = acct.cat.codes.to_numpy()
             rows = []
             for n in pd.unique(sname[pos]):
                 if not isinstance(n, str):
@@ -705,20 +738,21 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
 
     # ---- per account x category ------------------------------------------
     m = pd.DataFrame({
-        "acct": acct.to_numpy()[matched], "category": cat.to_numpy()[matched],
-        "kind": kind.to_numpy()[matched], "provider": provider.to_numpy()[matched],
+        "acct": np.asarray(acct[matched]), "category": np.asarray(cat[matched]),
+        "kind": np.asarray(kind[matched]), "provider": np.asarray(provider[matched]),
         "amount": amt[matched], "date": df["transaction_date"].to_numpy()[matched],
         "card": is_card[matched],
     })
     if m.empty:
         warn("financial services: no transaction matched the dictionary")
         return out, outputs
-    per_acct_total = pd.Series(amt[is_transfer]).groupby(acct.to_numpy()[is_transfer]).sum()
+    per_acct_total = plain(pd.Series(amt[is_transfer]).groupby(acct.array[is_transfer], observed=True).sum())
 
+    m["month"] = month_starts(m["date"])
     g = m.groupby(["acct", "category"], observed=True)
     ac = g.agg(txns=("amount", "size"), dollars=("amount", "sum"),
                first=("date", "min"), last=("date", "max"),
-               months=("date", lambda s: s.dt.to_period("M").nunique()),
+               months=("month", "nunique"),
                card_share=("card", "mean")).reset_index()
     ac["recency_days"] = (anchor_end - ac["last"]).dt.days
     ac["tier"] = _recency_tier(ac["recency_days"], spec)
@@ -847,9 +881,9 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
     # The window's own months, one row per category: accounts paying and dollars. The trend
     # compares the last three months with the three before, so a seasonal category (insurance
     # renewals, tax) reads as seasonal only once a year is on file (peak_month).
-    mm = m.assign(month=m["date"].dt.to_period("M"))
+    mm = m.assign(month=months_of(m["date"]))
     # the axis is the file's months, not the matched rows' months: a month with no match reads zero
-    months = sorted(df["transaction_date"][in_base].dt.to_period("M").dropna().unique())
+    months = sorted(months_of(df["transaction_date"][in_base]).dropna().unique())
     out[key_prefix + "months"] = [str(p) for p in months]
     if mail_months:
         window = {str(p) for p in months}
@@ -888,7 +922,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
     out[key_prefix + "reach_dollars"] = int(sum(r[5] for r in reach))
 
     # ---- 5. by lens ----------------------------------------------------------
-    txn_accounts = pd.Index(acct.unique())
+    txn_accounts = distinct(acct)
     if lenses is not None:
         by_lens, by_lens_cat = [], []
         top_cats = [r[0] for r in rows if r[6] == "leakage"][:TOP_CATEGORIES_BY_LENS]
@@ -928,7 +962,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
             # more counterparties on every rail. The conditioned gap compares
             # only accounts with a real transfer habit, so it is the one to
             # quote as a program contrast.
-            xfer_counts = acct[is_transfer].value_counts()
+            xfer_counts = counts_of(acct[is_transfer])
             habitual = pd.Index(xfer_counts[xfer_counts >= MIN_TRANSFER_TXNS_FOR_GAP].index)
             cond = []
             for ln in ("responders", "mailed_nonresp"):
@@ -1016,9 +1050,9 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
     # invisible to the review queue on 1615's first run.)
     if "merchant_key" in df.columns:
         um = (~pd.Series(matched, index=df.index)) & pd.Series(is_transfer & in_base, index=df.index)
-        keys = str_values(df["merchant_key"])[um]
-        top = pd.DataFrame({"k": keys, "amount": amt[um.to_numpy()]}).groupby("k").agg(
-            txns=("amount", "size"), accts=("amount", "size"), dollars=("amount", "sum"))
+        keys = code_values(df["merchant_key"])[um]
+        top = plain(pd.DataFrame({"k": keys, "amount": amt[um.to_numpy()]}).groupby("k", observed=True).agg(
+            txns=("amount", "size"), accts=("amount", "size"), dollars=("amount", "sum")))
         top = top[~top.index.isin(["(no description)", "nan", ""])].sort_values("dollars", ascending=False)
         out[key_prefix + "unmatched_top"] = [[k, int(r.txns), round(float(r.dollars))] for k, r in top.head(20).iterrows()]
 
@@ -1028,13 +1062,13 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
         rx = _token_regex(tokens)
         ignore = spec.get("review_ignore") or []
         irx = _token_regex(ignore) if ignore else None
-        unmatched = pd.Index(core[provider.isna()].unique())   # never matched (card-rail adjacency is matched)
+        unmatched = distinct(core[provider.isna()])            # never matched (card-rail adjacency is matched)
         cand = [s for s in unmatched if s and rx.search(normalize_core(s))
                 and not (irx and irx.search(normalize_core(s)))]
         if cand:
             mask = core.isin(cand) & ~pd.Series(matched, index=core.index) & pd.Series(in_base, index=core.index)
-            q = pd.DataFrame({"core": core[mask], "amount": amt[mask.to_numpy()]}).groupby("core").agg(
-                txns=("amount", "size"), dollars=("amount", "sum")).sort_values("dollars", ascending=False)
+            q = plain(pd.DataFrame({"core": core[mask], "amount": amt[mask.to_numpy()]}).groupby("core", observed=True).agg(
+                txns=("amount", "size"), dollars=("amount", "sum"))).sort_values("dollars", ascending=False)
             out[key_prefix + "review_queue"] = [[s, int(r.txns), round(float(r.dollars))] for s, r in q.head(REVIEW_QUEUE).iterrows()]
             out[key_prefix + "review_queue_dollars"] = round(float(q["dollars"].sum()))
             if lists_dir is not None and key_prefix == "fin_":

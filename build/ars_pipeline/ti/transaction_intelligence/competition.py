@@ -37,13 +37,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .financial_services import (_pct, _recency_tier, _token_regex, blank_description_decline,
+from .financial_services import (_pct, _per_row, _recency_tier, _token_regex, blank_description_decline,
                                  classify_strings, depository_variants, normalize_core)
 from . import band_lenses
 from .lens import Lenses
-from .financial_services import marketplace_purchase
-from .merchant import merchant_core, merchant_text
-from ti.compat import str_values
+from .merchant import text_and_core
+from ti.compat import code_values, counts_of, distinct, month_starts, months_of, plain
 
 LOCAL_TIER = "Local Bank / CU"
 REGIONAL_TIER = "Regional Bank"
@@ -150,13 +149,31 @@ def _as_category_spec(spec: dict) -> dict:
 
 
 def _classify(distinct: pd.Index, spec: dict) -> pd.DataFrame:
-    """~100 institutions x ~130k distinct cores: one combined regex picks the
-    candidates, the per-institution longest-match pass runs on those only."""
-    cspec = _as_category_spec(spec)
-    any_rx = _token_regex([p for c in cspec["categories"].values() for p in c["patterns"]])
-    # the prefilter searches the normalised core, as classify_strings does
-    cand = pd.Index([s for s in distinct if s and any_rx.search(normalize_core(s))])
-    return classify_strings(cand, cspec).reindex(distinct)
+    """~100 institutions x up to 1.5M distinct texts: classify_strings sets aside every text
+    that holds no pattern's first word, so the longest-match pass runs on the rest only."""
+    return classify_strings(distinct, _as_category_spec(spec))
+
+
+def name_rows(df: pd.DataFrame, spec: dict, fin_rows: pd.DataFrame | None) -> dict:
+    """The institution each row names, worked out once for the personal and the business pass:
+    text, core, product (financial services' category), institution and kind, as codes; is_card.
+
+    Matched on the full text: the institution is found wherever it sits, and a one-word city after
+    it no longer costs the name its last word (#261). Ecosystems are kept on every rail and reported
+    apart; only a PayPal marketplace purchase is cleared, since that is merchant spend."""
+    if fin_rows is not None:
+        core, is_card, product = fin_rows["core"], fin_rows["is_card"].to_numpy(), fin_rows["category"]
+        text = fin_rows["text"] if "text" in fin_rows else text_and_core(df["merchant_name"])[0]
+    else:
+        text, core = text_and_core(df["merchant_name"])
+        is_card = code_values(df["transaction_type"], lambda v: v.str.upper()).isin(["PIN", "SIG"]).to_numpy()
+        product = pd.Series(None, index=df.index, dtype=object)
+    if not isinstance(text.dtype, pd.CategoricalDtype):
+        text = code_values(text)
+    said = text.cat.categories
+    rows = _per_row(_classify(said, spec), text.cat.codes.to_numpy(), df.index, said)
+    return {"text": text, "core": core, "is_card": is_card, "product": product,
+            "institution": rows["category"], "kind": rows["kind"]}
 
 
 # ---------------------------------------------------------------------------
@@ -166,9 +183,10 @@ def _classify(distinct: pd.Index, spec: dict) -> pd.DataFrame:
 def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, fin_rows: pd.DataFrame | None,
             anchor_end: pd.Timestamp, lists_dir: Path | None, warn,
             account_filter: pd.Index | None = None, key_prefix: str = "comp_",
-            base_label: str = "all accounts") -> tuple[dict, dict]:
+            base_label: str = "all accounts", named: dict | None = None) -> tuple[dict, dict]:
     """Returns (metrics, outputs). outputs holds CSV paths. fin_rows is
-    financial_services.classify_rows() for the same frame (product mix)."""
+    financial_services.classify_rows() for the same frame (product mix);
+    named is name_rows() for it, computed here when not supplied."""
     out: dict = {}
     outputs: dict = {}
     if df.empty:
@@ -186,15 +204,10 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, fin_rows: pd.Da
              "and regional institutions can be named, so a nearby bank or "
              "credit union will not appear at any dollar value")
 
-    if fin_rows is not None:
-        core, is_card = fin_rows["core"], fin_rows["is_card"].to_numpy()
-        text = fin_rows["text"] if "text" in fin_rows else merchant_text(df["merchant_name"])
-        product = fin_rows["category"]
-    else:
-        text = merchant_text(df["merchant_name"])
-        core = merchant_core(df["merchant_name"])
-        is_card = str_values(df["transaction_type"], lambda v: v.str.upper()).isin(["PIN", "SIG"]).to_numpy()
-        product = pd.Series(None, index=df.index, dtype=object)
+    if named is None:
+        named = name_rows(df, spec, fin_rows)
+    text, core, is_card, product, inst, kind = (named[k] for k in ("text", "core", "is_card", "product",
+                                                                   "institution", "kind"))
     is_transfer = ~is_card
     # A feed with no transfer rail at all (1776, 1100: card only) has to be
     # read on the card rail or not at all. The review queue and the
@@ -203,20 +216,10 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, fin_rows: pd.Da
     # nan_to_num: a blank amount is $0, never a NaN that poisons the
     # numpy sums (numpy does not skip NaN; round(nan) raises) -- 1585.
     amt = np.nan_to_num(df["amount"].abs().to_numpy())
-    acct = str_values(df["primary_account_num"])
+    acct = code_values(df["primary_account_num"])
     in_base = acct.isin(account_filter).to_numpy() if account_filter is not None \
         else np.ones(len(df), dtype=bool)
 
-    # Matched on the full text: the institution is found wherever it sits,
-    # and a one-word city after it no longer costs the name its last word
-    # (#261). Ecosystems are kept on every rail and reported apart; only a
-    # PayPal marketplace purchase is cleared, since that is merchant spend.
-    table = _classify(pd.Index(text.unique()), spec)
-    inst = text.map(table["category"])
-    kind = text.map(table["kind"])
-    purchase = (kind == "adjacency").to_numpy() & marketplace_purchase(text)
-    inst = inst.where(~purchase)
-    kind = kind.where(~purchase)
     tier_of = {n: i.get("tier", "") for n, i in spec["institutions"].items()}
     is_comp = (kind == "competitor").to_numpy()
     is_eco = (kind == "adjacency").to_numpy()
@@ -243,17 +246,18 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, fin_rows: pd.Da
 
     # ---- per account x institution (competitors) --------------------------
     hit = is_comp | is_eco | is_bnpl
-    m = pd.DataFrame({"acct": acct.to_numpy()[hit], "institution": inst.to_numpy()[hit],
-                      "kind": kind.to_numpy()[hit], "amount": amt[hit],
+    m = pd.DataFrame({"acct": np.asarray(acct[hit]), "institution": np.asarray(inst[hit]),
+                      "kind": np.asarray(kind[hit]), "amount": amt[hit],
                       "date": df["transaction_date"].to_numpy()[hit],
-                      "product": product.to_numpy()[hit],
-                      "text": text.to_numpy()[hit]})      # the BNPL merchant is read from it
+                      "product": np.asarray(product[hit], dtype=object),
+                      "text": np.asarray(text[hit])})      # the BNPL merchant is read from it
     m["product"] = m["product"].fillna(OTHER_PRODUCT).replace(PRODUCT_RELABEL)
     m["tier"] = m["institution"].map(tier_of)
+    m["month"] = month_starts(m["date"])
     g = m.groupby(["acct", "institution"], observed=True)
     ac = g.agg(kind=("kind", "first"), tier=("tier", "first"), txns=("amount", "size"),
                dollars=("amount", "sum"), first=("date", "min"), last=("date", "max"),
-               months=("date", lambda s: s.dt.to_period("M").nunique())).reset_index()
+               months=("month", "nunique")).reset_index()
     ac["recency_days"] = (anchor_end - ac["last"]).dt.days
     ac["recency"] = _recency_tier(ac["recency_days"], spec)
     ac["is_new"] = (anchor_end - ac["first"]).dt.days <= spec.get("new_days", 90)
@@ -323,7 +327,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, fin_rows: pd.Da
     # ---- 3b. share of wallet per account (legacy txn_analysis M6, #245) ---------
     # Competitor dollars over the account's own transaction dollars: Heavy
     # over half, Balanced a quarter to a half, CU-focused under a quarter.
-    acct_total = pd.Series(amt[in_base]).groupby(acct[in_base].to_numpy()).sum()
+    acct_total = plain(pd.Series(amt[in_base]).groupby(acct[in_base].array, observed=True).sum())
     comp_by_acct = comp.groupby("acct")["dollars"].sum()
     share = (comp_by_acct / acct_total.reindex(comp_by_acct.index)).replace(
         [np.inf, -np.inf], np.nan).fillna(0).clip(upper=1.0) * 100
@@ -394,14 +398,14 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, fin_rows: pd.Da
     out[K + "ecosystem_dollars"] = round(float(eco["dollars"].sum()))
 
     # ---- 4b. the competition family (legacy 14-35, 66-67; #258) -----------------------
-    window_months = max(int(df["transaction_date"].dt.to_period("M").nunique()), 1)
+    window_months = max(int(months_of(df["transaction_date"]).nunique()), 1)
     _family(out, K, comp, bnpl, m, acct[in_base], amt[in_base], acct_total, total_accounts,
             by_recent, by_prior, recent_from, prior_from, anchor_end, spec, window_months)
     _bnpl_users_against_nonusers(out[K + "bnpl"], bnpl, comp_ids, acct, amt, is_card, in_base,
                                  lenses, window_months, base_label)
 
     # ---- 5. by lens; at-risk and new accounts x competitor -----------------------------
-    txn_accounts = pd.Index(acct.unique())
+    txn_accounts = distinct(acct)
     comp_all = ac_all[ac_all["kind"] == "competitor"]
     per_acct_all = comp_all.groupby("acct")["institution"].nunique()
     comp_ids_all = pd.Index(per_acct_all.index)
@@ -522,13 +526,13 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, fin_rows: pd.Da
         rx = _token_regex(tokens)
         ignore = spec.get("review_ignore") or []
         irx = _token_regex(ignore) if ignore else None
-        unmatched = pd.Index(core[inst.isna()].unique())
+        unmatched = distinct(core[inst.isna()])
         cand = [s for s in unmatched if s and rx.search(normalize_core(s))
                 and not (irx and irx.search(normalize_core(s)))]
         if cand:
             mask = core.isin(cand) & pd.Series(rail_ok & in_base, index=core.index)
-            q = pd.DataFrame({"core": core[mask], "amount": amt[mask.to_numpy()]}).groupby("core").agg(
-                txns=("amount", "size"), dollars=("amount", "sum")).sort_values("dollars", ascending=False)
+            q = plain(pd.DataFrame({"core": core[mask], "amount": amt[mask.to_numpy()]}).groupby("core", observed=True).agg(
+                txns=("amount", "size"), dollars=("amount", "sum"))).sort_values("dollars", ascending=False)
             out[K + "review_queue"] = [[s, int(r.txns), round(float(r.dollars))] for s, r in q.head(REVIEW_QUEUE).iterrows()]
             out[K + "review_queue_dollars"] = round(float(q["dollars"].sum()))
 
@@ -606,7 +610,7 @@ def _family(out: dict, K: str, comp: pd.DataFrame, bnpl: pd.DataFrame, m: pd.Dat
     pairs; winback names the competitors whose volume fell; depth against
     growth feeds one quadrant; BNPL reads its own tier. Ecosystems and BNPL
     stay apart from competitors, and from each other, throughout."""
-    acct_txns = pd.Series(acct_in_base.to_numpy()).value_counts()
+    acct_txns = counts_of(acct_in_base)
     c = comp.copy()
     c["txn_share"] = (c["txns"] / c["acct"].map(acct_txns).replace(0, np.nan) * 100) \
         .fillna(0).clip(upper=100)
@@ -851,11 +855,11 @@ def _bnpl_users_against_nonusers(b: dict, bnpl: pd.DataFrame, comp_ids: pd.Index
                                  amt, is_card, in_base, lenses, months: int, base_label: str) -> None:
     """BNPL users against everyone else in the base: card dollars an account a month, the share
     paying a named competitor, and the median current balance when the ODD carries one."""
-    base_ids = pd.Index(acct[in_base].unique())
+    base_ids = distinct(acct[in_base])
     users = pd.Index(bnpl["acct"].unique()).intersection(base_ids)
     others = base_ids.difference(users)
     sel = np.asarray(is_card) & in_base
-    card = pd.Series(amt[sel]).groupby(acct[sel].to_numpy()).sum()
+    card = plain(pd.Series(amt[sel]).groupby(acct[sel].array, observed=True).sum())
     bal = None
     if lenses is not None and "Curr Bal" in lenses.attrs.columns:
         bal = pd.to_numeric(lenses.attrs["Curr Bal"], errors="coerce")

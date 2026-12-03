@@ -119,6 +119,20 @@ def test_a_small_base_gets_no_ratio_and_the_base_is_stated():
     assert rows[D.BNPL][2] == 10 and rows[D.BNPL][7] is None and rows[D.BNPL][8] is False
 
 
+@pytest.mark.parametrize("size", [1, 500, 3000])
+def test_working_in_parts_gives_the_figures_of_the_whole(monkeypatch, size):
+    raw, txn = _deposits(), _txn()
+    f = D.flows(txn, *_categories(txn))
+    keep = [D.ALL, D.LARGE, D.BNPL, "Grocery"]
+    whole = D.timing(raw, f), D.category_daily(f, keep, "2026-01-01", "2026-12-31")
+    monkeypatch.setattr(D, "BLOCK_ROWS", size)
+    code = f["acct"].cat.codes.to_numpy()
+    parts = list(D._blocks(code, len(f["acct"].cat.categories)))
+    assert len(parts) > 1 and sorted(np.concatenate(parts)) == list(range(len(f)))          # every row, once
+    assert sum(len(set(code[p])) for p in parts) == len(set(code))                            # no account in two parts
+    assert (D.timing(raw, f), D.category_daily(f, keep, "2026-01-01", "2026-12-31")) == whole
+
+
 def test_no_common_account_or_no_common_days_is_empty():
     raw, txn = _deposits(), _txn()
     txn = txn.assign(primary_account_num="Z" + txn["primary_account_num"])
@@ -250,6 +264,23 @@ def test_the_charts_render(tmp_path):
     assert charts.daily_overlay(rows, tmp_path / "b.png", l2="BNPL").is_file()
 
 
+def test_every_chart_a_slide_asks_for_can_be_drawn_with_the_deck_s_own_helpers(tmp_path):
+    """Slide colors are 0-255 and chart colors are hex: given a slide color, the timing chart failed to draw and
+    the whole deck stopped."""
+    from ti.deck import charts, helpers
+    seen, h = _harness()
+    drawn = []
+
+    def chart(name, fn, *args, **kw):
+        drawn.append(getattr(charts, fn.__name__)(*args, tmp_path / f"{name}.png", **kw))
+        return str(drawn[-1])
+    h.update(chart=chart, charts=charts, NAVY=helpers.NAVY)
+    t = _metrics()
+    for fn in _builders()[:3]:
+        assert fn(h, t) is None
+    assert len(drawn) == 3 and all(p.is_file() for p in drawn)
+
+
 def test_the_slides_are_registered_and_kept():
     from ti.chapters import deposits
     reg = json.load(open(os.path.join(os.path.dirname(__file__), "..", "build", "ars_pipeline", "ti",
@@ -257,3 +288,9 @@ def test_the_slides_are_registered_and_kept():
     for fn in _builders():
         title = deposits.TITLES[fn.__name__]
         assert reg["slides"][title] == "keep" and title in reg["_by_chapter"]["Deposits"]
+
+
+def test_a_date_range_cannot_be_read_as_a_change_between_two_numbers():
+    from ti.deck import deposit_slides as D
+    note = D._base_note({"dep_timing_accounts": 10, "dep_timing_start": "2025-12-01", "dep_timing_end": "2026-10-31"})
+    assert note == "10 accounts in both files, Dec 1, 2025 to Oct 31, 2026"

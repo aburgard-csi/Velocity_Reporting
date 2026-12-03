@@ -167,6 +167,24 @@ def test_the_full_list_pages_cover_every_institution_once(tmp_path):
     assert ranks == list(range(1, n + 1))
 
 
+def test_a_full_page_of_the_list_ends_above_the_logo(tmp_path):
+    """Fifteen a page ran under the logo (6.87in), which fails the deck (1100, 1776: 2026-12-03)."""
+    one = FULL["cl_institutions"][0]
+    many = dict(FULL, cl_institutions=[dict(one, inst=f"Bank {i}", dollars=one["dollars"] + i) for i in range(LAYERS.LIST_PAGE * 2)])
+
+    class _Ctx:
+        prs = Presentation(os.path.join(HERE, "..", "templates", "ars_template.pptx"))
+        pack = {"client_id": "9999", "client_name": "Test Credit Union", "sources": {"odd": "x"}, "metrics": {}}
+        lens = type("L", (), {"label": "ARS lens", "key": "ars"})()
+        pill, art_dir = "October 2026 Data", str(tmp_path)
+
+    slides = Deck(_Ctx(), "x", tmp_path / "charts").run([LAYERS.layers_full_list], X.DRAWN_TITLES, many, "accounts")
+    assert len(slides) == 2
+    for s in slides:
+        table = next(sh for sh in s.shapes if sh.has_table)
+        assert len(table.table.rows) == LAYERS.LIST_PAGE + 1 and (table.top + table.height) / 914400 < 6.87
+
+
 def test_the_ics_lens_names_its_own_groups_and_the_near_responder_slide_stands_down(tmp_path):
     ics = make_figures(groups=["ics", "ics_dm", "not_ics"], labels=ICS_LABELS)
     h = _Harness(tmp_path, lens="ics")

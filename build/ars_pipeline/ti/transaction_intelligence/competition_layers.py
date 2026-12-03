@@ -51,7 +51,7 @@ from collections import defaultdict
 import numpy as np
 import pandas as pd
 
-from ti.compat import str_values
+from ti.compat import code_values, distinct
 from .financial_services import normalize_core, _token_regex
 
 NATIONAL, DIGITAL = "National", "Digital"
@@ -94,8 +94,9 @@ _SUFFIX_DROP = (" NATL ASSOCIATION", " N A", " NA", " SSB", " FSB", " INC")
 def norm(text) -> str:
     """A card description or an institution name in the one form both sides are compared in."""
     s = _TAG.sub("", str(text).upper().strip())
-    for rx, rep in _TRUNC:
-        s = rx.sub(rep, s)
+    if "CREDIT" in s:                                     # every repair is of a cut CREDIT UNION
+        for rx, rep in _TRUNC:
+            s = rx.sub(rep, s)
     return normalize_core(s)
 
 
@@ -250,6 +251,7 @@ class Matcher:
                 if r["name"] == target:
                     self._add(norm(alias), ("reg", k))
         self._maxn = max((len(t) for t in self._exact), default=1)
+        self._first = frozenset(t[0] for t in self._exact)         # a match starts on one of these words
         self._fp = _token_regex(false_positives) if false_positives else None
 
     def _add(self, pattern, target):
@@ -267,7 +269,7 @@ class Matcher:
         gap = self.cfg["ambiguity_gap_miles"]
         keys = sorted({t[1] for t in targets}, key=lambda k: (self.reg[k]["nearest_mi"] is None,
                                                               self.reg[k]["nearest_mi"] or 1e9,
-                                                              not self.reg[k]["in_state"]))
+                                                              not self.reg[k]["in_state"], str(k)))   # ties: the same one every run
         if len(keys) == 1:
             return ("reg", keys[0]), False
         a, b = self.reg[keys[0]], self.reg[keys[1]]
@@ -281,12 +283,16 @@ class Matcher:
         if not s or _NOT_INSTITUTION.match(raw):
             return None
         toks = s.split()
+        if self._first.isdisjoint(toks):
+            return None
         if VENUE.intersection(toks) and not {"PMT", "PAYMENT", "LOAN"}.intersection(toks):
             return None
         if self._fp is not None and self._fp.search(s):
             return None
         best = None
         for i in range(len(toks)):
+            if toks[i] not in self._first:
+                continue
             for j in range(min(len(toks), i + self._maxn), i, -1):
                 seg = tuple(toks[i:j])
                 cand = self._exact.get(seg)
@@ -357,27 +363,48 @@ def _group_sets(lenses, frame, base_ids) -> tuple[dict, dict]:
 
 def classify_cards(rows, df, base_ids, matcher):
     """The matched card rows of the base, one row per transaction: account, dollars, date, description,
-    institution, tier, ambiguous; and the base's card rows, for the unmatched bank-like text."""
-    is_card = rows["is_card"].to_numpy()
-    acct = str_values(df["primary_account_num"])
-    mask = is_card & acct.isin(base_ids).to_numpy()
-    sub = pd.DataFrame({"acct": acct[mask].to_numpy(), "amt": df["amount"].abs().fillna(0.0)[mask].to_numpy(),
+    institution, tier, ambiguous; and the base's card rows, for the unmatched bank-like text. The text columns
+    are codes, so the frame costs a few bytes a row; each distinct description is matched once."""
+    acct = code_values(df["primary_account_num"])
+    mask = rows["is_card"].to_numpy() & acct.isin(base_ids).to_numpy()
+    sub = pd.DataFrame({"acct": acct.array[mask], "amt": df["amount"].abs().fillna(0.0).to_numpy()[mask],
                         "date": pd.to_datetime(df["transaction_date"][mask]).to_numpy(),
-                        "core": rows["core"][mask].to_numpy(), "type": str_values(df["transaction_type"], lambda v: v.str.upper())[mask].to_numpy()})
-    hits = {c: matcher.match(c) for c in pd.unique(sub["core"])}
-    sub["inst"] = sub["core"].map(lambda c: hits[c][0] if hits[c] else None)
-    sub["tier"] = sub["core"].map(lambda c: hits[c][1] if hits[c] else None)
-    sub["key"] = sub["core"].map(lambda c: hits[c][2] if hits[c] else None)
-    sub["ambig"] = sub["core"].map(lambda c: bool(hits[c][3]) if hits[c] else False)
+                        "core": code_values(rows["core"][mask]).array,
+                        "type": code_values(df["transaction_type"], lambda v: v.str.upper()).array[mask]})
+    at = sub["core"].cat.codes.to_numpy()
+    hits = [matcher.match(c) for c in sub["core"].cat.categories]
+    for i, col in enumerate(("inst", "tier", "key")):
+        held = pd.Categorical(np.array([h[i] if h else None for h in hits], dtype=object))
+        sub[col] = pd.Categorical.from_codes(held.codes[at], held.categories)
+    sub["ambig"] = np.array([bool(h[3]) if h else False for h in hits], dtype=bool)[at]
     return sub
 
 
+def _text_columns(frame_):
+    """The frame with its coded columns as ordinary text: for the few matched rows, not the whole card file."""
+    return frame_.assign(**{c: np.asarray(frame_[c], dtype=object) for c in frame_.columns
+                            if isinstance(frame_[c].dtype, pd.CategoricalDtype)})
+
+
 def _group_rows(frame_, key, sets):
+    """Accounts and dollars per value of `key`, in all and for each account set: the set each row is in is looked
+    up once, and the rows are put in order of `key` once, not once per value."""
+    codes, names = pd.factorize(frame_[key], sort=True)
+    order = np.argsort(codes, kind="stable")
+    order = order[codes[order] >= 0]
+    ends = np.searchsorted(codes[order], np.arange(len(names) + 1))
+    acct = pd.factorize(frame_["acct"])[0][order]
+    amt = frame_["amt"].to_numpy()[order]
+    member = {gk: frame_["acct"].isin(ids).to_numpy()[order] for gk, ids in sets.items()}
+
+    def line(a, d):
+        return {"accounts": int(len(np.unique(a))), "dollars": round(float(pd.Series(d).sum()))}
     rows = []
-    for k, g in frame_.groupby(key):
-        by = {gk: {"accounts": int(g.loc[g["acct"].isin(ids), "acct"].nunique()),
-                   "dollars": round(float(g.loc[g["acct"].isin(ids), "amt"].sum()))} for gk, ids in sets.items()}
-        rows.append({"key": k, "accounts": int(g["acct"].nunique()), "dollars": round(float(g["amt"].sum())), "by_group": by})
+    for i, k in enumerate(names):
+        part = slice(ends[i], ends[i + 1])
+        a, d = acct[part], amt[part]
+        by = {gk: line(a[m[part]], d[m[part]]) for gk, m in member.items()}
+        rows.append({"key": k, **line(a, d), "by_group": by})
     return sorted(rows, key=lambda r: -r["dollars"])
 
 
@@ -401,7 +428,7 @@ def compute(df, rows, lenses, frame, config, anchor_ts, record, book, dict_spec,
     if book is None:
         warn("competition layers: no FDIC/NCUA reference store; the layers are not computed")
         return out
-    base_ids = {str(a) for a in base_ids} if base_ids is not None else set(str_values(df["primary_account_num"]))
+    base_ids = {str(a) for a in base_ids} if base_ids is not None else set(distinct(code_values(df["primary_account_num"])))
     reg, matcher, foot, out_of_scope, added, points, district = build_matcher(book, record, config, dict_spec, cfg)
     if not points:
         warn("competition layers: no market record with branch coordinates for this client; the Local "
@@ -409,7 +436,7 @@ def compute(df, rows, lenses, frame, config, anchor_ts, record, book, dict_spec,
     if not district:
         warn("competition layers: no Fed district (no FedDistrict in the config and no state in the market record); "
              "the Regional tier is not placed")
-    types = {str(t).upper() for t in pd.unique(str_values(df["transaction_type"]))} - {"NAN", "NONE", ""}   # a blank type is not a rail
+    types = {str(t).upper() for t in distinct(code_values(df["transaction_type"]))} - {"NAN", "NONE", ""}   # a blank type is not a rail
     if types - {"PIN", "SIG"}:
         warn("competition layers: the file also carries " + ", ".join(sorted(types - {"PIN", "SIG"})) +
              " rows; the layers read the card rail (PIN, SIG) only, so transfers to institutions are not in them")
@@ -418,10 +445,13 @@ def compute(df, rows, lenses, frame, config, anchor_ts, record, book, dict_spec,
         warn("competition layers: no card rows in the base")
         return out
     sets, labels = _group_sets(lenses, frame, base_ids)
-    active = set(sub["acct"].unique())
+    active = set(distinct(sub["acct"]))
     base_n, total = len(active), float(sub["amt"].sum())
-    matched = sub[sub["inst"].notna()]
-    bank_like = sub[sub["inst"].isna() & sub["core"].map(_is_review_text)]
+    matched = _text_columns(sub[sub["inst"].notna()])
+    unnamed = sub[sub["inst"].isna()]
+    cores = unnamed["core"].cat.remove_unused_categories()
+    review_text = np.array([_is_review_text(c) for c in cores.cat.categories], dtype=bool)
+    bank_like = _text_columns(unnamed[review_text[cores.cat.codes.to_numpy()]])
     placed, review = float(matched["amt"].sum()), float(bank_like["amt"].sum())
     denom = {k: len(ids & active) for k, ids in sets.items()}
     out[K + "scope"] = {"depository_only": True, "rail": "card (PIN, SIG)", "window_end": str(pd.Timestamp(anchor_ts).date()) if anchor_ts is not None else None,

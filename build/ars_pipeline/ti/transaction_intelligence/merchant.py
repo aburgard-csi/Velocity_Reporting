@@ -25,6 +25,8 @@ import re
 import numpy as np
 import pandas as pd
 
+from ti.compat import code_values
+
 _CARD_PREFIX = re.compile(
     r"^\s*XX\d{3,6}\s+[A-Z]+(?:-[A-Z]+)?\s+\d{2}/\d{2}\s+\d{2}:\d{2}\s+", re.I)
 # 1192-style scaffolding: "TYPE: {label} ID: {ref}" -> keep the label.
@@ -50,7 +52,7 @@ _SPACES = re.compile(r"\s+")
 _TRAILING_DIGITS = re.compile(r"\s+\d{4,}\s*$")
 
 
-def _by_unique(desc: pd.Series, fn) -> pd.Series:
+def _by_unique(desc: pd.Series, fn, coded: bool = False) -> pd.Series:
     """`fn` run once per distinct description and mapped back onto every row.
 
     RPE (James Gilmore, 2026-10-29): v5 ran the regexes over every row, and 1798's 23.6M rows ran out of
@@ -62,7 +64,15 @@ def _by_unique(desc: pd.Series, fn) -> pd.Series:
     else:
         codes, uniq = pd.factorize(desc.fillna("").astype(str), sort=False)
     mapped = fn(pd.Series(uniq, dtype=object)).to_numpy(dtype=object)
+    if coded:                                                 # the same rows, held as codes in text order
+        return code_values(pd.Series(pd.Categorical.from_codes(*_coded(codes, mapped)), index=desc.index, name=desc.name))
     return pd.Series(mapped[codes], index=desc.index, name=desc.name, dtype=object)
+
+
+def _coded(codes: np.ndarray, values: np.ndarray) -> tuple[np.ndarray, pd.Index]:
+    """(a code per row, the distinct values) when several codes can share a value."""
+    at, uniq = pd.factorize(values)
+    return at[codes], pd.Index(uniq, dtype=object)
 
 
 def _text_rows(s: pd.Series) -> pd.Series:
@@ -75,7 +85,10 @@ def _text_rows(s: pd.Series) -> pd.Series:
 
 
 def _core_rows(s: pd.Series) -> pd.Series:
-    s = _text_rows(s)
+    return _core_of_text(_text_rows(s))
+
+
+def _core_of_text(s: pd.Series) -> pd.Series:
     s = s.str.replace(_CITY_STATE, "", regex=True)
     s = s.str.replace(_TRAILING_DIGITS, "", regex=True)
     return s.str.strip()
@@ -94,6 +107,14 @@ def merchant_core(desc: pd.Series) -> pd.Series:
     """merchant_text with the trailing "CITY ST" dropped: the grouping label
     for merchant tables and review queues, not the matching text."""
     return _by_unique(desc, _core_rows)
+
+
+def text_and_core(desc: pd.Series) -> tuple[pd.Series, pd.Series]:
+    """merchant_text and merchant_core, both held as codes, with the description read once."""
+    text = _by_unique(desc, _text_rows, coded=True)
+    core = _core_of_text(pd.Series(np.asarray(text.cat.categories, dtype=object), dtype=object)).to_numpy(dtype=object)
+    held = pd.Categorical.from_codes(*_coded(text.cat.codes.to_numpy(), core))
+    return text, code_values(pd.Series(held, index=desc.index, name=desc.name))
 
 
 def strip_city(text: str) -> str:

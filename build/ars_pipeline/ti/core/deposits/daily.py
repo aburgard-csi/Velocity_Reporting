@@ -33,6 +33,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from ti.compat import code_values
+
 WINDOW_DAYS = 3            # 0-3 days after a deposit: the deposit day and the three after it
 MAX_DAYS = 366             # the daily series stored in the pack, at most
 LARGE_PCTL = 0.90
@@ -153,10 +155,24 @@ def _keyed(series) -> tuple:
     return rows.astype(np.int64), pd.Index(kuniq)
 
 
-def _aligned(cat: pd.Series, index) -> np.ndarray:
-    if cat.index.equals(index):
-        return cat.to_numpy(object)
-    return cat.reindex(index).to_numpy(object)
+BLOCK_ROWS = 15_000_000    # a working table this size at a time; a large client's card file is 60 million rows
+
+
+def _blocks(code: np.ndarray, n: int):
+    """The rows in parts of about BLOCK_ROWS, every account's rows in one part, so a part's counts and sums of accounts
+    add up to the whole. `code` is the row's account (0 to n-1, -1 for none)."""
+    per = np.cumsum(np.bincount(code[code >= 0], minlength=n))
+    total = int(per[-1]) if n else 0
+    parts = max(1, -(-total // BLOCK_ROWS))
+    edges = np.unique(np.concatenate([[0], np.searchsorted(per, [total * k // parts for k in range(1, parts)]) + 1, [n]]))
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        rows = np.flatnonzero((code >= lo) & (code < hi))
+        if len(rows):
+            yield rows
+
+
+def _aligned(cat: pd.Series, index) -> pd.Series:
+    return cat if cat.index.equals(index) else cat.reindex(index)
 
 
 def flows(txn: pd.DataFrame, card_category: pd.Series | None,
@@ -182,12 +198,13 @@ def flows(txn: pd.DataFrame, card_category: pd.Series | None,
         if cat is None:
             continue
         vals = _aligned(cat, txn.index)
-        keep = ok & ~pd.isna(vals)
-        keep &= vals.astype(str) != "Other"
+        keep = ok & vals.notna().to_numpy()
+        if keep.any():
+            keep[keep] = (code_values(vals[keep]) != "Other").to_numpy()
         if not keep.any():
             continue
-        c, u = pd.factorize(vals[keep].astype(str), sort=True)
-        u = [str(x) for x in u]
+        held = code_values(vals[keep])                    # codes, never a text array over every row
+        c, u = held.cat.codes.to_numpy(), [str(x) for x in held.cat.categories]
         if fam == "card":
             card_names = set(u)
         else:
@@ -199,11 +216,12 @@ def flows(txn: pd.DataFrame, card_category: pd.Series | None,
         fams += [FAMILIES.index(fam)] * len(u)
     r = np.concatenate(rows)
     code = np.concatenate(cats)
+    del rows, cats
     return pd.DataFrame({
         "acct": pd.Categorical.from_codes(acct_codes[r], categories=accts),
         "date": date[r], "amount": amount[r],
         "category": pd.Categorical.from_codes(code, categories=names),
-        "family": pd.Categorical.from_codes(np.asarray(fams)[code], categories=FAMILIES)})
+        "family": pd.Categorical.from_codes(np.asarray(fams, np.int8)[code], categories=FAMILIES)})
 
 
 def _large(f: pd.DataFrame) -> pd.DataFrame:
@@ -252,13 +270,13 @@ def timing(raw: pd.DataFrame, f: pd.DataFrame) -> dict:
     if end < start:
         return {}
     span = int((end - start).days) + 1
-    lookup = np.full(len(cats), -1, np.int64)
+    lookup = np.full(len(cats), -1, np.int32)
     lookup[common] = np.arange(len(common))
     epoch = np.datetime64(start - pd.Timedelta(days=WINDOW_DAYS), "ns")
 
     d_day = ((date_d - epoch) // np.timedelta64(1, "D")).astype(np.int64)
     sel = good & (lookup[np.clip(d_acct, 0, None)] >= 0) & (d_day >= 0) & (d_day <= span + WINDOW_DAYS - 1)
-    d_code = lookup[d_acct[sel]]
+    d_code = lookup[d_acct[sel]].astype(np.int64)
     width = span + 2 * WINDOW_DAYS + 2
     covered = np.unique(np.concatenate([d_code * width + d_day[sel] + k for k in range(WINDOW_DAYS + 1)]))
     # covered account-days inside [start, end] only, per account: the expected share's numerator
@@ -267,23 +285,33 @@ def timing(raw: pd.DataFrame, f: pd.DataFrame) -> dict:
     per_acct = np.bincount((covered[inside] // width).astype(np.int64), minlength=len(common))
     frac = per_acct / span
 
-    f_code_all = np.where(f_acct >= 0, lookup[np.clip(f_acct, 0, None)], -1)
+    f_code_all = np.where(f_acct >= 0, lookup[np.clip(f_acct, 0, None)], np.int32(-1))
     dates = f["date"].to_numpy()
-    in_g = (f_code_all >= 0) & (dates >= np.datetime64(start, "ns")) & (dates <= np.datetime64(end, "ns"))
-    g = f[in_g]
-    if not len(g):
+    f_code_all[(dates < np.datetime64(start, "ns")) | (dates > np.datetime64(end, "ns"))] = -1
+    first_seen = pd.unique(f["category"].cat.codes.to_numpy()[f_code_all >= 0])
+    if not len(first_seen):
         return {}
-    g = pd.concat([g, _large(g)], ignore_index=True)
-    g_code = lookup[g["acct"].cat.codes.to_numpy()]
-    g_key = g_code * width + ((g["date"].to_numpy() - epoch) // np.timedelta64(1, "D")).astype(np.int64)
-    hit = np.isin(g_key, covered)
-    amt = g["amount"].to_numpy(float)
-    work = pd.DataFrame({"category": g["category"], "family": g["family"],
-                         "code": g_code, "amt": amt, "in_amt": np.where(hit, amt, 0.0),
-                         "exp_amt": amt * frac[g_code]})
-    agg = work.groupby(["category", "family"], sort=False, observed=True).agg(
-        accounts=("code", "nunique"), txns=("amt", "size"), dollars=("amt", "sum"),
-        in_dollars=("in_amt", "sum"), exp_dollars=("exp_amt", "sum"))
+    parts = []
+    for at in _blocks(f_code_all, len(common)):          # an account's rows are all in one part
+        g = f.iloc[at]
+        g = pd.concat([g, _large(g)], ignore_index=True)
+        g_code = lookup[g["acct"].cat.codes.to_numpy()].astype(np.int64)
+        g_key = g_code * width + ((g["date"].to_numpy() - epoch) // np.timedelta64(1, "D")).astype(np.int64)
+        hit = np.isin(g_key, covered)
+        amt = g["amount"].to_numpy(float)
+        work = pd.DataFrame({"category": g["category"].cat.codes, "family": g["family"].cat.codes,
+                             "code": g_code, "amt": amt, "in_amt": np.where(hit, amt, 0.0),
+                             "exp_amt": amt * frac[g_code]})
+        parts.append(work.groupby(["category", "family"], sort=False).agg(
+            accounts=("code", "nunique"), txns=("amt", "size"), dollars=("amt", "sum"),
+            in_dollars=("in_amt", "sum"), exp_dollars=("exp_amt", "sum")))
+        del g, g_code, g_key, hit, amt, work
+    agg = pd.concat(parts).groupby(level=[0, 1], sort=False).sum()
+    # the order the categories come up in the rows, "Large transactions" last: it decides a tie below
+    order = {int(c): i for i, c in enumerate(first_seen)}
+    agg = agg.iloc[np.argsort([order.get(int(c), len(order)) for c in agg.index.get_level_values(0)], kind="stable")]
+    cat_names, fam_names = f["category"].cat.categories, f["family"].cat.categories
+    agg.index = pd.MultiIndex.from_tuples([(cat_names[c], fam_names[k]) for c, k in agg.index], names=["category", "family"])
     out = []
     for (cat, fam), r in agg.iterrows():
         if not r.dollars:
@@ -307,13 +335,20 @@ def category_daily(f: pd.DataFrame, keep: list, start, end) -> dict:
     if f is None or not len(f) or not keep:
         return {}
     start, end = pd.Timestamp(start), pd.Timestamp(end)
-    g = f[(f["date"] >= start) & (f["date"] <= end)]
-    big = _large(g) if LARGE in keep else g.iloc[0:0]
-    g = pd.concat([g[g["category"].isin(keep).to_numpy()], big], ignore_index=True)
-    if not len(g):
+    code = f["acct"].cat.codes.to_numpy().astype(np.int32)
+    dates = f["date"].to_numpy()
+    code[(dates < np.datetime64(start, "ns")) | (dates > np.datetime64(end, "ns"))] = -1
+    parts = []
+    for at in _blocks(code, len(f["acct"].cat.categories)):
+        g = f.iloc[at]
+        big = _large(g) if LARGE in keep else g.iloc[0:0]
+        g = pd.concat([g[g["category"].isin(keep).to_numpy()], big], ignore_index=True)
+        parts.append(g.groupby(["category", "date"], observed=True).agg(txns=("amount", "size"),
+                                                                        dollars=("amount", "sum")))
+        del g, big
+    agg = pd.concat(parts).groupby(level=[0, 1], observed=True).sum() if parts else None
+    if agg is None or not len(agg):
         return {}
-    agg = g.groupby(["category", "date"], observed=True).agg(txns=("amount", "size"),
-                                                         dollars=("amount", "sum"))
     out: dict = {}
     for (cat, day), r in agg.iterrows():
         if r.txns:
