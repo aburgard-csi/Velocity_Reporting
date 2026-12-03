@@ -30,6 +30,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from ti.compat import str_values
+
 from ..core.account_lenses import (EXTRA, FAMILY_COLUMNS, ICS_FLAG_COLUMN,
                                   ICS_SOURCE_COLUMN, LABELS, PROGRAM_FLAGS,
                                   STANDARD, YES_VALUES, family_of, ics_masks,
@@ -76,7 +78,7 @@ def family_table(df: pd.DataFrame, lenses: "Lenses", family: str, top: int = 15)
     groups = lenses.family(family)
     if not groups:
         return []
-    acct = df["primary_account_num"].astype(str)
+    acct = str_values(df["primary_account_num"])
     amt = df["amount"].abs()
     rows = []
     for value, ids in groups.items():

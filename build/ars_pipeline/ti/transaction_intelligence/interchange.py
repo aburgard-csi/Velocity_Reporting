@@ -73,7 +73,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
     K = key_prefix
     typ = str_values(df["transaction_type"], lambda v: v.str.upper())
     is_card = typ.isin(["PIN", "SIG"]).to_numpy()
-    acct_all = df["primary_account_num"].astype(str)
+    acct_all = str_values(df["primary_account_num"])
     in_base = acct_all.isin(account_filter).to_numpy() if account_filter is not None \
         else np.ones(len(df), dtype=bool)
     card = df[is_card & in_base]
@@ -85,7 +85,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
     out[K + "rails"] = rails
     out[K + "routing_available"] = len(rails) == 2
     frame = pd.DataFrame({
-        "acct": card["primary_account_num"].astype(str).to_numpy(),
+        "acct": str_values(card["primary_account_num"]).to_numpy(),
         "sig": (typ[is_card & in_base] == "SIG").to_numpy(),
         "amount": card["amount"].abs().to_numpy(),
         "key": str_values(card["merchant_key"]).to_numpy(),

@@ -15,6 +15,17 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-02 — Transaction Intelligence: each month's file is read once and kept small
+
+Summary: A Transaction Intelligence build reads each month's transaction file once, the first time it sees it. Later builds load the months already read in seconds instead of minutes. No figure changes.
+
+- **Codes, not text** (`ti/transaction_intelligence/loader.py`): account, merchant, type and the other repeated fields are kept as codes from the moment a file is read. Dates, amounts and merchant keys are worked out once per distinct text, not once per row. Categories run in text order, so a grouping lists them as text did.
+- **The raw text is not kept** (`ti/txn_stage.py`): a month is copied out, parsed, and the copy let go. The parsed copy holds the raw file's line count, so a short read is still caught without it. A short read is never kept, and its raw file stays.
+- Parsed months older than the window, and those an older loader wrote, are removed. A folder listing that comes back empty removes nothing.
+- `compat.str_values` replaces `astype(str)` on the account and merchant columns in the sections (it was already used on the others, issue #161). A blank account still reads as "nan", as before.
+- The parsed copies are re-made once (`CACHE_VERSION` 9).
+- `tests/test_ti_txn_codes.py`, `tests/test_ti_txn_stage.py`.
+
 ## 2026-12-02 — Transaction Intelligence: every transaction file on hand is read, and read right
 
 Summary: Transaction Intelligence now reads transaction files it used to skip or misread. Some clients' decks will show more months, more accounts, or larger purchases than before. Each build also names any month, deposits file or ODD extract it is missing.

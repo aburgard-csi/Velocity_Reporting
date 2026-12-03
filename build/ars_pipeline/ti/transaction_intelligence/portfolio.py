@@ -87,7 +87,7 @@ def compute(df: pd.DataFrame, odd: pd.DataFrame | None, warn) -> dict:
             out[key.replace("_values", "_distinct")] = int(df[col].nunique(dropna=True))
 
     # ---- accounts ---------------------------------------------------------
-    acct = df["primary_account_num"].astype(str)
+    acct = str_values(df["primary_account_num"])
     out["txn_accounts"] = int(acct.nunique())
     out["txn_per_account"] = round(n / out["txn_accounts"], 1) if out["txn_accounts"] else 0
     out["txn_card_accounts"] = int(acct[card].nunique())
@@ -117,7 +117,7 @@ def compute(df: pd.DataFrame, odd: pd.DataFrame | None, warn) -> dict:
 
     # ---- merchants ----------------------------------------------------------
     merch = str_values(df["merchant_key"]) if "merchant_key" in df.columns \
-        else df["merchant_name"].astype(str).str.upper()
+        else str_values(df["merchant_name"]).str.upper()
     n_card = int(card.sum())
     counts = merch[card].value_counts()
     out["txn_top_merchants"] = [[name, int(c), _pct(int(c), n_card)]

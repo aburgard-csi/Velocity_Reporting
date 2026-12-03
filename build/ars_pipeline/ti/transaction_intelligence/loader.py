@@ -18,7 +18,9 @@ Design rules, learned from where v4 fell over:
   - never hold a raw file in memory as text; pandas reads it in chunks
   - each raw file is cached once as parquet, LOCALLY under 03-Output/_cache,
     keyed by name + mtime + size; a re-delivered file misses and re-reads
-  - only the columns the analysis needs are kept; strings become categories
+  - only the columns the analysis needs are kept; every text column is read as codes (a category), the
+    account and the description included: one RALLY month is 104 MB held that way and 1,069 MB as text
+  - the raw file's line count is kept beside the rows, so a parsed month is checked without the raw file
   - nothing here touches a network drive; the files are wherever 01-Data is
 """
 
@@ -29,11 +31,14 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from .merchant import merchant_key
 
-CACHE_VERSION = 8  # v8: unmapped headers by position, amounts with thousands commas, the merchant's own column (RPE, 2026-12-02); v7: merchant_key drops a doubled prefix (RPE, 2026-10-26); v6: QUOTE_NONE -- every v5 cache was parsed with quoting on
+CACHE_VERSION = 9  # v9: accounts and descriptions as codes, the raw line count beside the rows (RPE, 2026-12-02); v8: unmapped headers by position, amounts with thousands commas, the merchant's own column (RPE, 2026-12-02); v7: merchant_key drops a doubled prefix (RPE, 2026-10-26); v6: QUOTE_NONE -- every v5 cache was parsed with quoting on
                    # bump when the cached frame's columns OR the parse change
 
 COLUMNS = ["transaction_date", "primary_account_num", "transaction_type", "amount",
@@ -42,6 +47,10 @@ COLUMNS = ["transaction_date", "primary_account_num", "transaction_type", "amoun
            "transaction_code"]
 KEEP = ["transaction_date", "primary_account_num", "transaction_type", "amount",
         "mcc_code", "merchant_name", "merchant_id", "card_present"]
+
+CODED = ["transaction_type", "mcc_code", "merchant_id", "card_present", "source_file", "merchant_key",
+         "primary_account_num", "merchant_name"]
+UNSORTED = {"merchant_name"}        # never grouped on as it stands, and near one value a row for some clients
 
 CHUNK_ROWS = 250_000
 FILE_DATE_RE = re.compile(r"\[(\d{4})\.(\d{2})\.(\d{2})\]")
@@ -376,49 +385,102 @@ def is_short(rows: int, lines: int, skip: int = 0) -> bool:
             and data - rows > SHORT_READ_FLOOR)
 
 
+def cache_path(cache_dir: Path, name: str, mtime: float, size: int) -> Path:
+    return Path(cache_dir) / f"{Path(name).stem}.{int(mtime)}.{size}.v{CACHE_VERSION}.parquet"
+
+
 def _cache_path(cache_dir: Path, path: Path) -> Path:
     st = path.stat()
-    return cache_dir / f"{path.stem}.{int(st.st_mtime)}.{st.st_size}.v{CACHE_VERSION}.parquet"
+    return cache_path(cache_dir, path.name, st.st_mtime, st.st_size)
 
 
-def read_file(path: Path, cache_dir: Path, rpt: LoadReport) -> pd.DataFrame:
-    """One raw file -> trimmed frame, via the local parquet cache."""
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    cached = _cache_path(cache_dir, path)
-    if cached.exists():
-        frame = pd.read_parquet(cached)
+def join_codes(parts, ordered: bool = True) -> pd.Categorical:
+    """One categorical from `parts`, [(codes, values)] with -1 for a missing value, rows in the order given.
+
+    What `pd.concat(...).astype("category")` gives, without a string per row: equal values share a code and,
+    when `ordered`, the codes run in the values' own sort order, so a groupby lists them as text would."""
+    values = [np.asarray(v, dtype=object) for _, v in parts]
+    joined, uniq = pd.factorize(np.concatenate(values) if values else np.array([], dtype=object))
+    if ordered and len(uniq):
+        order = np.argsort(uniq, kind="stable")
+        rank = np.empty(len(uniq), dtype=joined.dtype)
+        rank[order] = np.arange(len(uniq))
+        joined, uniq = rank[joined], uniq[order]
+    out, at = [], 0
+    for (codes, _), v in zip(parts, values):
+        lookup = np.append(joined[at:at + len(v)], -1).astype(np.int32)      # code -1 reads the last entry
+        out.append(lookup[np.asarray(codes)])
+        at += len(v)
+    codes = np.concatenate(out) if out else np.array([], dtype=np.int32)
+    return pd.Categorical.from_codes(codes, categories=pd.Index(uniq, dtype=object))
+
+
+def _take(codes, values, missing):
+    """`values` at `codes`, `missing` where the code is -1."""
+    return np.append(np.asarray(values), np.asarray([missing], dtype=np.asarray(values).dtype))[codes]
+
+
+def read_parsed(cached: Path, name: str, rpt: LoadReport) -> pd.DataFrame | None:
+    """A month's parsed copy, or None when there is none to trust (the file is then read again)."""
+    if not cached.exists():
+        return None
+    why = None
+    try:
+        held = pq.ParquetFile(cached)
+        try:
+            meta = held.schema_arrow.metadata or {}
+            lines, skip = int(meta.get(b"rpe_lines", -1)), int(meta.get(b"rpe_skip", 0))
+            frame = held.read().to_pandas()
+        finally:
+            held.close()
+    except (OSError, ValueError, pa.ArrowException) as exc:
+        why = f"cached parquet could not be read ({type(exc).__name__}) -- cache discarded, raw file re-read"
+    else:
         if len(frame) and (frame["transaction_date"].isna().all()
                            or frame["primary_account_num"].isna().all()):
             # a stale/poisoned cache (e.g. parsed by an older loader) must
             # never mask a readable raw file -- discard and re-read. A frame with no account on
             # any row is the same case: it is what a layout the loader did not yet know parsed to
-            rpt.warnings.append(f"{path.name}: cached parquet had no parseable "
-                                f"dates or no accounts -- cache discarded, raw file re-read")
-            cached.unlink()
-        else:
+            why = "cached parquet had no parseable dates or no accounts -- cache discarded, raw file re-read"
+        elif lines < 0 or is_short(len(frame), lines, skip):
             # Does the cache actually account for the file it claims to be?
             # The key is name + mtime + size, which says the FILE has not
             # changed -- it says nothing about whether the parse that built
             # the parquet finished. On RALLY nine files of 4-5m lines each sat
             # in cache at exactly 1,500,000 rows and were served that way on
             # every subsequent run, reported only as "12 cached, 0 read".
-            lines = source_lines(path)
-            skip_n = _sniff(path)[0] if lines > 0 else 0
-            if lines > 0 and is_short(len(frame), lines, skip_n):
-                rpt.warnings.append(
-                    f"{path.name}: cached parquet holds {len(frame):,} rows "
-                    f"but the source file has {lines:,} lines "
-                    f"({100 * len(frame) / lines:.1f}%). The cache was written "
-                    f"from a short read -- discarded and re-reading.")
-                cached.unlink()
-            else:
-                rpt.cached += 1
-                return frame
+            why = (f"cached parquet holds {len(frame):,} rows but the source file had {lines:,} lines. "
+                   f"The cache was written from a short read -- discarded and re-reading.")
+    if why:
+        rpt.warnings.append(f"{name}: {why}")
+        cached.unlink()
+        return None
+    for col in CODED:
+        if not isinstance(frame[col].dtype, pd.CategoricalDtype):        # a column empty all month has no codes to keep
+            frame[col] = join_codes([(np.full(len(frame), -1, dtype=np.int8), [])])
+    rpt.cached += 1
+    return frame
+
+
+def _write_parsed(frame: pd.DataFrame, cached: Path, lines: int, skip: int) -> None:
+    table = pa.Table.from_pandas(frame, preserve_index=False)
+    table = table.replace_schema_metadata({**(table.schema.metadata or {}),
+                                           b"rpe_lines": str(lines).encode(), b"rpe_skip": str(skip).encode()})
+    tmp = cached.with_suffix(".tmp.parquet")
+    pq.write_table(table, tmp, compression="zstd")
+    tmp.replace(cached)
+
+
+def read_file(path: Path, cache_dir: Path, rpt: LoadReport) -> pd.DataFrame:
+    """One raw file -> trimmed frame, via the local parquet cache."""
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    cached = _cache_path(cache_dir, path)
+    frame = read_parsed(cached, path.name, rpt)
+    if frame is not None:
+        return frame
 
     skip, delim, header_names = _sniff(path)
     rpt.banner_lines += skip
-    parts = []
-    ncols = None
     # Declare the WIDEST line's field count up front. Without it the parser
     # takes the first row's width as law and drops every wider line as bad;
     # a file whose rows widen partway then parses to exactly the rows before
@@ -430,10 +492,14 @@ def read_file(path: Path, cache_dir: Path, rpt: LoadReport) -> pd.DataFrame:
             f"({first_width} fields at the top, up to {widest} later). Read "
             f"with the wider frame; the extra fields are ignored. A file "
             f"stitched from two extracts looks like this.")
-    names = list(range(max(widest, 1)))
+    width = max(widest, 1)
     merchant_at = merchant_position(path, skip, delim, header_names)
     if merchant_at is not None:
         rpt.warnings.append(f"{path.name}: the merchant is in column {merchant_at + 1}, not 6; read from there")
+    layout = list(header_names or COLUMNS)[:width]
+    at = {col: layout.index(col) for col in KEEP if col in layout}
+    if merchant_at is not None and merchant_at < width:
+        at["merchant_name"] = merchant_at
     # QUOTE_NONE is not a preference, it is the fix for issue #179. These
     # extracts do not quote fields; the `"` that appear are inches and stray
     # punctuation inside merchant names (`H-E-B 12" PIZZA`). Under the default
@@ -443,39 +509,46 @@ def read_file(path: Path, cache_dir: Path, rpt: LoadReport) -> pd.DataFrame:
     # -- silently, because a swallow is not a bad line and on_bad_lines never
     # sees it. An unbalanced quote at EOF raises instead; a balanced pair
     # loses everything between them and says nothing.
+    #
+    # Read as codes: each chunk holds every distinct text once, and a date, an amount, a strip or a merchant
+    # key is worked out per distinct text and looked up for the rows. Only the columns kept are read at all.
+    rows, parts, dates, amounts = 0, {c: [] for c in KEEP}, [], []
     for chunk in pd.read_csv(path, sep=delim, header=None, skiprows=skip,
-                             names=names, dtype=str, encoding="latin-1",
+                             names=list(range(width)), usecols=sorted(set(at.values())) or [0],
+                             dtype="category", encoding="latin-1",
                              on_bad_lines="skip", quoting=csv.QUOTE_NONE,
                              chunksize=CHUNK_ROWS, engine="c"):
-        if ncols is None:
-            ncols = first_width or chunk.shape[1]
-        merchant = chunk.iloc[:, merchant_at] if merchant_at is not None and merchant_at < chunk.shape[1] else None
-        if header_names is not None:
-            names = list(header_names) + [f"extra_x{i}" for i in
-                                          range(max(0, chunk.shape[1]
-                                                    - len(header_names)))]
-            chunk.columns = names[:chunk.shape[1]]
-        else:
-            chunk = chunk.iloc[:, :len(COLUMNS)]
-            chunk.columns = COLUMNS[:chunk.shape[1]]
+        rows += len(chunk)
         for col in KEEP:
-            if col not in chunk.columns:
-                chunk[col] = None
-        chunk = chunk[KEEP]
-        if merchant is not None:
-            chunk["merchant_name"] = merchant
-        chunk["amount"] = to_amount(chunk["amount"])
-        chunk["transaction_date"] = pd.to_datetime(chunk["transaction_date"],
-                                                   errors="coerce", format="mixed")
-        chunk["merchant_name"] = chunk["merchant_name"].str.strip()
-        chunk["primary_account_num"] = chunk["primary_account_num"].str.strip()
-        parts.append(chunk)
-    frame = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=KEEP)
+            if col in at:
+                held = chunk[at[col]].cat
+                codes, text = held.codes.to_numpy(), pd.Series(np.asarray(held.categories, dtype=object), dtype=object)
+            else:
+                codes, text = np.full(len(chunk), -1, dtype=np.int8), pd.Series([], dtype=object)
+            if col == "amount":
+                amounts.append(_take(codes, to_amount(text).to_numpy(dtype=float), np.nan))
+            elif col == "transaction_date":
+                when = pd.to_datetime(text, errors="coerce", format="mixed")
+                dates.append(pd.Series(_take(codes, when.to_numpy(), np.datetime64("NaT"))))
+            else:
+                parts[col].append((codes, text.str.strip() if col in ("merchant_name", "primary_account_num") and len(text)
+                                   else text))
+    frame = pd.DataFrame(index=pd.RangeIndex(rows))
+    for col in KEEP:
+        if col == "amount":
+            frame[col] = np.concatenate(amounts) if amounts else np.array([], dtype=float)
+        elif col == "transaction_date":
+            frame[col] = pd.concat(dates, ignore_index=True) if dates else pd.Series([], dtype="datetime64[ns]")
+        else:
+            frame[col] = join_codes(parts.pop(col), ordered=col not in UNSORTED)
     # The raw field is a description; the key is the grouping label.
-    frame["merchant_key"] = merchant_key(frame["merchant_name"]).astype("category")
-    for col in ("transaction_type", "mcc_code", "merchant_id", "card_present"):
-        frame[col] = frame[col].astype("category")
-    frame["source_file"] = path.name
+    name = frame["merchant_name"].cat
+    label = merchant_key(pd.Series(np.append(np.asarray(name.categories, dtype=object), ""), dtype=object))
+    codes = name.codes.to_numpy()
+    frame["merchant_key"] = join_codes([(np.where(codes < 0, len(label) - 1, codes), label)])
+    frame["merchant_key"] = frame["merchant_key"].cat.remove_unused_categories()
+    frame["source_file"] = pd.Categorical.from_codes(np.zeros(rows, dtype=np.int8), pd.Index([path.name], dtype=object))
+    ncols = first_width or width
     if rpt.columns_found is None:
         rpt.columns_found = ncols
     elif ncols != rpt.columns_found:
@@ -514,9 +587,7 @@ def read_file(path: Path, cache_dir: Path, rpt: LoadReport) -> pd.DataFrame:
         # A short frame is never the file. Caching it would serve the short
         # read on every later run as "cached", which is how nine files sat
         # at 1,500,004 rows for weeks.
-        tmp = cached.with_suffix(".tmp.parquet")
-        frame.to_parquet(tmp, index=False)
-        tmp.replace(cached)
+        _write_parsed(frame, cached, lines, skip)
     return frame
 
 
@@ -534,11 +605,25 @@ def load(txn_dir: Path, cache_dir: Path, months: int = 12,
             rpt.files.append(p.name)
         except Exception as exc:
             rpt.warnings.append(f"{p.name}: could not read ({type(exc).__name__}: {exc})")
+    return finish(frames, rpt)
+
+
+def finish(frames: list[pd.DataFrame], rpt: LoadReport) -> tuple[pd.DataFrame, LoadReport]:
+    """The months as one frame, oldest first. `frames` is emptied as it goes: a month's column is let go as
+    soon as it is joined, so two copies of the whole window are never held."""
     if not frames:
         return pd.DataFrame(columns=KEEP), rpt
-    df = pd.concat(frames, ignore_index=True)
-    for col in ("transaction_type", "mcc_code", "merchant_id", "card_present", "source_file", "merchant_key"):
-        df[col] = df[col].astype("category")
+    columns = {}
+    for col in list(frames[0].columns):
+        held = [f.pop(col) for f in frames]
+        if col in CODED:
+            columns[col] = join_codes([(h.cat.codes.to_numpy(), h.cat.categories) for h in held],
+                                      ordered=col not in UNSORTED)
+        else:
+            columns[col] = pd.concat(held, ignore_index=True)
+        del held
+    frames.clear()
+    df = pd.DataFrame(columns, copy=False)
     rpt.rows = len(df)
     bad_dates = int(df["transaction_date"].isna().sum())
     if bad_dates:

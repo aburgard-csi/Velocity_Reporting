@@ -22,6 +22,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from ti.compat import str_values
+
 from .competition import _classify
 
 DEPOSITORY_TIERS = ("National Bank", "Regional Bank", "Local Bank / CU")
@@ -41,7 +43,7 @@ def compute(df: pd.DataFrame, fin_rows: pd.DataFrame, comp_spec: dict,
         return out
     cat = fin_rows["category"]
     kind = fin_rows["kind"]
-    acct = df["primary_account_num"].astype(str)
+    acct = str_values(df["primary_account_num"])
     in_base = acct.isin(account_filter).to_numpy() if account_filter is not None \
         else np.ones(len(df), dtype=bool)
     leak = (cat.notna() & (kind == "leakage")).to_numpy() & in_base
@@ -98,7 +100,7 @@ def compute_from_layers(df: pd.DataFrame, fin_rows: pd.DataFrame, sub: pd.DataFr
     registry could not place (ambiguous) is not named."""
     if df.empty or fin_rows is None or sub is None or not len(sub):
         return {}
-    acct = df["primary_account_num"].astype(str)
+    acct = str_values(df["primary_account_num"])
     in_base = acct.isin(account_filter).to_numpy() if account_filter is not None         else np.ones(len(df), dtype=bool)
     mask = fin_rows["is_card"].to_numpy() & in_base
     if int(mask.sum()) != len(sub):                      # the rows must line up exactly, or say nothing

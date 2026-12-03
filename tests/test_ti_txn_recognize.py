@@ -48,9 +48,8 @@ def test_a_transaction_file_is_read_whatever_it_is_called(root, outer, inner):
     _put(root, outer, inner, BANNER + BODY)
     frame, rpt, said = _load()
     assert len(frame) == 40 and len(rpt.files) == 1
-    again = []
-    txn_stage.stage("9999", 12, ANCHOR, again.append)
-    assert not again, "a second build copies nothing"
+    again, rpt, said = _load()
+    assert not said and rpt.cached == 1 and len(again) == 40, "a second build copies nothing"
 
 
 def test_no_banner_is_judged_by_its_rows(root):

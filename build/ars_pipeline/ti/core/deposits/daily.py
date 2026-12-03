@@ -137,7 +137,16 @@ FAMILIES = ["all", "card", "financial services", "size"]
 def _keyed(series) -> tuple:
     """(row codes, unique normalised keys): `key` run on the distinct ids only, never on every row
     (a transaction file runs to tens of millions of rows; 1798's took most of an hour)."""
-    codes, uniq = pd.factorize(pd.Series(series).to_numpy(), sort=False)
+    series = pd.Series(series)
+    if isinstance(series.dtype, pd.CategoricalDtype):         # the loader's codes, renumbered in the order first seen
+        held = series.cat.codes.to_numpy()
+        codes, seen = pd.factorize(held[held >= 0], sort=False)
+        uniq = np.asarray(series.cat.categories, dtype=object)[seen]
+        rows = np.full(len(held), -1, dtype=np.int64)
+        rows[held >= 0] = codes
+        codes = rows
+    else:
+        codes, uniq = pd.factorize(series.to_numpy(), sort=False)
     k = key(pd.Series(uniq, dtype=object)) if len(uniq) else pd.Series([], dtype=object)
     kc, kuniq = pd.factorize(k.to_numpy(), sort=False)
     rows = np.where(codes >= 0, kc[np.clip(codes, 0, None)] if len(kc) else -1, -1)

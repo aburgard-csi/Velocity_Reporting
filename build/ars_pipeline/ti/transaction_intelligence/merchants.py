@@ -104,7 +104,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
     if not is_card.any():
         warn("merchants: no card rows (PIN/SIG); section skipped")
         return out
-    acct = df["primary_account_num"].astype(str)
+    acct = str_values(df["primary_account_num"])
     in_base = acct.isin(account_filter).to_numpy() if account_filter is not None \
         else np.ones(len(df), dtype=bool)
     card = df[is_card & in_base]
@@ -115,7 +115,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
     amt = card["amount"].abs()
     key = str_values(card["merchant_key"])
     total_spend = float(amt.sum())
-    card_accts = card["primary_account_num"].astype(str)
+    card_accts = str_values(card["primary_account_num"])
     out[K + "card_accounts"] = int(card_accts.nunique())
     out[K + "card_spend"] = round(total_spend)
 
@@ -193,7 +193,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
     # ---- 4. by lens -------------------------------------------------------------
     if lenses is not None:
         all_card = df[is_card]
-        a_acct = all_card["primary_account_num"].astype(str)
+        a_acct = str_values(all_card["primary_account_num"])
         a_amt = all_card["amount"].abs()
         a_key = str_values(all_card["merchant_key"])
         n_months = max(len(months), 1)

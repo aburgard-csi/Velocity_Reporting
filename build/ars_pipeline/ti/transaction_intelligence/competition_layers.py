@@ -359,7 +359,7 @@ def classify_cards(rows, df, base_ids, matcher):
     """The matched card rows of the base, one row per transaction: account, dollars, date, description,
     institution, tier, ambiguous; and the base's card rows, for the unmatched bank-like text."""
     is_card = rows["is_card"].to_numpy()
-    acct = df["primary_account_num"].astype(str)
+    acct = str_values(df["primary_account_num"])
     mask = is_card & acct.isin(base_ids).to_numpy()
     sub = pd.DataFrame({"acct": acct[mask].to_numpy(), "amt": df["amount"].abs().fillna(0.0)[mask].to_numpy(),
                         "date": pd.to_datetime(df["transaction_date"][mask]).to_numpy(),
@@ -401,7 +401,7 @@ def compute(df, rows, lenses, frame, config, anchor_ts, record, book, dict_spec,
     if book is None:
         warn("competition layers: no FDIC/NCUA reference store; the layers are not computed")
         return out
-    base_ids = {str(a) for a in base_ids} if base_ids is not None else set(df["primary_account_num"].astype(str))
+    base_ids = {str(a) for a in base_ids} if base_ids is not None else set(str_values(df["primary_account_num"]))
     reg, matcher, foot, out_of_scope, added, points, district = build_matcher(book, record, config, dict_spec, cfg)
     if not points:
         warn("competition layers: no market record with branch coordinates for this client; the Local "
