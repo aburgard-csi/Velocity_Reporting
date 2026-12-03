@@ -68,7 +68,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, fin_rows: pd.DataFrame | No
         warn("relationship: empty frame; section skipped")
         return out
     channel_all = _channel(df, fin_rows)
-    acct_all = df["primary_account_num"].astype(str)
+    acct_all = str_values(df["primary_account_num"])
     in_base = acct_all.isin(account_filter).to_numpy() if account_filter is not None \
         else np.ones(len(df), dtype=bool)
     sub = df[in_base]
@@ -130,7 +130,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, fin_rows: pd.DataFrame | No
                        "m": month.to_numpy()[tf_mask]})
     months_per = tf.groupby(["acct", "key"], observed=True)["m"].nunique()
     billers = months_per[months_per >= 3].groupby(level=0).size()
-    rec_tok = sub["merchant_name"].astype(str).str.contains("PURCHASE-RECUR", case=False, na=False)
+    rec_tok = str_values(sub["merchant_name"]).str.contains("PURCHASE-RECUR", case=False, na=False)
     card_rec = pd.DataFrame({"acct": acct[rec_tok].to_numpy(),
                              "key": frame["key"].to_numpy()[rec_tok.to_numpy()]})
     card_billers = card_rec.groupby("acct")["key"].nunique() if len(card_rec) else pd.Series(dtype=int)

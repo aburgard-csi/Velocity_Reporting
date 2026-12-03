@@ -89,9 +89,9 @@ def test_staging_a_client_trims_the_cache_first_and_keeps_that_client(monkeypatc
     now = time.time()
     fill(tmp_path / "c", "1075", 1, 40, now)                                   # stale: goes
     monkeypatch.setattr(txn_stage, "_sources", lambda cid: [])
-    txn_stage.stage("1776", log=lambda m: None)
+    txn_stage.window_files("1776", log=lambda m: None)
     assert not os.path.isdir(tmp_path / "c" / "txn_raw" / "1075")
-    assert os.path.isdir(tmp_path / "c" / "txn_raw" / "1776") and (tmp_path / "c" / "used" / "1776").is_file()
+    assert (tmp_path / "c" / "used" / "1776").is_file()
 
 
 def test_sheila_tidies_at_startup_and_by_hand():

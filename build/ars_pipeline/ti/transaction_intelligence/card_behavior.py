@@ -53,7 +53,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
     if not is_card.any():
         warn("card_behavior: no card rows (PIN/SIG); section skipped")
         return out
-    acct_all = df["primary_account_num"].astype(str)
+    acct_all = str_values(df["primary_account_num"])
     in_base = acct_all.isin(account_filter).to_numpy() if account_filter is not None \
         else np.ones(len(df), dtype=bool)
     card = df[is_card & in_base]
@@ -62,7 +62,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
         return out
     out[K + "base_label"] = base_label
     amt = card["amount"].abs()
-    acct = card["primary_account_num"].astype(str)
+    acct = str_values(card["primary_account_num"])
     month = card["transaction_date"].dt.to_period("M")
     n_months = max(int(month.nunique()), 1)
 
@@ -83,7 +83,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
                                        for m, v in md.items()]
 
     # ---- 3. when: weekday x hour-block heat -------------------------------------
-    tok = card["merchant_name"].astype(str).str.extract(_TOKEN)
+    tok = str_values(card["merchant_name"]).str.extract(_TOKEN)
     hours = pd.to_numeric(tok[1], errors="coerce")
     if hours.notna().mean() >= 0.5:
         dow = card["transaction_date"].dt.dayofweek
@@ -125,8 +125,8 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
     if lenses is not None:
         all_card = df[is_card]
         a_amt = all_card["amount"].abs()
-        a_acct = all_card["primary_account_num"].astype(str)
-        a_tok = all_card["merchant_name"].astype(str).str.extract(_TOKEN)[0].astype(str).str.upper()
+        a_acct = str_values(all_card["primary_account_num"])
+        a_tok = str_values(all_card["merchant_name"]).str.extract(_TOKEN)[0].astype(str).str.upper()
         a_rec = a_tok.str.contains("RECUR", na=False)
         by_lens = []
         for ln in lenses.names():

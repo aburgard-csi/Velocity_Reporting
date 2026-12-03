@@ -53,7 +53,7 @@ BAND_COLUMNS = ["band", "accounts", "spend_per_acct", "txns_per_acct_mo",
 def _rows_frame(card: pd.DataFrame, spec: dict) -> pd.DataFrame:
     cats, _method, _cov = _categorize(card, spec, lambda _m: None)
     return pd.DataFrame({
-        "acct": card["primary_account_num"].astype(str).to_numpy(),
+        "acct": str_values(card["primary_account_num"]).to_numpy(),
         "key": str_values(card["merchant_key"]).to_numpy(),
         "amount": card["amount"].abs().to_numpy(),
         "cat": cats.to_numpy(),
@@ -113,7 +113,7 @@ def _mcc_three_ways(per: pd.DataFrame, card: pd.DataFrame, name, K: str) -> dict
     (members). R6 (2026-11-05): ranked by dollars alone, a code with many members and small
     tickets (fast food, transit) never showed. Every row carries all three measures and its
     rank on each, so a code can be read across the three lists; ties break on the lower code."""
-    card_accounts = int(card["primary_account_num"].astype(str).nunique())
+    card_accounts = int(str_values(card["primary_account_num"]).nunique())
     ranks = {}
     for measure, _label in MCC_MEASURES:
         order = per.sort_index().sort_values(measure, ascending=False, kind="mergesort").index
@@ -174,7 +174,7 @@ def _mcc_codes(card: pd.DataFrame, spec: dict, K: str, warn) -> dict:
     ok = mcc.notna()
     per = pd.DataFrame({"code": mcc[ok].astype(int),
                         "amount": card["amount"].abs()[ok],
-                        "acct": card["primary_account_num"].astype(str)[ok]}) \
+                        "acct": str_values(card["primary_account_num"])[ok]}) \
         .groupby("code").agg(accounts=("acct", "nunique"), txns=("amount", "size"),
                              dollars=("amount", "sum"))
     per = per.sort_index().sort_values("dollars", ascending=False, kind="mergesort")
@@ -267,7 +267,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
     K = key_prefix
     typ = str_values(df["transaction_type"], lambda v: v.str.upper())
     is_card = typ.isin(["PIN", "SIG"]).to_numpy()
-    acct_all = df["primary_account_num"].astype(str)
+    acct_all = str_values(df["primary_account_num"])
     in_base = acct_all.isin(account_filter).to_numpy() if account_filter is not None \
         else np.ones(len(df), dtype=bool)
     card = df[is_card & in_base]

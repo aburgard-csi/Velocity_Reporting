@@ -60,17 +60,16 @@ def test_merchant_cleaning_per_distinct_description_matches_row_by_row():
     assert M.merchant_text(desc.iloc[:0]).empty
 
 
-def test_a_month_on_hand_twice_is_staged_once_from_the_copy_already_staged(tmp_path):
+def test_a_month_on_hand_twice_is_read_once_from_the_copy_already_parsed(tmp_path):
     from ti import txn_stage as S
     name = "1798_32175_[2026.09.01][12.31.11]_velocity_monthly_transactions.csv"
-    staged = tmp_path / name
-    staged.write_bytes(b"x" * 10)
-    os.utime(staged, (1_700_000_000, 1_700_000_000))
-    a = (name, 10, 1_700_000_000.0, "the copy staged")
+    parsed = S.loader.cache_path(tmp_path, name, 1_700_000_000, 10)
+    parsed.write_bytes(b"x")
+    a = (name, 10, 1_700_000_000.0, "the copy parsed")
     b = (name, 10, 1_800_000_000.0, "a newer copy")
     other = ("1798_32175_[2026.10.01][12.31.15]_velocity_monthly_transactions.csv", 5, 1.0, "only copy")
     chosen, dupes = S.one_per_name([b, a, other], tmp_path)
-    assert [c[3] for c in chosen] == ["the copy staged", "only copy"] and dupes == {name: 2}
-    staged.unlink()
+    assert [c[3] for c in chosen] == ["the copy parsed", "only copy"] and dupes == {name: 2}
+    parsed.unlink()
     chosen, _ = S.one_per_name([a, b], tmp_path)
     assert [c[3] for c in chosen] == ["a newer copy"]

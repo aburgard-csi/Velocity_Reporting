@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import re
 
+import numpy as np
 import pandas as pd
 
 _CARD_PREFIX = re.compile(
@@ -55,8 +56,11 @@ def _by_unique(desc: pd.Series, fn) -> pd.Series:
     RPE (James Gilmore, 2026-10-29): v5 ran the regexes over every row, and 1798's 23.6M rows ran out of
     memory in financial_services. Every rule here is a function of the description alone, so the result
     is the same row for row; the work is per distinct description, and the rows share its string."""
-    s = desc.fillna("").astype(str)
-    codes, uniq = pd.factorize(s, sort=False)
+    if isinstance(desc.dtype, pd.CategoricalDtype):           # the loader's own codes: nothing to read per row
+        codes = desc.cat.codes.to_numpy()                     # code -1 (no description) -> the last entry, ""
+        uniq = np.append(np.asarray(desc.cat.categories.astype(str), dtype=object), "")
+    else:
+        codes, uniq = pd.factorize(desc.fillna("").astype(str), sort=False)
     mapped = fn(pd.Series(uniq, dtype=object)).to_numpy(dtype=object)
     return pd.Series(mapped[codes], index=desc.index, name=desc.name, dtype=object)
 

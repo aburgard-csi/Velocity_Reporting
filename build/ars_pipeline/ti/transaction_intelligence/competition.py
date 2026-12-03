@@ -203,7 +203,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, fin_rows: pd.Da
     # nan_to_num: a blank amount is $0, never a NaN that poisons the
     # numpy sums (numpy does not skip NaN; round(nan) raises) -- 1585.
     amt = np.nan_to_num(df["amount"].abs().to_numpy())
-    acct = df["primary_account_num"].astype(str)
+    acct = str_values(df["primary_account_num"])
     in_base = acct.isin(account_filter).to_numpy() if account_filter is not None \
         else np.ones(len(df), dtype=bool)
 

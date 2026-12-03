@@ -3,13 +3,15 @@ txn_stage.py — the client's transaction files, where v5's loader can read them
 
 RPE keeps each monthly transaction file zipped, one per zip, in `Inputs/Txn Files/<id>/` on the
 share (a few the share refuses to hold zipped sit there raw; `rpe_env.txn_files` lists both). v5's
-loader (`ti/transaction_intelligence/loader.py`, unchanged) reads plain files from a folder and
-caches each as parquet keyed on the file's name, modified time and size.
+loader (`ti/transaction_intelligence/loader.py`) reads plain files from a folder and caches each as
+parquet keyed on the file's name, modified time and size.
 
-So the files inside the window are copied out ONCE into a local staging folder, each given the
-zip entry's own date as its modified time. The cache keys are then the same on every build: the
-share (about 3 MB/s) is read once per new file, and every later build reads the local parquet.
-Files that fall out of the window are removed from staging; the share copy is never touched.
+So each file inside the window is copied out ONCE into a local staging folder, given the zip
+entry's own date as its modified time, parsed, and let go: the parquet is kept, with the raw
+file's line count in it, and the raw text is not (1100's twelve months are about 7 GB of text).
+The share (about 3 MB/s) is read once per new file, and every later build reads the parquet.
+Parsed months older than the window, and those an older loader wrote, are removed. The share
+copy is never touched.
 
 A file whose name does not say what it is (`<id>_velmtf.txt`, `<id>_combined - 0126.csv`, a zip member with
 no extension) is judged by its contents: the export's own banner line names the file type and the day it
@@ -184,11 +186,11 @@ def recognized(client_id, months: int, anchor, log=print):
     return out
 
 
-def one_per_name(sources, staged):
-    """One source per file name: the copy already staged when one matches it (no copy, and the parquet
-    cache keeps its key), else the newest. A month on hand twice (1798, 2026-10-29: a 12-month zip, the
-    same 12 CSVs unzipped beside it, and three older monthly zips) was staged once per copy, each over the
-    last, so every build re-copied it from the share and re-parsed it. Returns (chosen, {name: copies})."""
+def one_per_name(sources, parsed):
+    """One source per file name: the copy already parsed when one matches it (no copy, no second parse),
+    else the newest. A month on hand twice (1798, 2026-10-29: a 12-month zip, the same 12 CSVs unzipped beside
+    it, and three older monthly zips) was staged once per copy, each over the last, so every build re-copied it
+    from the share and re-parsed it. Returns (chosen, {name: copies})."""
     by_name = {}
     for src in sources:
         by_name.setdefault(src[0], []).append(src)
@@ -196,15 +198,13 @@ def one_per_name(sources, staged):
     for name, group in by_name.items():
         if len(group) > 1:
             dupes[name] = len(group)
-        d = Path(staged) / name
-        st = d.stat() if d.is_file() else None
-        same = [g for g in group if st and st.st_size == g[1] and int(st.st_mtime) == int(g[2])]
+        same = [g for g in group if loader.cache_path(parsed, name, g[2], g[1]).is_file()]
         chosen.append(same[0] if same else max(group, key=lambda g: g[2]))
     return chosen, dupes
 
 
-def stage(client_id, months: int = 12, anchor=None, log=print) -> Path:
-    """The staging folder for the client, holding exactly the window's transaction files.
+def window_files(client_id, months: int = 12, anchor=None, log=print):
+    """The window's transaction files, oldest first, each once: [(name, size, mtime epoch, opener)].
 
     The cache is kept inside local_cache's size and age limits first (2026-11-03): the client being built is never
     evicted, the clients least recently used go, so the disk does not fill with every client Sheila has ever built."""
@@ -214,32 +214,99 @@ def stage(client_id, months: int = 12, anchor=None, log=print) -> Path:
         local_cache.trim_ti_cache(keep=client_id, log=log)
     except OSError as e:                                  # a locked file must not stop a build
         log(f"could not trim the Transaction Intelligence cache: {e}")
-    target = staged_dir(client_id)
-    target.mkdir(parents=True, exist_ok=True)
-    keep = set()
-    sources = recognized(client_id, months, anchor, log)
-    sources, dupes = one_per_name(sources, target)
+    sources, dupes = one_per_name(recognized(client_id, months, anchor, log), parquet_dir(client_id))
     if dupes:
         log(f"{len(dupes)} month(s) are in Inputs/Txn Files/{client_id} more than once "
             f"({sum(dupes.values())} copies); one copy of each is read")
-    for name, size, stamp, opener in sources:
-        keep.add(name)
-        dest = target / name
-        if dest.is_file() and dest.stat().st_size == size and int(dest.stat().st_mtime) == int(stamp):
-            continue
-        part = dest.with_name(dest.name + ".part")
-        with opener() as src, open(part, "wb") as fh:
-            shutil.copyfileobj(src, fh, 1 << 20)
-        os.utime(part, (stamp, stamp))
-        os.replace(part, dest)
-        log(f"staged {name} ({size / 1e6:,.0f} MB)")
-    for old in target.iterdir():
-        if old.is_file() and old.name not in keep:
+    return sorted(sources, key=lambda s: (loader.file_date(Path(s[0])), s[0]))
+
+
+def copy_out(client_id, source, log=print) -> Path:
+    """The raw file in the staging folder, its modified time the zip entry's own."""
+    name, size, stamp, opener = source
+    dest = staged_dir(client_id) / name
+    if dest.is_file() and dest.stat().st_size == size and int(dest.stat().st_mtime) == int(stamp):
+        return dest
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    part = dest.with_name(dest.name + ".part")
+    with opener() as src, open(part, "wb") as fh:
+        shutil.copyfileobj(src, fh, 1 << 20)
+    os.utime(part, (stamp, stamp))
+    os.replace(part, dest)
+    log(f"staged {name} ({size / 1e6:,.0f} MB)")
+    return dest
+
+
+READ_AHEAD = 6            # months copied at once; the share gives several readers more than it gives one
+
+
+class _Ahead:
+    """The months with no parsed copy yet, copied out in the background while the one before is parsed. Never more than
+    READ_AHEAD are on their way or waiting, so the raw text of a whole window is never on the disk together."""
+
+    def __init__(self, client_id, sources, log):
+        from concurrent.futures import ThreadPoolExecutor
+        self.pool = ThreadPoolExecutor(READ_AHEAD)
+        self.start = lambda source: self.pool.submit(copy_out, client_id, source, log)
+        self.waiting = [s for s in sources if not loader.cache_path(parquet_dir(client_id), s[0], s[2], s[1]).exists()]
+        self.coming = {}
+        self._more()
+
+    def _more(self):
+        while self.waiting and len(self.coming) < READ_AHEAD:
+            source = self.waiting.pop(0)
+            self.coming[source[0]] = self.start(source)
+
+    def take(self, source):
+        """The raw file, waited for; a month that was not on its way (its parsed copy could not be used) is copied now."""
+        job = self.coming.pop(source[0], None) or self.start(source)
+        self._more()
+        return job.result()
+
+    def close(self):
+        self.pool.shutdown(wait=True, cancel_futures=True)
+
+
+def _tidy(client_id, sources):
+    """Remove what no later build of this client would read: raw text a parsed copy replaced or that is out of
+    the window, and parsed months an older loader wrote or that the window has moved past."""
+    names = {s[0] for s in sources}
+    parsed = {loader.cache_path(parquet_dir(client_id), n, t, size).name for n, size, t, _ in sources}
+    oldest = min(loader.file_date(Path(n)) for n in names)
+    for folder, keep in ((staged_dir(client_id), names), (parquet_dir(client_id), parsed)):
+        for old in folder.iterdir() if folder.is_dir() else ():
+            if not old.is_file() or old.name in keep:
+                continue
+            made = loader.file_date(Path(old.name.rsplit(".", 4)[0] + ".txt")) if folder == parquet_dir(client_id) else None
+            if made and made > oldest and old.name.endswith(f".v{loader.CACHE_VERSION}.parquet"):
+                continue                                   # a newer month, parsed for a later cycle
             old.unlink()
-    return target
 
 
 def load(client_id, months: int = 12, anchor=None, log=print):
-    """(frame, LoadReport) for the client's window, through v5's loader and its parquet cache."""
-    folder = stage(client_id, months, anchor, log)
-    return loader.load(folder, parquet_dir(client_id), months=months, anchor=anchor)
+    """(frame, LoadReport) for the client's window: each month from its parsed copy, or read from the share once."""
+    rpt, frames = loader.LoadReport(), []
+    sources = window_files(client_id, months, anchor, log)
+    ahead = _Ahead(client_id, sources, log)
+    for source in sources:
+        name, size, stamp, _ = source
+        cached = loader.cache_path(parquet_dir(client_id), name, stamp, size)
+        try:
+            frame = loader.read_parsed(cached, name, rpt)
+            if frame is None:
+                raw = ahead.take(source)
+                frame = loader.read_file(raw, parquet_dir(client_id), rpt)
+                if cached.exists():                        # a short read is not kept, so its raw file stays
+                    raw.unlink()
+        except Exception as exc:
+            rpt.warnings.append(f"{name}: could not read ({type(exc).__name__}: {exc})")
+            continue
+        frames.append(frame)
+        rpt.files.append(name)
+        del frame
+    ahead.close()
+    if not sources:
+        rpt.warnings.append(f"no transaction files found in {staged_dir(client_id)}")
+    else:
+        _tidy(client_id, sources)                          # never on an empty listing: a share that did not answer
+    return loader.finish(frames, rpt)

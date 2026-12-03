@@ -253,7 +253,7 @@ def mapping_audit(ctx):
     df = ctx.txn
     is_card = str_values(df["transaction_type"], lambda v: v.str.upper()).isin(["PIN", "SIG"])
     if personal is not None:
-        is_card &= df["primary_account_num"].astype(str).isin(personal)
+        is_card &= str_values(df["primary_account_num"]).isin(personal)
     card = df[is_card]
     if not len(card):
         return {}
