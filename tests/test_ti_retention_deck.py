@@ -233,6 +233,7 @@ def test_the_branch_headline_names_branches_and_no_branch_at_zero_is_the_benchma
     from ti.deck import headlines
     m = {"attrition_rate": 5.3, "attrition_branch_worst": ["180", 8.6, 1763], "attrition_branch_best": ["170", 0.0, 747]}
     assert headlines.attrition_branch(m)[0] == "Branch 180 runs 8.6% attrition; the book runs 5.3%"
+    assert headlines.attrition_branch(m)[1].startswith("3.3 points above the book")
     m["attrition_branch_best"] = ["Main Street", 2.1, 747]
     assert headlines.attrition_branch(m)[0] == "Main Street keeps attrition to 2.1%; Branch 180 runs 8.6%"
 

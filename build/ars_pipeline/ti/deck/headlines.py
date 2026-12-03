@@ -785,12 +785,14 @@ def attrition_branch(m: dict) -> tuple[str, str] | None:
     if not worst or not best:
         return None
     book = m.get("attrition_rate")
+    spread = f"a {worst[1] - best[1]:.1f}-pt spread"
     if best[1] == 0 and book is not None:       # a branch where nobody closed is no benchmark; the book is
+        spread = f"{worst[1] - book:.1f} points above the book"
         head = f"{branch_name(worst[0])} runs {worst[1]:.1f}% attrition; the book runs {book:.1f}%"
     else:
         head = (f"{branch_name(best[0])} keeps attrition to {best[1]:.1f}%; {branch_name(worst[0])} "
                 f"runs {worst[1]:.1f}%")
-    sub = (f"a {worst[1] - best[1]:.1f}-pt spread; closures over the "
+    sub = (f"{spread}; closures over the "
            f"12-month window; only branches with 150+ at-risk accounts "
            f"are rated")
     return head, sub

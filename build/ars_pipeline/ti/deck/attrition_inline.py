@@ -33,10 +33,11 @@ OUTCOME_GROUPS = ("closed", "still_open", "recently_inactive", "declining")
 
 
 def _named_groups(al):
-    """The groups worth comparing: those with a rate, without the ones the outcome itself defines, and ICS direct mail
-    only where it is not every ICS account."""
+    """The groups worth comparing: those with a rate, without the ones the outcome itself defines, personal only where it
+    is not the whole book, and ICS direct mail only where it is not every ICS account."""
     ics = next((r for r in al if r[0] == "ics"), None)
-    return [r for r in al if r[0] != "all" and r[6] is not None and r[0] not in OUTCOME_GROUPS
+    book = next((r for r in al if r[0] == "all"), None)
+    return [r for r in al if r[0] != "all" and not (r[0] == "personal" and book is not None and list(r[2:]) == list(book[2:])) and r[6] is not None and r[0] not in OUTCOME_GROUPS
             and not (r[0] == "ics_dm" and ics is not None and list(r[2:]) == list(ics[2:]))]
 
 
@@ -71,7 +72,7 @@ def attrition_branch(h, m) -> str | None:
     if path:
         h["chart_left"](s, path, top, right)
     h["text"](s, h["MARGIN_L"] + 0.02, FOOT_Y, h["CONTENT_W"], 0.3,
-              "Bar is the closure rate; the figure inside is closures. "
+              "Bars: 12-month closure rate. "
               "Small branches swing hard -- only branches with 150+ "
               "at risk are charted or ranked.", size=FOOT_PT, color=h["GREY"])
     return None
@@ -148,7 +149,7 @@ def attrition_branch_and_group(h, m) -> str | None:
     if path:
         h["chart_left"](s, path, top, table_left - 0.25)
     h["text"](s, h["MARGIN_L"] + 0.02, FOOT_Y, h["CONTENT_W"], 0.3,
-              "Bars: 12-month closure rate by branch, closures inside; only branches with 150+ at risk "
+              "Bars: 12-month closure rate by branch; only branches with 150+ at risk "
               "are charted. Table: groups overlap, so they do not sum to the book.",
               size=FOOT_PT, color=h["GREY"])
     return None
