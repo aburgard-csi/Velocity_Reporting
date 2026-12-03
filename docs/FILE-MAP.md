@@ -220,7 +220,8 @@ This is the readme index — update it whenever files are added, removed, or mov
   never delivered or combined. `docs/migration/DUPLICATES.md` records where the cut overlaps this repo.
   `ti/deck/` holds v5's chart renderers, headlines and copy rules (palette and face from `brand` /
   `use_font`) and `helpers.py`, the helper bundle v5's slide builders draw through, on RPE's anatomy.
-  `ti/transaction_intelligence/` holds v5's transaction-file analyses; `ti/txn_stage.py` stages the
+  `ti/transaction_intelligence/` holds v5's transaction-file analyses; `ti/completeness.py` lists the months, deposits file or ODD a build is missing;
+  `ti/txn_stage.py` stages the
   window's zipped files from `Inputs/Txn Files/<id>/` once into a local cache for v5's loader;
   `ti/txn_sections.py` is v5's transaction run one section at a time, in v5's order;
   `ti/dictionaries/` the three reference dictionaries the transaction analyses classify against

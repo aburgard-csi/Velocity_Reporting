@@ -97,6 +97,17 @@ def _rename(columns) -> dict:
     return out
 
 
+def _separator(path: Path) -> str:
+    """The header line's own separator. The extension does not say: one client's tab-separated rows arrive
+    in a .csv, and read on commas no column matched, so the file parsed to nothing (2026-12-02)."""
+    with open(path, encoding="utf-8-sig", errors="replace") as fh:
+        head = fh.readline()
+    tabs, commas = head.count("\t"), head.count(",")
+    if tabs != commas:
+        return "\t" if tabs > commas else ","
+    return "\t" if path.suffix.lower() in (".tsv", ".txt") else ","
+
+
 def load(path: Path, cache_dir: Path | None, report: LoadReport) -> pd.DataFrame:
     """One deposits file -> a trimmed frame, via the local parquet cache."""
     path = Path(path)
@@ -106,7 +117,7 @@ def load(path: Path, cache_dir: Path | None, report: LoadReport) -> pd.DataFrame
         frame = pd.read_parquet(cached)
         report.cached = True
     else:
-        sep = "\t" if path.suffix.lower() in (".tsv", ".txt") else ","
+        sep = _separator(path)
         chunks = []
         for chunk in pd.read_csv(path, sep=sep, chunksize=CHUNK_ROWS,
                                  engine="c", dtype=str,

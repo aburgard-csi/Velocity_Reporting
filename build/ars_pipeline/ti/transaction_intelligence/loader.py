@@ -33,7 +33,7 @@ import pandas as pd
 
 from .merchant import merchant_key
 
-CACHE_VERSION = 7  # v7: merchant_key drops a doubled prefix (RPE, 2026-10-26); v6: QUOTE_NONE -- every v5 cache was parsed with quoting on
+CACHE_VERSION = 8  # v8: unmapped headers by position, amounts with thousands commas, the merchant's own column (RPE, 2026-12-02); v7: merchant_key drops a doubled prefix (RPE, 2026-10-26); v6: QUOTE_NONE -- every v5 cache was parsed with quoting on
                    # bump when the cached frame's columns OR the parse change
 
 COLUMNS = ["transaction_date", "primary_account_num", "transaction_type", "amount",
@@ -224,6 +224,15 @@ def _names_from_header(cells: list[str]) -> list[str]:
             names.append("primary_account_num")
         else:
             names.append(f"extra_{i}")
+    # The contract's first six columns come in one order in every named layout seen; only their wording differs
+    # ("Date of Transaction", "Primary Account #", "ACCT NBR", "Transaction Amount (DDHI)", "STMT MSG"). One that
+    # matched no known header is taken by its position, never over one that did. Before, such a file's dates
+    # or accounts were all blank and every row was dropped (2026-12-02).
+    for i, target in enumerate(COLUMNS[:6]):
+        if target == "merchant_name" and "terminal_location_1" in names:
+            continue
+        if i < len(names) and names[i] == f"extra_{i}" and target not in names:
+            names[i] = target
     if "merchant_name" not in names and "terminal_location_1" in names:
         # 1585 carries no Merchant Name column; the description lives in
         # Terminal Location 1 (city / phone in Terminal Location 2)
@@ -256,6 +265,52 @@ def _sniff(path: Path) -> tuple[int, str, list[str] | None]:
         return skip + 1, delim, _names_from_header(cells)
     return skip, delim, None
 
+
+
+CARD_RAILS = {"PIN", "SIG"}
+MERCHANT_SAMPLE = 3_000_000       # bytes of the file read to find the merchant's column
+MERCHANT_MIN_ROWS = 20
+
+
+def merchant_position(path: Path, skip: int, delim: str, names: list[str] | None) -> int | None:
+    """The column the merchant is really in, when it is not where the layout says; None to keep the layout.
+
+    Some cores put a reference number, or only the city, where the contract puts the merchant, and the merchant
+    one column on (Terminal Location 2) or in Merchant ID. Judged on the file's own card rows: the other column
+    reads as words on nine rows in ten, and the contract's own does not (2026-12-02)."""
+    layout = names or COLUMNS
+    if "merchant_name" not in layout or "transaction_type" not in layout:
+        return None
+    here, rail = layout.index("merchant_name"), layout.index("transaction_type")
+    with open(path, "rb") as fh:
+        lines = fh.read(MERCHANT_SAMPLE).decode("latin-1").split("\n")[skip:-1]
+    rows = [r for r in (ln.split(delim) for ln in lines)
+            if len(r) > max(here, rail) and r[rail].strip().upper() in CARD_RAILS]
+    if len(rows) < MERCHANT_MIN_ROWS:
+        return None
+
+    if here != 5:                  # a layout that names its merchant elsewhere says where it is
+        return None
+
+    def words(i):
+        return sum(1 for r in rows if i < len(r) and sum(ch.isalpha() for ch in r[i]) >= 3) / len(rows)
+
+    def more_names(i):             # a network code ("NETC" on every row) is words too, and is one value
+        return (len({r[i].strip() for r in rows if i < len(r)}) > len({r[here].strip() for r in rows}))
+    if words(8) >= 0.9 and more_names(8):            # Merchant ID holds names, not numbers
+        return 8
+    if words(6) >= 0.9 and words(here) < 0.75 and more_names(6):
+        return 6
+    return None
+
+
+def to_amount(col: pd.Series) -> pd.Series:
+    """Numbers, with "1,390.83" and "$5.00" read as what they are: they were blank, and counted as $0."""
+    out = pd.to_numeric(col, errors="coerce")
+    odd = out.isna() & col.notna()
+    if odd.any():
+        out[odd] = pd.to_numeric(col[odd].str.replace(r"[$,\s]", "", regex=True), errors="coerce")
+    return out
 
 
 def source_lines(path: Path) -> int:
@@ -376,6 +431,9 @@ def read_file(path: Path, cache_dir: Path, rpt: LoadReport) -> pd.DataFrame:
             f"with the wider frame; the extra fields are ignored. A file "
             f"stitched from two extracts looks like this.")
     names = list(range(max(widest, 1)))
+    merchant_at = merchant_position(path, skip, delim, header_names)
+    if merchant_at is not None:
+        rpt.warnings.append(f"{path.name}: the merchant is in column {merchant_at + 1}, not 6; read from there")
     # QUOTE_NONE is not a preference, it is the fix for issue #179. These
     # extracts do not quote fields; the `"` that appear are inches and stray
     # punctuation inside merchant names (`H-E-B 12" PIZZA`). Under the default
@@ -391,6 +449,7 @@ def read_file(path: Path, cache_dir: Path, rpt: LoadReport) -> pd.DataFrame:
                              chunksize=CHUNK_ROWS, engine="c"):
         if ncols is None:
             ncols = first_width or chunk.shape[1]
+        merchant = chunk.iloc[:, merchant_at] if merchant_at is not None and merchant_at < chunk.shape[1] else None
         if header_names is not None:
             names = list(header_names) + [f"extra_x{i}" for i in
                                           range(max(0, chunk.shape[1]
@@ -403,7 +462,9 @@ def read_file(path: Path, cache_dir: Path, rpt: LoadReport) -> pd.DataFrame:
             if col not in chunk.columns:
                 chunk[col] = None
         chunk = chunk[KEEP]
-        chunk["amount"] = pd.to_numeric(chunk["amount"], errors="coerce")
+        if merchant is not None:
+            chunk["merchant_name"] = merchant
+        chunk["amount"] = to_amount(chunk["amount"])
         chunk["transaction_date"] = pd.to_datetime(chunk["transaction_date"],
                                                    errors="coerce", format="mixed")
         chunk["merchant_name"] = chunk["merchant_name"].str.strip()

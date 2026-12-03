@@ -133,7 +133,7 @@ class _Clock:
         print(f"[time] {step}: {self.times[step]:,.1f} s{mem}", flush=True)
 
 
-def compute_pack(client_id, period, name, ics=False, lists_dir=None, prior_pack=None):
+def compute_pack(client_id, period, name, ics=False, lists_dir=None, prior_pack=None, require_complete=False):
     """The cut's data pack for one client: sources, data month, figures, and every warning."""
     import pandas as pd
     from ti import config, cut, lens, odd
@@ -187,6 +187,13 @@ def compute_pack(client_id, period, name, ics=False, lists_dir=None, prior_pack=
     attach_txn(ctx, warnings, months=months, period=period)
     clock.lap(f"transaction files loaded ({ctx.txn_report.rows:,} rows)" if ctx.txn_report is not None
               else "transaction files (none)")
+    from ti import completeness
+    metrics["input_gaps"] = completeness.gaps(period, months, anchor, getattr(ctx, "txn_window", None), ctx.txn,
+                                              cfg.get("_deposit_raw"))
+    for gap in metrics["input_gaps"]:
+        print(f"{client_id}: INPUT GAP: {gap}", flush=True)
+    if require_complete and metrics["input_gaps"]:
+        raise SystemExit(f"client {client_id}: not built, the inputs are incomplete: {'; '.join(metrics['input_gaps'])}")
     if ctx.txn_report is not None:
         metrics.update({"txn_files_loaded": ctx.txn_report.files, "txn_rows": ctx.txn_report.rows,
                         "txn_anchor": f"{ctx.anchor_ts:%Y-%m}", **(getattr(ctx, "txn_window", None) or {})})
@@ -292,6 +299,9 @@ def main(argv=None):
                          "competition layers")
     ap.add_argument("--from-pack", action="store_true",
                     help="draw the decks from the ti_pack.json in <out dir>; compute nothing")
+    ap.add_argument("--require-complete", action="store_true",
+                    help="stop before any figure is computed when a month of transactions, the deposits file or the "
+                         "matching ODD is missing (ti/completeness.py); without it each gap is named and the build goes on")
     a = ap.parse_args(argv)
 
     from ti import cut
@@ -305,7 +315,7 @@ def main(argv=None):
         print(f"figures from the pack computed {pack.get('computed')}: nothing recomputed", flush=True)
     else:
         pack = compute_pack(a.client_id, a.period, a.client_name, ics=a.ics, lists_dir=out / "lists",
-                            prior_pack=a.prior_pack)
+                            prior_pack=a.prior_pack, require_complete=a.require_complete)
         # v5's analyst tables (ti/monthly_analysis/tables.py): every tabular figure that declares its
         # columns, as a CSV under out/tables, so a number on a slide can be checked row by row. The
         # names v5 never declared come from ti/table_columns.py, on the way in only (the pack is untouched).

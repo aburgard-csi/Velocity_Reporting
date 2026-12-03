@@ -15,6 +15,20 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-02 — Transaction Intelligence: every transaction file on hand is read, and read right
+
+Summary: Transaction Intelligence now reads transaction files it used to skip or misread. Some clients' decks will show more months, more accounts, or larger purchases than before. Each build also names any month, deposits file or ODD extract it is missing.
+
+Figures change for the clients named in the pull request. A survey of the 591 files on hand for 82 clients found:
+- **80 files were skipped for their names** (15 clients). The name inside the zip had to say "tran", end in .txt or .csv and carry a date. `ti/txn_stage.py` now judges any other file by its own first line, which names the file type and the day it was made, as `scripts/land_txn_files.py` reads it; with no such line, by its rows. The other 15 skipped files are 13 account master files, one Excel file and one second copy of a month; the build log names them. A month sent twice under two names is read once.
+- **Headers the loader did not know** (`loader._names_from_header`): "Date of Transaction", "Primary Account #", "ACCT NBR", "Transaction Amount (DDHI)" and others left the date or the account blank, and every row was dropped. The contract's first six columns are now taken by position when their header matches nothing. Eleven clients' newest accepted file had no usable row before.
+- **Amounts of $1,000 or more written "1,390.83"** were read as blank and counted as $0. They are read as numbers.
+- **Merchants in another column** (`loader.merchant_position`): where the merchant column holds a reference number or only a city, and the next column or Merchant ID holds the names, the names are read. Judged on the file's own card rows.
+- **Deposits** (`ti/core/deposits/load.py`): the separator is read from the header line, not the extension. A tab-separated file named .csv parsed to nothing.
+- **Gaps** (`ti/completeness.py`): a missing month, deposits file or matching ODD is in the pack as `input_gaps` and in the log as `INPUT GAP`. `ti_build.py --require-complete` stops on any of them before a figure is computed. It is off by default: 3 of 81 clients have all 12 months of the Nov 2025 to Oct 2026 window.
+- The parsed copies are re-made once (`CACHE_VERSION` 8), so each client's next build reads its files again.
+- `tests/test_ti_txn_recognize.py`, `tests/test_ti_deposits_input.py`.
+
 ## 2026-12-02 — CSM Sheila: picking a cycle sticks even while the list is refreshing (`scripts/ars_launcher_web.py`)
 
 Summary: Choosing an earlier cycle from the menu at the top right of CSM Sheila now always switches to it. Before, if the client list happened to be refreshing at that moment, Sheila could jump straight back to the current month.
