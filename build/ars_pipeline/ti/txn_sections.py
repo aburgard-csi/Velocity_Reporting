@@ -207,6 +207,7 @@ def competition_layers(ctx):
     # hand-offs to the analysis modules, never written to the pack
     parts = tuple(out.pop(k, None) for k in ("_cl_sub", "_cl_matched", "_cl_active", "_cl_sets"))
     ctx.shared["cl_parts"] = parts
+    ctx.shared["cl_tools"] = out.pop("_cl_tools", None)
     if out and parts[1] is not None:
         from ti.transaction_intelligence import competition_layers_modules as CLM
         points = [(b["lat"], b["lon"]) for b in (record or {}).get("branches") or [] if b.get("lat") is not None]
@@ -243,6 +244,40 @@ def institution_view(ctx):
             return out
     return IV.compute(ctx.txn, ctx.shared.get("fin_rows"), ctx.shared.get("comp_spec"),
                       account_filter=personal)
+
+
+def attrition_behaviors(ctx):
+    """anr_*: every behavior joined per account to whether it closed and whether it is fading
+    (transaction_intelligence/attrition_behaviors.py). Reads the row classification and the Competition
+    layers' matched rows; only the accounts the layers leave out (business) are matched here."""
+    import pandas as pd
+    from ti import odd_sections
+    from ti.transaction_intelligence import attrition_behaviors as AB, competition_layers as CL, merchants as M
+    rows, parts, tools = ctx.shared.get("fin_rows"), ctx.shared.get("cl_parts"), ctx.shared.get("cl_tools")
+    if ctx.frame is None or rows is None or not parts or parts[0] is None or not tools:
+        ctx.warn("attrition behaviors: the Competition layers did not run; the joined attrition figures are not computed")
+        return {}
+    split = pd.Timestamp(ctx.anchor_ts) - pd.DateOffset(months=AB.SPLIT_MONTHS)
+    if not (parts[0]["date"] < split).any():
+        ctx.warn(f"attrition behaviors: no card rows before {split:%Y-%m-%d}; behaviors before closure cannot be read")
+        return {}
+    odd_sections._deposits(ctx)
+    personal, _business, _label = base_accounts(ctx)
+    reg, matcher, foot = tools
+    acc = AB.accounts(ctx)
+    frames = [parts[0]]
+    rest = acc.index.difference(pd.Index(personal)) if personal is not None else acc.index[:0]
+    if len(rest):                                          # the accounts the layers leave out, matched the same way
+        frames.append(CL.classify_cards(rows, ctx.txn, set(rest), matcher))
+    sub = AB.join_rows([f for f in frames if len(f)])
+    named = sub[sub["inst"].notna()].drop_duplicates("inst")
+    miles = {n: CL.nearest_miles(n, k, reg, foot) for n, k in zip(named["inst"].astype(object), named["key"].astype(object))}
+    spec = ctx.shared.get("mch_spec") or M.load_categories(dictionaries.folder())
+    acc, sources = AB.account_table(ctx, acc, rows, sub, miles, spec)
+    ctx.shared["account_table"] = acc
+    if ctx.shared.get("lists_dir"):
+        AB.write_list(acc, ctx.shared["lists_dir"])
+    return AB.compute(acc, sources, (ctx.config or {}).get("BranchMapping"))
 
 
 def mapping_audit(ctx):

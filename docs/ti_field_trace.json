@@ -41,6 +41,7 @@
    ],
    "kept": true,
    "read_in": [
+    "attrition_behaviors._payment_behaviors",
     "card_behavior.compute",
     "competition.compute",
     "competition_layers.classify_cards",
@@ -301,6 +302,27 @@
      "slides": []
     },
     {
+     "section": "attrition_behaviors",
+     "read_in": [
+      "attrition_behaviors._payment_behaviors",
+      "competition_layers.classify_cards"
+     ],
+     "via": [],
+     "pack_keys": [
+      "anr_branches",
+      "anr_by_month",
+      "anr_closure",
+      "anr_closure_without_outlier",
+      "anr_cohort",
+      "anr_fading",
+      "anr_groups",
+      "anr_outlier",
+      "anr_scope"
+     ],
+     "handoffs": [],
+     "slides": []
+    },
+    {
      "section": "merchants",
      "read_in": [
       "merchants.compute"
@@ -535,6 +557,7 @@
    ],
    "kept": true,
    "read_in": [
+    "attrition_behaviors._payment_behaviors",
     "card_behavior.compute",
     "competition.compute",
     "competition_layers.classify_cards",
@@ -808,6 +831,27 @@
       "fininst_by_category",
       "fininst_matrix",
       "fininst_named_accounts"
+     ],
+     "handoffs": [],
+     "slides": []
+    },
+    {
+     "section": "attrition_behaviors",
+     "read_in": [
+      "attrition_behaviors._payment_behaviors",
+      "competition_layers.classify_cards"
+     ],
+     "via": [],
+     "pack_keys": [
+      "anr_branches",
+      "anr_by_month",
+      "anr_closure",
+      "anr_closure_without_outlier",
+      "anr_cohort",
+      "anr_fading",
+      "anr_groups",
+      "anr_outlier",
+      "anr_scope"
      ],
      "handoffs": [],
      "slides": []
@@ -1316,6 +1360,26 @@
       "fininst_by_category",
       "fininst_matrix",
       "fininst_named_accounts"
+     ],
+     "handoffs": [],
+     "slides": []
+    },
+    {
+     "section": "attrition_behaviors",
+     "read_in": [
+      "competition_layers.classify_cards"
+     ],
+     "via": [],
+     "pack_keys": [
+      "anr_branches",
+      "anr_by_month",
+      "anr_closure",
+      "anr_closure_without_outlier",
+      "anr_cohort",
+      "anr_fading",
+      "anr_groups",
+      "anr_outlier",
+      "anr_scope"
      ],
      "handoffs": [],
      "slides": []
@@ -1881,6 +1945,26 @@
      "slides": []
     },
     {
+     "section": "attrition_behaviors",
+     "read_in": [
+      "competition_layers.classify_cards"
+     ],
+     "via": [],
+     "pack_keys": [
+      "anr_branches",
+      "anr_by_month",
+      "anr_closure",
+      "anr_closure_without_outlier",
+      "anr_cohort",
+      "anr_fading",
+      "anr_groups",
+      "anr_outlier",
+      "anr_scope"
+     ],
+     "handoffs": [],
+     "slides": []
+    },
+    {
      "section": "merchants",
      "read_in": [
       "merchants.compute"
@@ -2171,6 +2255,7 @@
    ],
    "kept": true,
    "read_in": [
+    "attrition_behaviors._payment_behaviors",
     "merchant_profiles._mcc_codes",
     "merchants.mcc_numbers",
     "portfolio.compute"
@@ -2184,6 +2269,27 @@
      "via": [],
      "pack_keys": [
       "txn_mcc_coverage_pct"
+     ],
+     "handoffs": [],
+     "slides": []
+    },
+    {
+     "section": "attrition_behaviors",
+     "read_in": [
+      "attrition_behaviors._payment_behaviors",
+      "merchants.mcc_numbers"
+     ],
+     "via": [],
+     "pack_keys": [
+      "anr_branches",
+      "anr_by_month",
+      "anr_closure",
+      "anr_closure_without_outlier",
+      "anr_cohort",
+      "anr_fading",
+      "anr_groups",
+      "anr_outlier",
+      "anr_scope"
      ],
      "handoffs": [],
      "slides": []
@@ -2273,6 +2379,7 @@
    ],
    "kept": true,
    "read_in": [
+    "attrition_behaviors._payment_behaviors",
     "card_behavior.compute",
     "competition.name_rows",
     "financial_services.classify_rows",
@@ -2535,6 +2642,26 @@
       "fininst_by_category",
       "fininst_matrix",
       "fininst_named_accounts"
+     ],
+     "handoffs": [],
+     "slides": []
+    },
+    {
+     "section": "attrition_behaviors",
+     "read_in": [
+      "attrition_behaviors._payment_behaviors"
+     ],
+     "via": [],
+     "pack_keys": [
+      "anr_branches",
+      "anr_by_month",
+      "anr_closure",
+      "anr_closure_without_outlier",
+      "anr_cohort",
+      "anr_fading",
+      "anr_groups",
+      "anr_outlier",
+      "anr_scope"
      ],
      "handoffs": [],
      "slides": []
@@ -2803,6 +2930,7 @@
  "added_fields": {
   "merchant_key": {
    "read_in": [
+    "attrition_behaviors._payment_behaviors",
     "card_behavior.compute",
     "financial_services.compute",
     "interchange.compute",
@@ -2847,6 +2975,27 @@
       "deck.txn_leakage.category_drilldowns",
       "deck.txn_cards.dictionary_gaps"
      ]
+    },
+    {
+     "section": "attrition_behaviors",
+     "read_in": [
+      "attrition_behaviors._payment_behaviors",
+      "merchants._categorize"
+     ],
+     "via": [],
+     "pack_keys": [
+      "anr_branches",
+      "anr_by_month",
+      "anr_closure",
+      "anr_closure_without_outlier",
+      "anr_cohort",
+      "anr_fading",
+      "anr_groups",
+      "anr_outlier",
+      "anr_scope"
+     ],
+     "handoffs": [],
+     "slides": []
     },
     {
      "section": "merchants",
@@ -3429,6 +3578,15 @@
   "_cl_sub",
   "_competitor_accounts",
   "_competitor_monthly",
+  "anr_branches",
+  "anr_by_month",
+  "anr_closure",
+  "anr_closure_without_outlier",
+  "anr_cohort",
+  "anr_fading",
+  "anr_groups",
+  "anr_outlier",
+  "anr_scope",
   "beh_accounts_with_recurring",
   "beh_accounts_with_recurring_pct",
   "beh_active_accounts_monthly",
@@ -3844,6 +4002,19 @@
    ],
    "slides": []
   },
+  "_cl_tools": {
+   "sections": [
+    "competition_layers"
+   ],
+   "writers": [
+    "competition_layers.compute"
+   ],
+   "handoff": true,
+   "txn_fields": [],
+   "odd_fields": [],
+   "via": [],
+   "slides": []
+  },
   "_competitor_accounts": {
    "sections": [
     "competition"
@@ -3892,6 +4063,372 @@
     "shared:base_label",
     "shared:business",
     "shared:fin_rows",
+    "shared:personal"
+   ],
+   "slides": []
+  },
+  "anr_branches": {
+   "sections": [
+    "attrition_behaviors"
+   ],
+   "writers": [
+    "attrition_behaviors.compute"
+   ],
+   "handoff": false,
+   "txn_fields": [
+    "amount",
+    "mcc_code",
+    "merchant_key",
+    "merchant_name",
+    "primary_account_num",
+    "transaction_date",
+    "transaction_type"
+   ],
+   "odd_fields": [
+    "(account lenses)"
+   ],
+   "via": [
+    "shared:base_label",
+    "shared:business",
+    "shared:cl_parts",
+    "shared:cl_tools",
+    "shared:fin_rows",
+    "shared:lists_dir",
+    "shared:mch_spec",
+    "shared:personal"
+   ],
+   "slides": []
+  },
+  "anr_branches_columns": {
+   "sections": [
+    "attrition_behaviors"
+   ],
+   "writers": [
+    "attrition_behaviors.compute"
+   ],
+   "handoff": false,
+   "txn_fields": [],
+   "odd_fields": [],
+   "via": [],
+   "slides": []
+  },
+  "anr_by_month": {
+   "sections": [
+    "attrition_behaviors"
+   ],
+   "writers": [
+    "attrition_behaviors.compute"
+   ],
+   "handoff": false,
+   "txn_fields": [
+    "amount",
+    "mcc_code",
+    "merchant_key",
+    "merchant_name",
+    "primary_account_num",
+    "transaction_date",
+    "transaction_type"
+   ],
+   "odd_fields": [
+    "(account lenses)"
+   ],
+   "via": [
+    "shared:base_label",
+    "shared:business",
+    "shared:cl_parts",
+    "shared:cl_tools",
+    "shared:fin_rows",
+    "shared:lists_dir",
+    "shared:mch_spec",
+    "shared:personal"
+   ],
+   "slides": []
+  },
+  "anr_by_month_columns": {
+   "sections": [
+    "attrition_behaviors"
+   ],
+   "writers": [
+    "attrition_behaviors.compute"
+   ],
+   "handoff": false,
+   "txn_fields": [],
+   "odd_fields": [],
+   "via": [],
+   "slides": []
+  },
+  "anr_closure": {
+   "sections": [
+    "attrition_behaviors"
+   ],
+   "writers": [
+    "attrition_behaviors.compute"
+   ],
+   "handoff": false,
+   "txn_fields": [
+    "amount",
+    "mcc_code",
+    "merchant_key",
+    "merchant_name",
+    "primary_account_num",
+    "transaction_date",
+    "transaction_type"
+   ],
+   "odd_fields": [
+    "(account lenses)"
+   ],
+   "via": [
+    "shared:base_label",
+    "shared:business",
+    "shared:cl_parts",
+    "shared:cl_tools",
+    "shared:fin_rows",
+    "shared:lists_dir",
+    "shared:mch_spec",
+    "shared:personal"
+   ],
+   "slides": []
+  },
+  "anr_closure_columns": {
+   "sections": [
+    "attrition_behaviors"
+   ],
+   "writers": [
+    "attrition_behaviors.compute"
+   ],
+   "handoff": false,
+   "txn_fields": [],
+   "odd_fields": [],
+   "via": [],
+   "slides": []
+  },
+  "anr_closure_without_outlier": {
+   "sections": [
+    "attrition_behaviors"
+   ],
+   "writers": [
+    "attrition_behaviors.compute"
+   ],
+   "handoff": false,
+   "txn_fields": [
+    "amount",
+    "mcc_code",
+    "merchant_key",
+    "merchant_name",
+    "primary_account_num",
+    "transaction_date",
+    "transaction_type"
+   ],
+   "odd_fields": [
+    "(account lenses)"
+   ],
+   "via": [
+    "shared:base_label",
+    "shared:business",
+    "shared:cl_parts",
+    "shared:cl_tools",
+    "shared:fin_rows",
+    "shared:lists_dir",
+    "shared:mch_spec",
+    "shared:personal"
+   ],
+   "slides": []
+  },
+  "anr_closure_without_outlier_columns": {
+   "sections": [
+    "attrition_behaviors"
+   ],
+   "writers": [
+    "attrition_behaviors.compute"
+   ],
+   "handoff": false,
+   "txn_fields": [],
+   "odd_fields": [],
+   "via": [],
+   "slides": []
+  },
+  "anr_cohort": {
+   "sections": [
+    "attrition_behaviors"
+   ],
+   "writers": [
+    "attrition_behaviors.compute"
+   ],
+   "handoff": false,
+   "txn_fields": [
+    "amount",
+    "mcc_code",
+    "merchant_key",
+    "merchant_name",
+    "primary_account_num",
+    "transaction_date",
+    "transaction_type"
+   ],
+   "odd_fields": [
+    "(account lenses)"
+   ],
+   "via": [
+    "shared:base_label",
+    "shared:business",
+    "shared:cl_parts",
+    "shared:cl_tools",
+    "shared:fin_rows",
+    "shared:lists_dir",
+    "shared:mch_spec",
+    "shared:personal"
+   ],
+   "slides": []
+  },
+  "anr_fading": {
+   "sections": [
+    "attrition_behaviors"
+   ],
+   "writers": [
+    "attrition_behaviors.compute"
+   ],
+   "handoff": false,
+   "txn_fields": [
+    "amount",
+    "mcc_code",
+    "merchant_key",
+    "merchant_name",
+    "primary_account_num",
+    "transaction_date",
+    "transaction_type"
+   ],
+   "odd_fields": [
+    "(account lenses)"
+   ],
+   "via": [
+    "shared:base_label",
+    "shared:business",
+    "shared:cl_parts",
+    "shared:cl_tools",
+    "shared:fin_rows",
+    "shared:lists_dir",
+    "shared:mch_spec",
+    "shared:personal"
+   ],
+   "slides": []
+  },
+  "anr_fading_columns": {
+   "sections": [
+    "attrition_behaviors"
+   ],
+   "writers": [
+    "attrition_behaviors.compute"
+   ],
+   "handoff": false,
+   "txn_fields": [],
+   "odd_fields": [],
+   "via": [],
+   "slides": []
+  },
+  "anr_groups": {
+   "sections": [
+    "attrition_behaviors"
+   ],
+   "writers": [
+    "attrition_behaviors.compute"
+   ],
+   "handoff": false,
+   "txn_fields": [
+    "amount",
+    "mcc_code",
+    "merchant_key",
+    "merchant_name",
+    "primary_account_num",
+    "transaction_date",
+    "transaction_type"
+   ],
+   "odd_fields": [
+    "(account lenses)"
+   ],
+   "via": [
+    "shared:base_label",
+    "shared:business",
+    "shared:cl_parts",
+    "shared:cl_tools",
+    "shared:fin_rows",
+    "shared:lists_dir",
+    "shared:mch_spec",
+    "shared:personal"
+   ],
+   "slides": []
+  },
+  "anr_groups_columns": {
+   "sections": [
+    "attrition_behaviors"
+   ],
+   "writers": [
+    "attrition_behaviors.compute"
+   ],
+   "handoff": false,
+   "txn_fields": [],
+   "odd_fields": [],
+   "via": [],
+   "slides": []
+  },
+  "anr_outlier": {
+   "sections": [
+    "attrition_behaviors"
+   ],
+   "writers": [
+    "attrition_behaviors.compute"
+   ],
+   "handoff": false,
+   "txn_fields": [
+    "amount",
+    "mcc_code",
+    "merchant_key",
+    "merchant_name",
+    "primary_account_num",
+    "transaction_date",
+    "transaction_type"
+   ],
+   "odd_fields": [
+    "(account lenses)"
+   ],
+   "via": [
+    "shared:base_label",
+    "shared:business",
+    "shared:cl_parts",
+    "shared:cl_tools",
+    "shared:fin_rows",
+    "shared:lists_dir",
+    "shared:mch_spec",
+    "shared:personal"
+   ],
+   "slides": []
+  },
+  "anr_scope": {
+   "sections": [
+    "attrition_behaviors"
+   ],
+   "writers": [
+    "attrition_behaviors.compute"
+   ],
+   "handoff": false,
+   "txn_fields": [
+    "amount",
+    "mcc_code",
+    "merchant_key",
+    "merchant_name",
+    "primary_account_num",
+    "transaction_date",
+    "transaction_type"
+   ],
+   "odd_fields": [
+    "(account lenses)"
+   ],
+   "via": [
+    "shared:base_label",
+    "shared:business",
+    "shared:cl_parts",
+    "shared:cl_tools",
+    "shared:fin_rows",
+    "shared:lists_dir",
+    "shared:mch_spec",
     "shared:personal"
    ],
    "slides": []
@@ -13910,6 +14447,7 @@
   "competition",
   "competition_layers",
   "institution_view",
+  "attrition_behaviors",
   "merchants",
   "merchant_profiles",
   "mapping_audit",
@@ -13951,6 +14489,12 @@
   ]
  },
  "unresolved": [
+  "`attrition_behaviors.accounts`: column `col` of the odd frame is a variable that cannot be resolved",
+  "`attrition_behaviors.accounts`: passes the odd frame to `ti.core.facts.build_facts`, outside the scan; the columns it reads there are not traced",
+  "`attrition_behaviors.accounts`: passes the odd frame to `ti.core.odd_transform._is_response`, outside the scan; the columns it reads there are not traced",
+  "`attrition_behaviors.accounts`: passes the odd frame to `ti.core.odd_transform.month_columns`, outside the scan; the columns it reads there are not traced",
+  "`attrition_behaviors.accounts`: passes the odd frame to `ti.core.subsets.has_debit`, outside the scan; the columns it reads there are not traced",
+  "`attrition_behaviors.accounts`: passes the odd frame to `ti.monthly_analysis.rege.classify`, outside the scan; the columns it reads there are not traced",
   "`band_lenses.family_cuts` writes a pack key that cannot be resolved: `out[key + '_basis']`",
   "`band_lenses.family_cuts` writes a pack key that cannot be resolved: `out[key + '_columns']`",
   "`band_lenses.family_cuts` writes a pack key that cannot be resolved: `out[key]`",
