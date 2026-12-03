@@ -307,16 +307,35 @@
      ],
      "via": [],
      "pack_keys": [
+      "mch_by_category",
       "mch_by_lens",
+      "mch_by_parent",
+      "mch_card_accounts",
+      "mch_card_spend",
+      "mch_category_method",
+      "mch_distinct",
       "mch_faded",
+      "mch_mcc_coverage_pct",
+      "mch_merchants_for_80pct",
       "mch_monthly",
       "mch_new",
-      "mch_responder_spend_gap"
+      "mch_responder_spend_gap",
+      "mch_top",
+      "mch_top15_share_pct",
+      "mchb_by_category",
+      "mchb_card_accounts",
+      "mchb_card_spend",
+      "mchb_top"
      ],
      "handoffs": [],
      "slides": [
       "deck.txn_cards.twelve_months",
+      "deck.txn_slides._how_members_spend",
+      "deck.txn_cards.card_spend_by_category",
       "deck.txn_cards.new_and_faded_merchants",
+      "deck.txn_slides._the_mcc_codes",
+      "deck.txn_cards.mcc_codes_three_ways",
+      "deck.txn_cards.how_broadly_the_card_is_used",
       "deck.txn_cards.responder_profile"
      ]
     },
@@ -1890,9 +1909,12 @@
       "mch_by_category",
       "mch_by_lens",
       "mch_by_parent",
+      "mch_card_accounts",
       "mch_card_spend",
+      "mch_category_method",
       "mch_distinct",
       "mch_faded",
+      "mch_mcc_coverage_pct",
       "mch_merchants_for_80pct",
       "mch_monthly",
       "mch_new",
@@ -1900,6 +1922,7 @@
       "mch_top",
       "mch_top15_share_pct",
       "mchb_by_category",
+      "mchb_card_accounts",
       "mchb_card_spend",
       "mchb_top"
      ],
@@ -1909,6 +1932,9 @@
       "deck.txn_slides._how_members_spend",
       "deck.txn_cards.card_spend_by_category",
       "deck.txn_cards.new_and_faded_merchants",
+      "deck.txn_slides._the_mcc_codes",
+      "deck.txn_cards.mcc_codes_three_ways",
+      "deck.txn_cards.how_broadly_the_card_is_used",
       "deck.txn_cards.responder_profile"
      ]
     },
@@ -2172,6 +2198,7 @@
    "kept": true,
    "read_in": [
     "merchant_profiles._mcc_codes",
+    "merchants.compute",
     "merchants.mcc_numbers",
     "portfolio.compute"
    ],
@@ -2191,22 +2218,41 @@
     {
      "section": "merchants",
      "read_in": [
+      "merchants.compute",
       "merchants.mcc_numbers"
      ],
      "via": [],
      "pack_keys": [
       "mch_by_category",
+      "mch_by_lens",
       "mch_by_parent",
+      "mch_card_accounts",
+      "mch_card_spend",
       "mch_category_method",
+      "mch_distinct",
+      "mch_faded",
       "mch_mcc_coverage_pct",
-      "mchb_by_category"
+      "mch_merchants_for_80pct",
+      "mch_monthly",
+      "mch_new",
+      "mch_responder_spend_gap",
+      "mch_top",
+      "mch_top15_share_pct",
+      "mchb_by_category",
+      "mchb_card_accounts",
+      "mchb_card_spend",
+      "mchb_top"
      ],
      "handoffs": [],
      "slides": [
+      "deck.txn_cards.twelve_months",
+      "deck.txn_slides._how_members_spend",
       "deck.txn_cards.card_spend_by_category",
+      "deck.txn_cards.new_and_faded_merchants",
       "deck.txn_slides._the_mcc_codes",
       "deck.txn_cards.mcc_codes_three_ways",
-      "deck.txn_cards.how_broadly_the_card_is_used"
+      "deck.txn_cards.how_broadly_the_card_is_used",
+      "deck.txn_cards.responder_profile"
      ]
     },
     {
@@ -2859,6 +2905,8 @@
       "mch_by_category",
       "mch_by_lens",
       "mch_by_parent",
+      "mch_card_accounts",
+      "mch_card_spend",
       "mch_category_method",
       "mch_distinct",
       "mch_faded",
@@ -2870,6 +2918,8 @@
       "mch_top",
       "mch_top15_share_pct",
       "mchb_by_category",
+      "mchb_card_accounts",
+      "mchb_card_spend",
       "mchb_top"
      ],
      "handoffs": [],
@@ -10052,6 +10102,7 @@
     "mcc_code",
     "merchant_key",
     "primary_account_num",
+    "transaction_date",
     "transaction_type"
    ],
    "odd_fields": [
@@ -10089,6 +10140,7 @@
    "handoff": false,
    "txn_fields": [
     "amount",
+    "mcc_code",
     "merchant_key",
     "primary_account_num",
     "transaction_date",
@@ -10132,6 +10184,7 @@
     "mcc_code",
     "merchant_key",
     "primary_account_num",
+    "transaction_date",
     "transaction_type"
    ],
    "odd_fields": [
@@ -10212,7 +10265,11 @@
    ],
    "handoff": false,
    "txn_fields": [
+    "amount",
+    "mcc_code",
+    "merchant_key",
     "primary_account_num",
+    "transaction_date",
     "transaction_type"
    ],
    "odd_fields": [
@@ -10237,7 +10294,10 @@
    "handoff": false,
    "txn_fields": [
     "amount",
+    "mcc_code",
+    "merchant_key",
     "primary_account_num",
+    "transaction_date",
     "transaction_type"
    ],
    "odd_fields": [
@@ -10261,9 +10321,11 @@
    ],
    "handoff": false,
    "txn_fields": [
+    "amount",
     "mcc_code",
     "merchant_key",
     "primary_account_num",
+    "transaction_date",
     "transaction_type"
    ],
    "odd_fields": [
@@ -10289,8 +10351,10 @@
    "handoff": false,
    "txn_fields": [
     "amount",
+    "mcc_code",
     "merchant_key",
     "primary_account_num",
+    "transaction_date",
     "transaction_type"
    ],
    "odd_fields": [
@@ -10315,6 +10379,7 @@
    "handoff": false,
    "txn_fields": [
     "amount",
+    "mcc_code",
     "merchant_key",
     "primary_account_num",
     "transaction_date",
@@ -10821,9 +10886,11 @@
    ],
    "handoff": false,
    "txn_fields": [
+    "amount",
     "mcc_code",
     "merchant_key",
     "primary_account_num",
+    "transaction_date",
     "transaction_type"
    ],
    "odd_fields": [
@@ -11034,8 +11101,10 @@
    "handoff": false,
    "txn_fields": [
     "amount",
+    "mcc_code",
     "merchant_key",
     "primary_account_num",
+    "transaction_date",
     "transaction_type"
    ],
    "odd_fields": [
@@ -11060,6 +11129,7 @@
    "handoff": false,
    "txn_fields": [
     "amount",
+    "mcc_code",
     "merchant_key",
     "primary_account_num",
     "transaction_date",
@@ -11100,6 +11170,7 @@
    "handoff": false,
    "txn_fields": [
     "amount",
+    "mcc_code",
     "merchant_key",
     "primary_account_num",
     "transaction_date",
@@ -11142,6 +11213,7 @@
    "handoff": false,
    "txn_fields": [
     "amount",
+    "mcc_code",
     "merchant_key",
     "primary_account_num",
     "transaction_date",
@@ -11180,8 +11252,10 @@
    "handoff": false,
    "txn_fields": [
     "amount",
+    "mcc_code",
     "merchant_key",
     "primary_account_num",
+    "transaction_date",
     "transaction_type"
    ],
    "odd_fields": [
@@ -11206,8 +11280,10 @@
    "handoff": false,
    "txn_fields": [
     "amount",
+    "mcc_code",
     "merchant_key",
     "primary_account_num",
+    "transaction_date",
     "transaction_type"
    ],
    "odd_fields": [
@@ -11261,6 +11337,7 @@
     "mcc_code",
     "merchant_key",
     "primary_account_num",
+    "transaction_date",
     "transaction_type"
    ],
    "odd_fields": [
@@ -11282,7 +11359,11 @@
    ],
    "handoff": false,
    "txn_fields": [
+    "amount",
+    "mcc_code",
+    "merchant_key",
     "primary_account_num",
+    "transaction_date",
     "transaction_type"
    ],
    "odd_fields": [
@@ -11305,7 +11386,10 @@
    "handoff": false,
    "txn_fields": [
     "amount",
+    "mcc_code",
+    "merchant_key",
     "primary_account_num",
+    "transaction_date",
     "transaction_type"
    ],
    "odd_fields": [
@@ -11328,8 +11412,10 @@
    "handoff": false,
    "txn_fields": [
     "amount",
+    "mcc_code",
     "merchant_key",
     "primary_account_num",
+    "transaction_date",
     "transaction_type"
    ],
    "odd_fields": [
