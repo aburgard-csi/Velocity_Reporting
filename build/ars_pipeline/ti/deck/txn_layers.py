@@ -633,7 +633,7 @@ def layers_attrition(h, t, base):
                     "Accounts with card use in the first half of the window. Bars: how many times more often those that paid each kind of competitor then closed in the second half (1.0 = no difference)",
                     ATTR_TOPIC)
     right = h["rail"](s, [("Paid a competitor", f"{a['exposed']:,}", f"{a['closed']:,} closed after"), ("Did not", f"{a['unexposed']:,}", f"{a['unexposed_closure_pct']:.1f}% closed"),
-                          ("Any competitor", f"{a['relative_risk']:.1f}x", "no difference in closing" if same else "as often: an association, not proof")], top=top)
+                          ("Any competitor", f"{a['relative_risk']:.1f}x", "no difference in closing" if same else "as often, an association")], top=top)
     if rows:
         path = h["chart"]("layers_attrition", CLY.hbar, [[r["exposed_to"], r["relative_risk"], r["exposed_to"]] for r in rows],
                           fmt="{:.1f}x")
