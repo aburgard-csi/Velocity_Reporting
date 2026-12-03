@@ -56,7 +56,8 @@ def code_values(s: pd.Series, fn=None) -> pd.Series:
     isin, ==, nunique and groupby then work on one small integer a row. Pass observed=True to a groupby, and
     take `plain()` of its result before indexing it with account ids."""
     if not isinstance(s.dtype, pd.CategoricalDtype) or pd.get_option("future.infer_string"):
-        text = np.asarray(str_values(s, fn), dtype=object)
+        text = np.array(str_values(s, fn), dtype=object)
+        text[pd.isna(text)] = "nan"             # pandas 3 leaves a missing value missing through astype(str)
         codes, uniq = pd.factorize(text)
         uniq = np.asarray(uniq, dtype=object)
     else:
