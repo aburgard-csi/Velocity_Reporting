@@ -197,12 +197,16 @@ def compute_pack(client_id, period, name, ics=False, lists_dir=None, prior_pack=
     if ctx.txn_report is not None:
         metrics.update({"txn_files_loaded": ctx.txn_report.files, "txn_rows": ctx.txn_report.rows,
                         "txn_anchor": f"{ctx.anchor_ts:%Y-%m}", **(getattr(ctx, "txn_window", None) or {})})
+    from ti.chapters import deposits
     for ch in cut.CHAPTERS:
         try:
             metrics.update(ch.compute(ctx) or {})
         except Exception as exc:                      # one chapter, never the cut
             warnings.append(f"{ch.title}: figures not computed ({type(exc).__name__}: {exc})")
         clock.lap(f"chapter {ch.title}")
+        if ch is deposits.CHAPTER:                    # the last reader of the card rows: gigabytes for a large client
+            ctx.txn = None
+            ctx.shared.pop("fin_rows", None)
     warnings += ctx.warnings
 
     if prior_pack:

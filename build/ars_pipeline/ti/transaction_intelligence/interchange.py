@@ -91,6 +91,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
         "amount": card["amount"].abs().to_numpy(),
         "key": code_values(card["merchant_key"]).array,
         "month": months_of(card["transaction_date"]).array})
+    del card
     n_months = max(int(frame["month"].nunique()), 1)
     accounts, sig_pct, spend = _mix(frame)
     out[K + "card_accounts"] = accounts
@@ -154,6 +155,9 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
     rows.sort(key=lambda r: -(r[2] + r[3]))
     out[K + "by_merchant"] = rows[:TOP_MERCHANTS]
     out[K + "by_merchant_columns"] = ["merchant", "txns", "pin_dollars", "sig_dollars", "sig_pct"]
+
+    del by_m
+    frame = frame[["acct", "sig", "amount"]]          # all the group cuts read
 
     # ---- 5. by group: lens, holder age, product ---------------------------------------
     if lenses is None:

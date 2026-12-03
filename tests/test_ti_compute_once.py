@@ -159,3 +159,29 @@ def test_a_deck_that_cannot_be_drawn_stops_the_build_with_its_reason(tmp_path, d
 def test_one_deck_is_drawn_in_this_process(tmp_path, drawn_here, capsys):
     assert ti_build.build_decks(_pack(tmp_path, "ars"), tmp_path) == ["ars.pptx"]
     assert "drawing ars into art\n" in capsys.readouterr().out
+
+
+def test_the_matched_competitor_rows_are_gone_once_every_reader_has_run(monkeypatch):
+    from types import SimpleNamespace
+    from ti import chapters_txn as X
+    held = {}
+    for name in [n for n in X.T.__dict__ if callable(getattr(X.T, n)) and getattr(getattr(X.T, n), "__module__", "") == X.T.__name__]:
+        def section(ctx, *_a, _n=name):
+            held[_n] = "cl_parts" in ctx.shared
+            return {}
+        section.__name__ = name
+        monkeypatch.setattr(X.T, name, section)
+    X.compute_all(SimpleNamespace(txn=object(), shared={"cl_parts": 1, "cl_tools": 2}, config={}, warn=lambda m: pytest.fail(m)))
+    assert held["institution_view"] and not held["merchants"] and not held["card_behavior"]
+
+
+def test_groups_that_are_the_same_rows_share_memory_and_stay_apart():
+    from ti.core.periods import Month
+    from ti.core.subsets import build_subsets
+    df = pd.DataFrame({"Acct Number": ["1", "2", "3"], "Stat Code": ["O", "O", "O"], "Date Closed": [None, None, "2026-01-05"],
+                       "Business?": ["No", "No", "No"], "Debit?": ["Yes", "No", "Yes"], "Bal": [1.0, 2.0, 3.0]})
+    s = build_subsets(df, {"EligibleStatusCodes": ["O"]}, Month(2026, 10))
+    assert list(s.open_accounts["Acct Number"]) == list(s.eligible["Acct Number"]) == list(s.eligible_personal["Acct Number"]) == ["1", "2"]
+    assert np.shares_memory(s.open_accounts["Bal"].to_numpy(), s.eligible["Bal"].to_numpy())
+    s.eligible["New"] = 1
+    assert "New" not in s.open_accounts and "New" not in s.eligible_personal

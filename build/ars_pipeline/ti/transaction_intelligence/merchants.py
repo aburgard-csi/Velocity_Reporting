@@ -66,6 +66,9 @@ def parents(spec: dict) -> dict:
     return out
 
 
+COLUMNS = ("transaction_date", "primary_account_num", "amount", "mcc_code", "merchant_key")
+
+
 def mcc_numbers(card: pd.DataFrame) -> tuple[pd.Series, np.ndarray]:
     """(the distinct merchant category codes as numbers, which of them each row carries)."""
     if "mcc_code" not in card.columns:
@@ -121,7 +124,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
     acct = code_values(df["primary_account_num"])
     in_base = acct.isin(account_filter).to_numpy() if account_filter is not None \
         else np.ones(len(df), dtype=bool)
-    card = df[is_card & in_base]
+    card = df.loc[is_card & in_base, [c for c in COLUMNS if c in df.columns]]      # the columns read below, not all ten
     if card.empty:
         warn(f"merchants: no card rows for {base_label}; section skipped")
         return out
@@ -163,10 +166,12 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
     out[K + "category_method"] = method
     out[K + "mcc_coverage_pct"] = coverage
     cg = pd.DataFrame({"cat": cats, "amount": amt, "acct": card_accts}).groupby("cat", observed=True)
+    del g
     par = parents(spec)
     crows = [[str(c), int(r["acct"].nunique()), int(len(r)), round(float(r["amount"].sum())),
               _pct(float(r["amount"].sum()), total_spend),
               par.get(str(c), NO_PARENT)] for c, r in cg]
+    del cg
     crows.sort(key=lambda r: -r[3])
     out[K + "by_category"] = crows
     out[K + "by_category_columns"] = ["category", "accounts", "txns", "dollars",
@@ -189,6 +194,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
 
     # ---- 3. new vs faded merchants --------------------------------------------
     month = months_of(card["transaction_date"])
+    del card
     months = sorted(month.unique())
     if len(months) > NEW_WINDOW_MONTHS:
         recent = {m.ordinal for m in months[-NEW_WINDOW_MONTHS:]}
@@ -206,10 +212,9 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
 
     # ---- 4. by lens -------------------------------------------------------------
     if lenses is not None:
-        all_card = df[is_card]
-        a_acct = code_values(all_card["primary_account_num"])
-        a_amt = all_card["amount"].abs()
-        a_key = code_values(all_card["merchant_key"])
+        a_acct = acct[is_card]
+        a_amt = df["amount"][is_card].abs()
+        a_key = code_values(df["merchant_key"][is_card])
         n_months = max(len(months), 1)
         by_lens = []
         for ln in lenses.names():

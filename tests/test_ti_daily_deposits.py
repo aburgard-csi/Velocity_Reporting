@@ -119,6 +119,20 @@ def test_a_small_base_gets_no_ratio_and_the_base_is_stated():
     assert rows[D.BNPL][2] == 10 and rows[D.BNPL][7] is None and rows[D.BNPL][8] is False
 
 
+@pytest.mark.parametrize("size", [1, 500, 3000])
+def test_working_in_parts_gives_the_figures_of_the_whole(monkeypatch, size):
+    raw, txn = _deposits(), _txn()
+    f = D.flows(txn, *_categories(txn))
+    keep = [D.ALL, D.LARGE, D.BNPL, "Grocery"]
+    whole = D.timing(raw, f), D.category_daily(f, keep, "2026-01-01", "2026-12-31")
+    monkeypatch.setattr(D, "BLOCK_ROWS", size)
+    code = f["acct"].cat.codes.to_numpy()
+    parts = list(D._blocks(code, len(f["acct"].cat.categories)))
+    assert len(parts) > 1 and sorted(np.concatenate(parts)) == list(range(len(f)))          # every row, once
+    assert sum(len(set(code[p])) for p in parts) == len(set(code))                            # no account in two parts
+    assert (D.timing(raw, f), D.category_daily(f, keep, "2026-01-01", "2026-12-31")) == whole
+
+
 def test_no_common_account_or_no_common_days_is_empty():
     raw, txn = _deposits(), _txn()
     txn = txn.assign(primary_account_num="Z" + txn["primary_account_num"])
