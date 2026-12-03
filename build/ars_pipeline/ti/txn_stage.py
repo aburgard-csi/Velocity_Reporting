@@ -237,6 +237,36 @@ def copy_out(client_id, source, log=print) -> Path:
     return dest
 
 
+READ_AHEAD = 6            # months copied at once; the share gives several readers more than it gives one
+
+
+class _Ahead:
+    """The months with no parsed copy yet, copied out in the background while the one before is parsed. Never more than
+    READ_AHEAD are on their way or waiting, so the raw text of a whole window is never on the disk together."""
+
+    def __init__(self, client_id, sources, log):
+        from concurrent.futures import ThreadPoolExecutor
+        self.pool = ThreadPoolExecutor(READ_AHEAD)
+        self.start = lambda source: self.pool.submit(copy_out, client_id, source, log)
+        self.waiting = [s for s in sources if not loader.cache_path(parquet_dir(client_id), s[0], s[2], s[1]).exists()]
+        self.coming = {}
+        self._more()
+
+    def _more(self):
+        while self.waiting and len(self.coming) < READ_AHEAD:
+            source = self.waiting.pop(0)
+            self.coming[source[0]] = self.start(source)
+
+    def take(self, source):
+        """The raw file, waited for; a month that was not on its way (its parsed copy could not be used) is copied now."""
+        job = self.coming.pop(source[0], None) or self.start(source)
+        self._more()
+        return job.result()
+
+    def close(self):
+        self.pool.shutdown(wait=True, cancel_futures=True)
+
+
 def _tidy(client_id, sources):
     """Remove what no later build of this client would read: raw text a parsed copy replaced or that is out of
     the window, and parsed months an older loader wrote or that the window has moved past."""
@@ -257,13 +287,14 @@ def load(client_id, months: int = 12, anchor=None, log=print):
     """(frame, LoadReport) for the client's window: each month from its parsed copy, or read from the share once."""
     rpt, frames = loader.LoadReport(), []
     sources = window_files(client_id, months, anchor, log)
+    ahead = _Ahead(client_id, sources, log)
     for source in sources:
         name, size, stamp, _ = source
         cached = loader.cache_path(parquet_dir(client_id), name, stamp, size)
         try:
             frame = loader.read_parsed(cached, name, rpt)
             if frame is None:
-                raw = copy_out(client_id, source, log)
+                raw = ahead.take(source)
                 frame = loader.read_file(raw, parquet_dir(client_id), rpt)
                 if cached.exists():                        # a short read is not kept, so its raw file stays
                     raw.unlink()
@@ -273,6 +304,7 @@ def load(client_id, months: int = 12, anchor=None, log=print):
         frames.append(frame)
         rpt.files.append(name)
         del frame
+    ahead.close()
     if not sources:
         rpt.warnings.append(f"no transaction files found in {staged_dir(client_id)}")
     else:
