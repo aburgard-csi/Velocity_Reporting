@@ -17,10 +17,12 @@ Format: newest first, dated, with the reason — not just the change.
 
 ## 2026-12-03 — Transaction Intelligence: "What is spent after a deposit" draws again
 
-Summary: A Transaction Intelligence build for a client with a deposits file no longer stops on the "What is spent after a deposit" slide.
+Summary: Transaction Intelligence decks can be filed again. A client with a deposits file no longer stops the build, and two slides no longer fail the deck check.
 
 - `ti/deck/deposit_slides.py` handed the chart the slide's navy (0-255) where a chart takes a hex color. The chart failed, and a failed chart stops the deck. It now uses the chart's own navy. No figure changes.
-- `tests/test_ti_daily_deposits.py` draws the real charts from the slides.
+- The same slide's date range, "1 Dec 25 to 31 Oct 26", was read by the validator as a change from 25 to 31, which failed the deck. Dates on the deposits slides now read "Dec 1, 2025".
+- "Every institution paid" (`ti/deck/txn_layers.py`) put 15 institutions on a page, and the table ended under the logo. Every page that held 15 failed the deck, so no deck with one could go to Outputs. A page now holds 14.
+- `tests/test_ti_daily_deposits.py` draws the real charts from the slides. `tests/test_ti_competition_layers_slides.py` checks a full page against the logo.
 
 ## 2026-12-02 — CSM Sheila: picking a cycle sticks even while the list is refreshing (`scripts/ars_launcher_web.py`)
 
