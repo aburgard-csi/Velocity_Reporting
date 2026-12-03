@@ -99,6 +99,33 @@ def _agenda_headings_only(slide, chapters):
             sh._element.getparent().remove(sh._element)
 
 
+GAPS_BOX = (0.7, 6.12, 10.4, 0.55)      # inches: under the agenda's last row (it ends at 5.97), left of the logo
+GAPS_NAME = "TI data gaps"
+
+
+def state_gaps(slide, note):
+    """One line at the foot of the agenda naming the months and files this client's deck was built without.
+
+    Most clients are short a month or more, and a slide's "last 12 months" reads as complete (2026-12-03). A build
+    with nothing missing, or a pack from before `input_gaps_note`, gets no line."""
+    if not note:
+        return None
+    import brand
+    from pptx.dml.color import RGBColor
+    from pptx.util import Inches, Pt
+    box = slide.shapes.add_textbox(*(Inches(v) for v in GAPS_BOX))
+    box.name = GAPS_NAME
+    tf = box.text_frame
+    tf.word_wrap = True
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    run = tf.paragraphs[0].add_run()
+    run.text = note
+    run.font.size = Pt(12)
+    run.font.name = CD.BODY
+    run.font.color.rgb = RGBColor.from_string(brand.TICK.lstrip("#"))
+    return box
+
+
 def _set_closing_line(slide, text):
     """Rewrite the Questions slide's '<client>  •  <month>' line in place, keeping its runs' format."""
     for sh in slide.shapes:
@@ -160,6 +187,7 @@ def adapt_shell(prs, pack, view, chapters, art_dir=None, shell=None):
     ac.set_agenda(found["agenda"], [ch.code for ch in chapters],
                   detail_overrides={ch.code: ch.agenda for ch in chapters})
     _agenda_headings_only(found["agenda"], chapters)
+    state_gaps(found["agenda"], (pack.get("metrics") or {}).get("input_gaps_note"))
     found["agenda"].notes_slide.notes_text_frame.text = (
         f"Source: the {view.name} deck's chapter list, {ln.label} (static). No figures.")
 

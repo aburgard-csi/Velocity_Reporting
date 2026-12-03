@@ -15,6 +15,14 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-03 — Transaction Intelligence: the deck says what it was built without, and Sheila counts the months the build reads
+
+Summary: The agenda slide of each Transaction Intelligence and Attrition & Retention deck now has one line naming any month or file that was missing. Sheila's count of transaction months on hand now matches what the build reads; 15 clients showed too few.
+
+- **The deck states the gaps** (`completeness.deck_note`, pack key `input_gaps_note`, `build_ti_gen.state_gaps`): for example "Card transactions cover 11 of the 12 months from Nov 2025 to Oct 2026; not available: Oct 2026." Slides say "last 12 months", which read as complete for the 78 of 81 clients short a month. A build with nothing missing has no line. No figure changes.
+- **Sheila's check before a build** (`ars_launcher.txn_months_on_hand`) counted from file names alone, so months the build now reads showed as missing: 1632 and 1780 showed none on hand and have 11 and 10. It uses the build's own rules (`txn_stage.months_on_hand`), opening a file only when its name does not say what it is, once per session. Compared for all 82 clients: the same months as the build reads for every one.
+- `tests/test_ti_txn_recognize.py`.
+
 ## 2026-12-03 — Transaction Intelligence: a separate Attrition & Retention deck
 
 Summary: The Transaction Intelligence build now also makes an Attrition & Retention deck: what is closing, what comes before closing, who is fading, and how much warning there is. The attrition slides moved into it, so the Transaction Intelligence decks no longer have an Attrition section.
