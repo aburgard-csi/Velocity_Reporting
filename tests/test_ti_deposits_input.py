@@ -65,6 +65,21 @@ def test_a_file_that_parses_to_nothing_is_stated(root):
     assert "_deposit_raw" not in cfg and any("parsed to 0 rows" in s for s in said)
 
 
+def test_tab_separated_rows_named_csv_are_read(root):
+    _zip(root, "9999_Test_ILSDeposits_2026.11", CSV.replace(",", "\t"))
+    said = []
+    cfg = deposits_input.attach({}, "9999", said.append)
+    assert len(cfg["_deposit_raw"]) == 3 and cfg["_deposit_raw"]["dep_amount"].sum() == 2700.5
+    assert not said
+
+
+def test_comma_separated_rows_named_txt_are_read(tmp_path):
+    from ti.core import deposits as D
+    p = tmp_path / "9999_deposits.txt"
+    p.write_text(CSV, encoding="utf-8")
+    assert len(D.load(p, None, D.LoadReport())) == 3
+
+
 def test_deposit_days_outside_the_window_are_left_out(root):
     import pandas as pd
     _zip(root, "1615_Test_ILSDeposits_2026.03", CSV)
