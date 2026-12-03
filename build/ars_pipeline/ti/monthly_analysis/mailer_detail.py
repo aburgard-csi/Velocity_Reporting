@@ -72,12 +72,16 @@ def compute(subsets, config: dict, warn) -> dict:
             if int((seg == s).sum()) >= MIN_SEGMENT_ACCOUNTS]
         swipes_by_seg = {s: [] for s in segments}
         spend_by_seg = {s: [] for s in segments}
+        # each month's swipes and spend per account, summed once and read by both loops below
+        per_month = []
         for _o, m in usable:
             sw_cols, sp_cols = _monthly_cols(frame, m)
             sw = rows[sw_cols].apply(pd.to_numeric, errors="coerce") \
                 .fillna(0).sum(axis=1)
             sp = rows[sp_cols].apply(pd.to_numeric, errors="coerce") \
                 .fillna(0).sum(axis=1) if sp_cols else sw * 0
+            per_month.append((sw, sp))
+        for sw, sp in per_month:
             for s in segments:
                 mask = (seg == s).to_numpy()
                 swipes_by_seg[s].append(round(float(sw[mask].mean()), 2))
@@ -110,12 +114,7 @@ def compute(subsets, config: dict, warn) -> dict:
                 continue
             sw_s = {"Responders": [], "Non-responders": []}
             sp_s = {"Responders": [], "Non-responders": []}
-            for _o, mth in usable:
-                sw_cols, sp_cols = _monthly_cols(frame, mth)
-                sw = rows[sw_cols].apply(pd.to_numeric, errors="coerce") \
-                    .fillna(0).sum(axis=1)
-                sp = rows[sp_cols].apply(pd.to_numeric, errors="coerce") \
-                    .fillna(0).sum(axis=1) if sp_cols else sw * 0
+            for sw, sp in per_month:
                 for label, mask in (("Responders", r_mask),
                                     ("Non-responders", n_mask)):
                     sw_s[label].append(round(float(sw[mask].mean()), 2))

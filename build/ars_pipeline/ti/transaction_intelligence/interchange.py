@@ -23,7 +23,7 @@ from .financial_services import _pct
 from .lens import Lenses
 from .merchant_profiles import AGE_BANDS
 from .txn_common import leading
-from ti.compat import code_values, months_of, plain
+from ti.compat import code_values, codes_in, months_of, n_distinct, plain
 
 SIG_GOAL = 60.0                      # legacy 04: the share of card $ on signature to aim for
 SIG_RISK = 40.0                      # legacy 09: a product below this looks PIN-defaulted
@@ -165,7 +165,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
         return out
     by_lens = []
     for ln in lenses.names():
-        sub = frame[frame["acct"].isin(lenses.ids(ln).astype(str))]
+        sub = frame[codes_in(frame["acct"], lenses.ids(ln).astype(str))]
         if sub["acct"].nunique() >= MIN_GROUP_ACCOUNTS:
             by_lens.append([ln, lenses.label(ln), *_mix(sub)])
     out[K + "by_lens"] = by_lens

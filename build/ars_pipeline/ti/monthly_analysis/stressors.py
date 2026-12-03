@@ -69,8 +69,9 @@ def count_stressors(facts: Facts) -> pd.DataFrame:
         out[name] = flags[name]
     out["count"] = scored[names].sum(axis=1).astype(int) if names else 0
     out["available"] = len(names)
-    out["names"] = ["; ".join(CONDITIONS[n].label for n in names if row[n])
-                    for _, row in flags.iterrows()]
+    labels = [CONDITIONS[n].label for n in names]
+    out["names"] = ["; ".join(label for label, hit in zip(labels, row) if hit)          # a row at a time, no Series per row
+                    for row in (flags[names].to_numpy(dtype=object).tolist() if names else [()] * len(flags))]
     return out
 
 

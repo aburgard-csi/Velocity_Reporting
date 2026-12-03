@@ -26,6 +26,7 @@ category action lists written as CSVs (paths in outputs, never in metrics).
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 from itertools import combinations
@@ -97,6 +98,17 @@ UNSPECIFIED = "Unspecified"         # a matched pattern in none of its category'
 
 
 def normalize_core(s: str) -> str:
+    """The description's core in the matching spelling. The same text is asked for again by every pass (financial
+    services, competition, the layers), so a plain string's answer is kept; anything else is worked out each time."""
+    return _normalized(s) if type(s) is str else _normalize(s)
+
+
+@functools.lru_cache(maxsize=1 << 20)
+def _normalized(s: str) -> str:
+    return _normalize(s)
+
+
+def _normalize(s) -> str:
     s = _NA.sub("NA", str(s).upper().strip())
     words = _NON_TOKEN.sub(" ", s).split()
     s = " ".join(words)

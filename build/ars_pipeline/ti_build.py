@@ -87,7 +87,7 @@ def attach_txn(ctx, warnings, months=12, period=None):
                             f"outside the {label} window left out")
             ctx.txn = ctx.txn[inside]
             dates = dates[inside]
-        have = set(dates.dt.to_period("M").astype(str))
+        have = _months_present(dates)
         missing = [f"{s:%b %Y}" for s in window.month_starts(period, months)
                    if str(s.to_period("M")) not in have]
         if missing:
@@ -131,6 +131,17 @@ class _Clock:
         except Exception:                         # psutil is optional; the time alone still says where
             mem = ""
         print(f"[time] {step}: {self.times[step]:,.1f} s{mem}", flush=True)
+
+
+def _months_present(dates):
+    """The "YYYY-MM" months some date falls in: `set(dates.dt.to_period("M").astype(str))` without a string per row
+    (63M rows held 3.7 GB of them for 1100). A missing date gives no month."""
+    import numpy as np
+    values = dates.to_numpy()
+    if not np.issubdtype(values.dtype, np.datetime64):
+        return set(dates.dt.to_period("M").astype(str)) - {"NaT"}
+    months = values.astype("datetime64[M]")
+    return {str(m) for m in np.unique(months[~np.isnat(months)])}
 
 
 def compute_pack(client_id, period, name, ics=False, lists_dir=None, prior_pack=None, require_complete=False):

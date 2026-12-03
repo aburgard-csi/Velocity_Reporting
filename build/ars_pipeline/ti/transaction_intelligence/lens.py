@@ -28,6 +28,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy as np
 import pandas as pd
 
 from ti.compat import code_values
@@ -80,15 +81,42 @@ def family_table(df: pd.DataFrame, lenses: "Lenses", family: str, top: int = 15)
         return []
     acct = code_values(df["primary_account_num"])
     amt = df["amount"].abs()
-    rows = []
-    for value, ids in groups.items():
-        mask = acct.isin(ids)
-        n = int(acct[mask].nunique())
-        if not n:
-            continue
-        rows.append([value, n, int(mask.sum()), round(float(amt[mask].sum()))])
+    rows = _family_rows(acct, amt, groups)
+    if rows is None:                         # an account in two values: one mask per value, as v5 does
+        rows = []
+        for value, ids in groups.items():
+            mask = acct.isin(ids)
+            n = int(acct[mask].nunique())
+            if not n:
+                continue
+            rows.append([value, n, int(mask.sum()), round(float(amt[mask].sum()))])
     rows.sort(key=lambda r: -r[1])
     return rows[:top]
+
+
+def _family_rows(acct: pd.Series, amt: pd.Series, groups: dict):
+    """The rows v5's loop gives (a mask per value over every card row), from one pass: each account's value is looked
+    up once, the rows are grouped by value with a stable sort, and each value's rows are summed in their own order,
+    so every dollar figure is the same sum of the same numbers. None when an account sits in two values."""
+    values = list(groups)
+    owner = pd.Series(np.repeat(np.arange(len(values)), [len(ids) for ids in groups.values()]),
+                      index=pd.Index(np.concatenate([np.asarray(ids, dtype=object) for ids in groups.values()])
+                                     if values else np.array([], dtype=object), dtype=object))
+    if owner.index.has_duplicates:
+        return None
+    cat_value = np.append(owner.reindex(acct.cat.categories).fillna(-1).to_numpy(np.int64), -1)
+    codes = acct.cat.codes.to_numpy()
+    row_value = cat_value[codes]
+    order = np.argsort(row_value, kind="stable")
+    bounds = np.searchsorted(row_value[order], np.arange(len(values) + 1))
+    rows = []
+    for k, value in enumerate(values):
+        at = order[bounds[k]:bounds[k + 1]]
+        n = len(np.unique(codes[at]))
+        if not n:
+            continue
+        rows.append([value, n, len(at), round(float(amt.iloc[at].sum()))])
+    return rows
 
 
 def _key(odd: pd.DataFrame) -> str | None:

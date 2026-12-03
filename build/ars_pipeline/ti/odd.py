@@ -62,13 +62,97 @@ def load(path, end_month=None):
     return transform_odd(read_raw(path), end_month=end_month)
 
 
-def load_client(client_id, end_month=None):
-    """(frame, report, source) for a client's current ODD extract."""
+def load_client(client_id, end_month=None, log=print):
+    """(frame, report, source) for a client's current ODD extract.
+
+    The extract as read is kept on this PC (`odd_parquet/<id>/` in the TI cache) while the zip on the share is
+    unchanged, so a rebuild neither copies the zip again nor parses its csv: about 700 s of one build was the zip
+    read from a slow share. A copy is kept only when reading it back gives the very frame the csv gave."""
     import rpe_env
     z = odd_zip(client_id)
-    csv_path = rpe_env.extract_odd_csv(z)       # the ARS build's own cache and scratch prefix
-    frame, report = load(csv_path, end_month=end_month)
-    return frame, report, f"{z.name} / {Path(csv_path).name}"
+    raw, member = _cached_raw(client_id, z)
+    if raw is None:
+        csv_path = rpe_env.extract_odd_csv(z)       # the ARS build's own cache and scratch prefix
+        raw, member = read_raw(csv_path), Path(csv_path).name
+        _keep_raw(client_id, z, raw, member, log)
+    else:
+        log(f"client {client_id}: ODD extract {z.name} read from this PC's copy (the zip is unchanged)")
+    frame, report = transform_odd(raw, end_month=end_month)
+    return frame, report, f"{z.name} / {member}"
+
+
+def _odd_cache(client_id, z: Path):
+    """(the folder, the stem) a copy of this zip's extract is kept under: the stem names the zip's size and time."""
+    import local_cache
+    st = z.stat()
+    return local_cache.ti_cache_root() / "odd_parquet" / str(client_id), f"{z.stem}-{st.st_size}-{st.st_mtime_ns}"
+
+
+def _cached_raw(client_id, z: Path):
+    """(the extract as read, its csv's name) from this PC's copy, or (None, None)."""
+    import json
+    try:
+        folder, stem = _odd_cache(client_id, z)
+        meta = json.loads((folder / f"{stem}.json").read_text(encoding="utf-8"))
+        raw = _restore(pd.read_parquet(folder / f"{stem}.parquet"))
+    except Exception:                      # no copy, or one that cannot be read: read the zip
+        return None, None
+    import local_cache
+    local_cache.touch(client_id)
+    return raw, meta["member"]
+
+
+def _restore(df: pd.DataFrame) -> pd.DataFrame:
+    """A missing text value comes back from parquet as None; the csv reader gives NaN, which the ported code reads."""
+    for col in df.columns[df.dtypes == object]:
+        s = df[col]
+        none = s.isna().to_numpy()
+        if none.any():
+            df[col] = s.where(~none, float("nan"))
+    return df
+
+
+def _same_frame(a: pd.DataFrame, b: pd.DataFrame) -> bool:
+    """Column for column: the same names, dtypes, missing cells, values and, for text columns, the same Python type
+    in every cell (1 and "1" must not pass as one)."""
+    if list(a.columns) != list(b.columns) or not a.index.equals(b.index) or not a.dtypes.equals(b.dtypes):
+        return False
+    for col in a.columns:
+        x, y = a[col], b[col]
+        if not (x.isna().to_numpy() == y.isna().to_numpy()).all() or not x.equals(y):
+            return False
+        if x.dtype == object:
+            have = x.notna().to_numpy()
+            if list(map(type, x.to_numpy()[have])) != list(map(type, y.to_numpy()[have])):
+                return False
+    return True
+
+
+def _keep_raw(client_id, z: Path, raw: pd.DataFrame, member: str, log):
+    """Keep a copy of the extract as read, replacing an older zip's copy; nothing kept unless it reads back the same."""
+    import json
+    import local_cache
+    try:
+        folder, stem = _odd_cache(client_id, z)
+        folder.mkdir(parents=True, exist_ok=True)
+        part = folder / f"{stem}.parquet.part"
+        raw.to_parquet(part, index=False)
+        if not _same_frame(raw, _restore(pd.read_parquet(part))):
+            part.unlink(missing_ok=True)
+            log(f"client {client_id}: ODD extract not kept on this PC (it does not read back the same)")
+            return
+        for old in folder.iterdir():
+            if old.name != part.name:
+                old.unlink(missing_ok=True)
+        part.replace(folder / f"{stem}.parquet")
+        (folder / f"{stem}.json").write_text(json.dumps({"member": member}), encoding="utf-8")
+        local_cache.touch(client_id)
+    except Exception as exc:               # a copy is a saving, never a reason to stop the build
+        log(f"client {client_id}: ODD extract not kept on this PC ({type(exc).__name__}: {exc})")
+        try:
+            (folder / f"{stem}.parquet.part").unlink(missing_ok=True)
+        except (OSError, NameError):
+            pass
 
 
 def frame_data_month(frame):

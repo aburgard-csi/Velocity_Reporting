@@ -49,6 +49,43 @@ def str_values(s: pd.Series, fn=None) -> pd.Series:
     return fn(out) if fn is not None else out
 
 
+def _sorted_codes(s: pd.Series, codes: np.ndarray):
+    """`code_values(s)` without sorting or hashing any text, when the answer is already in `s`: an unordered
+    categorical of plain strings, its categories sorted and unique (the loader's `join_codes` makes them so), no row
+    missing. The result keeps the categories some row uses, renumbered in the same order. None when `s` is not
+    like that, and `code_values` takes its general path."""
+    cats = s.cat.categories
+    if (s.cat.ordered or cats.dtype != object or not len(codes) or codes.min() < 0
+            or not cats.is_unique or not cats.is_monotonic_increasing or cats.inferred_type != "string"):
+        return None
+    seen = np.bincount(codes, minlength=len(cats)).astype(bool)
+    if seen.all():
+        return pd.Series(pd.Categorical.from_codes(codes, cats), index=s.index, name=s.name)
+    lookup = (np.cumsum(seen) - 1).astype(np.int32)
+    return pd.Series(pd.Categorical.from_codes(lookup[codes], cats[seen]), index=s.index, name=s.name)
+
+
+def codes_in(s: pd.Series, ids) -> np.ndarray:
+    """`s.isin(ids).to_numpy()` for a categorical `s`, with one lookup per category instead of one per row."""
+    if not isinstance(s.dtype, pd.CategoricalDtype):
+        return s.isin(ids).to_numpy()
+    hit = np.append(s.cat.categories.isin(ids), False)       # code -1 (missing) reads the last entry
+    if pd.isna(pd.Index(ids)).any():
+        hit[-1] = True
+    return hit[s.cat.codes.to_numpy()]
+
+
+def n_distinct(s: pd.Series, mask=None) -> int:
+    """`s[mask].nunique()` for a categorical `s`: the categories some selected row uses, missing values left out."""
+    if not isinstance(s.dtype, pd.CategoricalDtype):
+        return int((s if mask is None else s[mask]).nunique())
+    codes = s.cat.codes.to_numpy()
+    if mask is not None:
+        codes = codes[np.asarray(mask, dtype=bool)]
+    codes = codes[codes >= 0]
+    return int(np.count_nonzero(np.bincount(codes, minlength=len(s.cat.categories)))) if len(codes) else 0
+
+
 def code_values(s: pd.Series, fn=None) -> pd.Series:
     """The rows `str_values(s, fn)` gives, held as codes: a categorical whose categories are the texts present, in
     text order (so a groupby lists them as text would), a missing value the text "nan".
@@ -61,10 +98,13 @@ def code_values(s: pd.Series, fn=None) -> pd.Series:
         codes, uniq = pd.factorize(text)
         uniq = np.asarray(uniq, dtype=object)
     else:
+        codes = s.cat.codes.to_numpy()
+        fast = _sorted_codes(s, codes) if fn is None else None
+        if fast is not None:
+            return fast
         uniq = np.append(np.asarray(s.cat.categories.astype(str), dtype=object), "nan")      # code -1 reads the last entry
         if fn is not None:
             uniq = np.asarray(fn(pd.Series(uniq, dtype=object)), dtype=object)
-        codes = s.cat.codes.to_numpy()
     seen = np.zeros(len(uniq), dtype=bool)
     seen[codes] = True
     texts = pd.Index(np.unique(uniq[seen]) if seen.any() else np.array([], dtype=object), dtype=object)

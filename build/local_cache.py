@@ -29,7 +29,8 @@ from pathlib import Path
 MAX_GB = 3.0
 MAX_AGE_DAYS = 21
 # ils_review: the ILS Review card's staged data pulls, unzipped (scripts/ils_review_runs.py, 2026-11-24)
-SUBDIRS = ("txn_raw", "txn_parquet", "deposits_raw", "deposits_parquet", "ils_review")
+# odd_parquet: a Transaction Intelligence build's ODD extract as read, kept only while the zip is unchanged (ti/odd.py)
+SUBDIRS = ("txn_raw", "txn_parquet", "deposits_raw", "deposits_parquet", "ils_review", "odd_parquet")
 USED = "used"                       # one tiny stamp file per client, touched whenever its files are staged
 
 
