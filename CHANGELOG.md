@@ -35,7 +35,8 @@ Summary: Transaction Intelligence builds are several times faster and use less m
 - **Deposit streams and income shape** (`ti/core/deposits/streams.py`) are worked out once per file. They were asked for eight times.
 - **The ARS and ICS decks are drawn side by side** (`ti_build.build_decks`), each in its own process with its own chart folder (`art/ars`, `art/ics`). A chart that fails in either still stops the build with its reason.
 - **Deliberate change: a tie between two banks.** When two registered banks fit a description equally well and sit equally far away, the old code took whichever came first in a set, which could change from one run to the next. It now takes the lower registration id, every run. The figures behind the name do not change.
-- `tests/test_ti_compute_once.py`.
+- **Less held at once.** The matched competitor rows are let go after their last reader, and the card rows after the Deposits chapter. Deposit timing works through the accounts in parts. The merchant and PIN/signature sections copy only the columns they read. Account groups that are the same rows share one table. No figure changes.
+- `tests/test_ti_compute_once.py`, `tests/test_ti_daily_deposits.py`.
 
 ## 2026-12-03 — Transaction Intelligence: "What is spent after a deposit" draws again
 
