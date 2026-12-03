@@ -20,7 +20,7 @@ import pandas as pd
 from .financial_services import _pct
 from .lens import Lenses
 from .txn_common import leading
-from ti.compat import code_values, months_of, plain
+from ti.compat import code_values, codes_in, months_of, n_distinct, plain
 
 TICKET_BANDS = [(0, 5, "< $5"), (5, 15, "$5-15"), (15, 30, "$15-30"), (30, 60, "$30-60"),
                 (60, 120, "$60-120"), (120, 300, "$120-300"), (300, 1e18, "$300+")]
@@ -140,8 +140,8 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
         a_rec = tokens.loc[is_card, "recurring"]
         by_lens = []
         for ln in lenses.names():
-            mask = a_acct.isin(lenses.ids(ln))
-            n = int(a_acct[mask].nunique())
+            mask = codes_in(a_acct, lenses.ids(ln))
+            n = n_distinct(a_acct, mask)
             if not n:
                 continue
             vals = a_amt[mask]
@@ -150,7 +150,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, anchor_end: pd.Timestamp, w
             med = round(float(vals.median()), 2) if vals.notna().any() else None
             by_lens.append([ln, lenses.label(ln), n, med,
                             round(float(mask.sum()) / n / n_months, 1),
-                            _pct(int((mask & a_rec).sum()), int(mask.sum()))])
+                            _pct(int((pd.Series(mask, index=a_rec.index) & a_rec).sum()), int(mask.sum()))])
         out[K + "by_lens"] = by_lens
         out[K + "by_lens_columns"] = ["lens", "label", "card_accounts", "median_ticket",
                                       "txns_per_acct_per_mo", "recurring_txn_pct"]

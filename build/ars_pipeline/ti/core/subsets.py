@@ -26,8 +26,25 @@ def norm(series) -> pd.Series | None:
     """Strip NULs and whitespace, NaN -> ''. Returns None if the column is absent."""
     if series is None:
         return None
-    return (series.fillna("").astype(str)
+    filled = series.fillna("")
+    fast = _norm_by_value(filled)
+    if fast is not None:
+        return fast
+    return (filled.astype(str)
             .str.replace("\x00", "", regex=False).str.strip())
+
+
+def _norm_by_value(filled: pd.Series):
+    """`norm` cleaned once per distinct value rather than once per row, for a text column with few values (Mail,
+    Debit?, Business? are asked for hundreds of times a build). Only when every value is already text, so no two
+    values that merely compare equal (1 and 1.0) are folded together. None: take the row-by-row path."""
+    if filled.dtype != object or len(filled) < 10_000 or filled.iloc[:10_000].nunique() > 1_000:
+        return None
+    codes, uniq = pd.factorize(filled.to_numpy(), use_na_sentinel=False)
+    if len(uniq) > len(filled) // 10 or not all(type(u) is str for u in uniq):
+        return None
+    clean = pd.Series(uniq, dtype=object).str.replace("\x00", "", regex=False).str.strip().to_numpy(dtype=object)
+    return pd.Series(clean[codes], index=filled.index, name=filled.name, dtype=object)
 
 
 def has_debit(df: pd.DataFrame) -> pd.Series:

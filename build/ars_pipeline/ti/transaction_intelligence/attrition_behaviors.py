@@ -290,16 +290,28 @@ def _pct(hits, n):
     return round(100 * hits / n, 2) if n >= MIN_BASE else None
 
 
+def _counts(cat, grp, outcome, eligible):
+    """(with, without, with and the outcome, without and the outcome), each a behaviors x groups array of account
+    counts: what a mask per behavior and group counts, as four matrix products. Every entry is a whole count of
+    accounts, held exactly (float32 below 2**24 accounts, float64 above)."""
+    if not cat or not grp:
+        return [np.zeros((len(cat), len(grp)), dtype=np.int64)] * 4
+    dt = np.float32 if len(eligible) < 2 ** 24 else np.float64
+    has = np.column_stack([h & a for _f, _l, h, a in cat]).astype(dt)
+    lacks = np.column_stack([~h & a for _f, _l, h, a in cat]).astype(dt)
+    inside = np.column_stack([eligible & m for _k, _l, m in grp]).astype(dt)
+    happened = inside * np.asarray(outcome, dtype=bool)[:, None].astype(dt)
+    return [np.rint(x.T @ y).astype(np.int64) for x, y in ((has, inside), (lacks, inside), (has, happened), (lacks, happened))]
+
+
 def compare(cat, grp, outcome, eligible):
     """One row per behavior and group (COLUMNS): accounts with it, how many of them had the outcome, the rate with
     and without it, and the ratio of the two."""
     rows = []
-    for family, label, has, among in cat:
-        for key, _lab, inside in grp:
-            base = eligible & inside & among
-            w, wo = base & has, base & ~has
-            n, m = int(w.sum()), int(wo.sum())
-            hit, miss = int((outcome & w).sum()), int((outcome & wo).sum())
+    counts = _counts(cat, grp, outcome, eligible)
+    for b, (family, label, has, among) in enumerate(cat):
+        for g, (key, _lab, inside) in enumerate(grp):
+            n, m, hit, miss = (int(x[b, g]) for x in counts)
             ratio = round((hit / n) / (miss / m), 2) if n >= MIN_BASE and m >= MIN_BASE and min(hit, miss) >= MIN_EVENTS else None
             rows.append([family, label, key, n, hit, _pct(hit, n), _pct(miss, m), ratio])
     return rows

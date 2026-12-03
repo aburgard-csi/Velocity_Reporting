@@ -22,7 +22,7 @@ import pandas as pd
 
 from .financial_services import _pct
 from .lens import Lenses
-from ti.compat import code_values, months_of, plain
+from ti.compat import code_values, codes_in, months_of, n_distinct, plain
 
 TOP_MERCHANTS = 20
 TOP_BY_LENS = 1
@@ -219,8 +219,8 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, anchor_end: pd.
         by_lens = []
         for ln in lenses.names():
             ids = lenses.ids(ln)
-            mask = a_acct.isin(ids)
-            n = int(a_acct[mask].nunique())
+            mask = codes_in(a_acct, ids)
+            n = n_distinct(a_acct, mask)
             if not n:
                 continue
             spend = float(a_amt[mask].sum())

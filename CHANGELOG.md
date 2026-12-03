@@ -15,6 +15,23 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-03 — Transaction Intelligence: faster builds, the same figures
+
+Summary: Transaction Intelligence builds run faster and use less memory, and a rebuild no longer copies the ODD extract from the share when it has not changed. No figure, slide or chart changes.
+
+- **Checked figure for figure** on 1217 and 1776, each built before and after from the same local copy of its inputs, with nothing saved on the PC and again with its months saved: every one of 33,102 (1217) and 65,322 (1776) pack values, every warning, and every slide of the six decks (text, notes, positions and chart image bytes) identical. Every new deck validates 0 FAIL.
+- **Time:** with months saved, 1217 2.6 to 2.3 min and 1776 6.4 to 5.8 min (about 10%); built from local inputs, so the share's speed is not in these. The larger savings grow with a client's rows and branches, so 1100 (63M rows) gains more than these two show; it was not timed.
+- **What changed:**
+  - `lens.family_table` (accounts, transactions and dollars per branch, product and swipe tier) reads the card rows once instead of once per value. Each value's dollars are still the sum of the same numbers in the same order.
+  - The months with transaction rows (`ti_build._months_present`) are found without one string per row (about 3.7 GB for 1100).
+  - `compat.code_values` keeps the loader's sorted codes as they are instead of re-sorting the text; the by-lens tables of card behavior, merchants and interchange look an account up once per account, not once per row (`compat.codes_in`, `n_distinct`).
+  - The mailer detail sums each month's swipes and spend once, not once per tier; `subsets.norm` cleans each distinct value once (only for a text column with few values); the stressor names are built without a Series per account.
+  - Attrition & Retention counts every behavior and group as four matrix products (`attrition_behaviors._counts`), whole counts held exactly.
+  - `financial_services.normalize_core` keeps its answer for a text it has seen, so the financial services, competition and layers passes no longer redo it.
+  - **The ODD extract as read is kept on the PC** (`odd_parquet/<id>/` in the TI cache, inside its 3 GB and 21-day limits) while the zip on the share is unchanged, so a rebuild neither copies the zip again nor parses it. A copy is kept only when reading it back gives the identical frame (names, types, missing cells, and the type of every text cell); otherwise the build says so and reads the zip as before.
+- **Not done:** the per-account `map` calls in the mailing code (about 5 s, and matching their missing-value handling exactly would cost more than it saves), and charts drawn once for both lenses (each redraw feeds the next layout step).
+- `tests/test_ti_speedups.py` runs each old way beside its replacement.
+
 ## 2026-12-03 — Transaction Intelligence: the deck says what it was built without, and Sheila counts the months the build reads
 
 Summary: The agenda slide of each Transaction Intelligence and Attrition & Retention deck now has one line naming any month or file that was missing. Sheila's count of transaction months on hand now matches what the build reads; 15 clients showed too few.
