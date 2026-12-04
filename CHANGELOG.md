@@ -15,6 +15,18 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-04 — Transaction Intelligence: a client's files are read the same on every PC
+
+Summary: A Transaction Intelligence build on one PC could count every account that was never mailed as a mailed non-responder. Blanks in the ODD are now read the same on every PC, and a build stops if a PC's Python has other libraries than the ones Sheila ships. **Rebuild 1100's 2026.11 Transaction Intelligence decks of 2026-12-03: their responder comparisons are wrong.**
+
+- **What was wrong.** 1100's 2026.11 decks, built on a second PC, had 171,459 mailed non-responders and no unmailed account; the same files on another PC give 24,524 and 146,935. 65 figures differed, and the deck check passed (0 FAIL).
+- **Why.** The ODD holds a NUL character where a blank belongs (77.5 million of them). The released pandas reads a lone NUL as blank; that build kept it as a value, so every account had a "mailing". The same build also blanked transaction field 9, which is `0429` on every row sampled from the files. Both point to another pandas on that PC; its version was not in the log, so this is **not confirmed**.
+- `ti/odd.py` takes the NUL characters out before the csv is parsed. On 1100 the frame is identical to the one the released pandas gave before (335,048 rows, 403 columns).
+- A saved ODD extract or saved month made by another pandas is read again from the share, not reused. A saved month whose field is not held as text is read again too: the loader used to blank that field without saying so.
+- `ti/libraries.py`: the build log names the Python, pandas, numpy and pyarrow in use, and the build stops, saying which and where, when one is not the version in `requirements.txt`.
+- Build steps no longer see libraries a person installed for themselves (`PYTHONNOUSERSITE`, `scripts/build_month.py`); Python puts those before the ones Sheila ships.
+- `tests/test_ti_same_read_everywhere.py`.
+
 ## 2026-12-03 — Transaction Intelligence: faster builds, the same figures
 
 Summary: Transaction Intelligence builds run faster and use less memory, and a rebuild no longer copies the ODD extract from the share when it has not changed. No figure, slide or chart changes.
