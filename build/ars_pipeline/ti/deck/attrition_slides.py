@@ -331,14 +331,14 @@ def cohort_survival(h, t) -> str | None:
 
 # --- product_and_hazard ---
 
-HAZARD_HEADERS = {"tenure": "Tenure", "reached_and_resolved": "Accounts judged",
-                  "closed_in_bucket": "Closed in band", "hazard_pct": "Closure hazard"}
+HAZARD_HEADERS = {"tenure": "Tenure", "account_years": "Account-years", "closed_in_bucket": "Closed in band",
+                  "closed_per_100_account_years": "Closed a year"}
 MAX_PRODUCTS = 8
 
 
 def product_and_hazard(h, t) -> str | None:
     """Two cuts computed on every run and shown nowhere (#245): closure
-    rate by product (legacy A9.5) and the closure hazard by tenure (A9.7)."""
+    rate by product (legacy A9.5) and the closure rate by tenure (A9.7)."""
     products = t.get("attrition_by_product") or []
     hazard = t.get("attrition_hazard") or []
     if not products and not hazard:
@@ -349,11 +349,11 @@ def product_and_hazard(h, t) -> str | None:
         parts.append(f"{worst[0]} closes at {worst[3]:.1f}%")
     peak = t.get("attrition_hazard_peak")
     if peak:
-        parts.append(f"the hazard peaks at {peak[1]:.1f}% at {band_phrase(peak[0])}")
+        parts.append(f"closures run highest at {band_phrase(peak[0])}, {peak[1]:.1f}% a year")
     head = " and ".join(parts) if parts else "Where closures cluster"
     sub = (f"book closure {t.get('attrition_rate') or 0:.1f}%; product bars show "
-           f"the window rate, the table shows the hazard: of accounts that lived "
-           f"to the start of a band, the share that closed inside it")
+           f"the window rate, the table shows closures a year at each age: those in the band "
+           f"for every 100 account-years lived in it")
     slide, top = h["slide"]((head, sub), "Where closures cluster")
     # the table is sized first, so the band the headline names is never among rows it has no room for
     unjudged = [str(r[0]) for r in hazard[:MAX_ROWS] if r[3] is None]
@@ -374,13 +374,13 @@ def product_and_hazard(h, t) -> str | None:
         if judged:
             h["table"](slide, table, left, table_top, RAIL_EDGE - left)
         if unjudged:
-            _note(h, slide, f"No hazard could be measured for {absent_note(unjudged)}; "
+            _note(h, slide, f"No rate could be measured for {absent_note(unjudged)}; "
                             f"left out of the table.")
     items = []
     if products:
         items.append(("Products cut", f"{len(products)}", "100+ at risk each"))
     if peak:
-        items.append(("Peak hazard", f"{peak[1]:.1f}%", f"at {band_phrase(peak[0])}"))
+        items.append(("Highest closure rate", f"{peak[1]:.1f}%", f"a year, at {band_phrase(peak[0])}"))
     h["rail"](slide, items, top=top)
     return None
 
