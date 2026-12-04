@@ -24,6 +24,11 @@ Summary: The Campaign chapter's mailing cohorts are worked out faster, with the 
 - **The test suite keeps out of the PC's TI cache.** Since 2026-12-03 a test build of the synthetic client 9999 left its ODD extract (0.6 MB) in the cache of whatever PC ran the suite; `tests/conftest.py` now points `TI_CACHE_DIR` at a folder of the suite's own, removed when the run ends, and `test_local_cache` fails if it is not.
 - `tests/test_ti_speedups.py` runs the cohorts both ways (with `Series.sum` put back) and compares every figure, checks the cohort sum against `Series.sum` to the bit for five column types, and runs the ICS comparison on synthetic ICS stamps: it must not fail (the test harness carries on past a failing section, so a failure there passed every other test) and must give what `.loc` gave.
 
+## 2026-12-03 — ILS pre-go-live: Reg E codes optional, and the fee box says OD (`build/ils_pipeline/pre_go_live/codes.py`, `run.py`, `scripts/ils_runs.py`, `scripts/sheila_hub_ils.py`)
+
+Summary: a pre-go-live build no longer needs a Reg E opted-in value, and a Reg E code the extract does not carry is a warning, not a stop. The card's single fee box is now "Current OD (paid) fee $".
+
+James, 2026-11-11: 1842 bankcda has no Reg E yet (its Reg-E column holds only D), and the build stopped on "rege_opt_in: ['Y'] not among ... ['D']". Reg E counts for such a client are 0. Missing open-status and OD-status codes still stop the run. The fee box only ever fed the OD fee into the decline scenarios, so "NSF/OD" misled where the OD and NSF fees differ; a blank box already fell back to the OD fee under Deck inputs, and the placeholder now says so. The NSF fee is not used in any calculation.
 ## 2026-12-04 — Transaction Intelligence: deposits and ICS worked out faster, the same figures
 
 Summary: Transaction Intelligence builds for large clients finish sooner, mostly in the deposits and ICS steps. No figure, slide or chart changes.
