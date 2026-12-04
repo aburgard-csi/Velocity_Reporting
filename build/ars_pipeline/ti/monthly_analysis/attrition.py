@@ -81,10 +81,11 @@ def peak_band(rows: list[list]) -> tuple[float, float] | None:
 
     None when no bucket clears MIN_YEARS_FOR_PEAK: a bucket with fewer
     account-years than that swings on one or two closures, and naming it
-    the peak reports noise as a finding.
+    the peak reports noise as a finding. Nor when nothing closed: a curve of
+    zeros has no peak.
     """
     peaks = [r for r in rows
-             if r[1] >= MIN_YEARS_FOR_PEAK and r[3] is not None]
+             if r[1] >= MIN_YEARS_FOR_PEAK and r[3]]
     if not peaks:
         return None
     label = max(peaks, key=lambda r: r[3])[0]
@@ -322,7 +323,7 @@ def compute(subsets: Subsets, config: dict, warn) -> dict:
     out["attrition_hazard"] = hrows
     out["attrition_hazard_columns"] = ["tenure", "account_years", "closed_in_bucket", "closed_per_100_account_years"]
     peaks = [r for r in hrows
-             if r[1] >= MIN_YEARS_FOR_PEAK and r[3] is not None]
+             if r[1] >= MIN_YEARS_FOR_PEAK and r[3]]
     if peaks:
         peak = max(peaks, key=lambda r: r[3])
         out["attrition_hazard_peak"] = [peak[0], peak[3]]
