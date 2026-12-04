@@ -48,7 +48,7 @@ FIELDS = {
     "kickoff": ["personal_code", "business_code", "open_code", "eligible_stat_codes", "rege_opt_in",
                 "rege_opt_out"],
 }
-REQUIRED = {"pgl": ["open_status", "od_eligible", "rege_opt_in"],
+REQUIRED = {"pgl": ["open_status", "od_eligible"],
             "kickoff": ["personal_code", "business_code", "open_code", "eligible_stat_codes"]}
 # The ILS Review card (scripts/ils_review_runs.py, Aaron 2026-11-24) is a job kind too, but not one of the two-step,
 # codes-based KINDS above: its readiness is client_doc's "review" and its run is one step.

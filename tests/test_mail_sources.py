@@ -6,6 +6,7 @@ injected message list and every rule below is exercised without COM.
 import datetime as _dt
 import os
 import sys
+import types
 
 import pytest
 
@@ -17,6 +18,20 @@ import mail_sources as M                                     # noqa: E402
 
 BRAD = "bradford.sanders@csiweb.com"
 MATT = "matt.milliman@csiweb.com"
+
+
+@pytest.fixture(autouse=True)
+def _never_the_real_outlook(monkeypatch):
+    """No test here may reach the PC's Outlook. `_outlook` STARTS one when none is running, so a
+    plain `available()` call opened Outlook on every full run (2026-12-04: a corrupt-mail-file box
+    on James's PC each time)."""
+    def refuse():
+        raise RuntimeError("the tests never open Outlook")
+    monkeypatch.setattr(M, "_outlook", refuse)
+    win32com = types.ModuleType("win32com")
+    win32com.client = types.ModuleType("win32com.client")     # no Dispatch, no GetActiveObject
+    monkeypatch.setitem(sys.modules, "win32com", win32com)
+    monkeypatch.setitem(sys.modules, "win32com.client", win32com.client)
 
 
 class Att:
@@ -230,8 +245,20 @@ def test_skipped_records_are_not_written(tmp_path):
 
 
 def test_available_reports_rather_than_raises():
+    ok, why = M.available()                    # the fixture's Outlook cannot be reached
+    assert ok is False
+    assert "Outlook is not running" in why and "never open Outlook" in why
+
+
+def test_available_when_outlook_answers(monkeypatch):
+    monkeypatch.setattr(M, "_outlook", lambda: object())
+    assert M.available() == (True, "Outlook reachable")
+
+
+def test_available_without_pywin32(monkeypatch):
+    monkeypatch.setitem(sys.modules, "win32com.client", None)     # import raises ImportError
     ok, why = M.available()
-    assert isinstance(ok, bool) and isinstance(why, str) and why
+    assert ok is False and "pywin32 not installed" in why
 
 
 # ------------------------------------------------------------------ newest only

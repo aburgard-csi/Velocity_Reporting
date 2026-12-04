@@ -36,6 +36,35 @@ Summary: The closure table by account age named the oldest accounts as the most 
   - 1100, accounts under two or more stresses, with card data: 50,980 (26.6%) to 12,451 (6.5%). This was measured together with the bank matching fix of the same date, which also lowers it.
   - On the ODD alone: 24,225, unchanged. The band it named happened to be the right one for this client; it may not be for another.
 - Tests in `test_ti_conditions.py`, `test_ti_stressors.py` and `test_ti_attrition_slides.py`.
+## 2026-12-03 — ILS pre-go-live: Reg E codes optional, and the fee box says OD (`build/ils_pipeline/pre_go_live/codes.py`, `run.py`, `scripts/ils_runs.py`, `scripts/sheila_hub_ils.py`)
+
+Summary: a pre-go-live build no longer needs a Reg E opted-in value, and a Reg E code the extract does not carry is a warning, not a stop. The card's single fee box is now "Current OD (paid) fee $".
+
+James, 2026-11-11: 1842 bankcda has no Reg E yet (its Reg-E column holds only D), and the build stopped on "rege_opt_in: ['Y'] not among ... ['D']". Reg E counts for such a client are 0. Missing open-status and OD-status codes still stop the run. The fee box only ever fed the OD fee into the decline scenarios, so "NSF/OD" misled where the OD and NSF fees differ; a blank box already fell back to the OD fee under Deck inputs, and the placeholder now says so. The NSF fee is not used in any calculation.
+## 2026-12-04 — Transaction Intelligence: deposits and ICS worked out faster, the same figures
+
+Summary: Transaction Intelligence builds for large clients finish sooner, mostly in the deposits and ICS steps. No figure, slide or chart changes.
+
+- **Checked on 1100** (63.4M card rows, about 8M deposits), full build before and after on one PC: all 1,130 metrics identical to the last digit, every warning identical, every slide of the three decks identical (312: text, tables, positions, pictures), 0 FAIL.
+- **Time on that PC:** deposits 279 to 130 s, ICS accounts 76 to 9 s, build and deck check 22.9 to 16.8 min. Part of the total is not this change: the earlier build read the ODD extract again (83 s against 29 s), and the PC's speed varies between runs. **Not yet timed on a slower PC**, where 1100 took 38.2 min on 2026-12-03.
+- **What changed:**
+  - Deposits: each account id is its place in the ids' sort order while the file is sorted and grouped (`core/deposits/coded.py`), and each per-account answer (rhythm, milestones, streams, income shape) is kept while the same file is asked about again. The milestones alone were worked out five times.
+  - ICS accounts: the comparison looks each account's values up directly instead of through a pandas lookup per question.
+  - `financial_services.normalize_core` keeps room for every distinct text of the largest client. It had room for 1.05M and 1100 has about 1.5M, so each pass pushed out the answers the next one needed. About 60 MB more memory.
+  - The bank and credit union list is read once, not twice; a merchant key is sorted into its keyword bucket once, not in every section; the layers' active accounts a month are marked, not sorted.
+  - The client's ICS lists are picked by name before the share is asked about them; it was asked about every client's list.
+- `tests/test_ti_account_numbers.py` checks the replacements against the old way or the plain count. The ICS comparison as a whole is checked by its existing tests and the 1100 build.
+## 2026-12-04 — Transaction Intelligence: a client's files are read the same on every PC
+
+Summary: A Transaction Intelligence build on one PC could count every account that was never mailed as a mailed non-responder. Blanks in the ODD are now read the same on every PC, and a build stops if a PC's Python has other libraries than the ones Sheila ships. **Rebuild 1100's 2026.11 Transaction Intelligence decks of 2026-12-03: their responder comparisons are wrong.**
+
+- **What was wrong.** 1100's 2026.11 decks, built on a second PC, had 171,459 mailed non-responders and no unmailed account; the same files on another PC give 24,524 and 146,935. 65 figures differed, and the deck check passed (0 FAIL).
+- **Why.** The ODD holds a NUL character where a blank belongs (77.5 million of them). The released pandas reads a lone NUL as blank; that build kept it as a value, so every account had a "mailing". The same build also blanked transaction field 9, which is `0429` on every row sampled from the files. Both point to another pandas on that PC; its version was not in the log, so this is **not confirmed**.
+- `ti/odd.py` takes the NUL characters out before the csv is parsed. On 1100 the frame is identical to the one the released pandas gave before (335,048 rows, 403 columns).
+- A saved ODD extract or saved month made by another pandas is read again from the share, not reused. A saved month whose field is not held as text is read again too: the loader used to blank that field without saying so.
+- `ti/libraries.py`: the build log names the Python, pandas, numpy and pyarrow in use, and the build stops, saying which and where, when one is not the version in `requirements.txt`.
+- Build steps no longer see libraries a person installed for themselves (`PYTHONNOUSERSITE`, `scripts/build_month.py`); Python puts those before the ones Sheila ships.
+- `tests/test_ti_same_read_everywhere.py`.
 
 ## 2026-12-03 — Transaction Intelligence: faster builds, the same figures
 

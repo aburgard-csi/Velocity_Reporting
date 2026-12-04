@@ -430,6 +430,7 @@ def read_parsed(cached: Path, name: str, rpt: LoadReport) -> pd.DataFrame | None
         try:
             meta = held.schema_arrow.metadata or {}
             lines, skip = int(meta.get(b"rpe_lines", -1)), int(meta.get(b"rpe_skip", 0))
+            made_by = (held.schema_arrow.pandas_metadata or {}).get("pandas_version")
             frame = held.read().to_pandas()
         finally:
             held.close()
@@ -442,6 +443,12 @@ def read_parsed(cached: Path, name: str, rpt: LoadReport) -> pd.DataFrame | None
             # never mask a readable raw file -- discard and re-read. A frame with no account on
             # any row is the same case: it is what a layout the loader did not yet know parsed to
             why = "cached parquet had no parseable dates or no accounts -- cache discarded, raw file re-read"
+        elif made_by != pd.__version__:
+            # Another pandas may have read the raw file another way (1100 on a second PC, 2026-12-03).
+            why = f"cached parquet was made with pandas {made_by}, not {pd.__version__} -- cache discarded, raw file re-read"
+        elif uncoded := [c for c in CODED if not isinstance(frame[c].dtype, pd.CategoricalDtype) and frame[c].notna().any()]:
+            # Held as something other than text: blanking it, as an empty column is below, would lose it unsaid.
+            why = f"cached parquet does not hold {', '.join(uncoded)} as text -- cache discarded, raw file re-read"
         elif lines < 0 or is_short(len(frame), lines, skip):
             # Does the cache actually account for the file it claims to be?
             # The key is name + mtime + size, which says the FILE has not
