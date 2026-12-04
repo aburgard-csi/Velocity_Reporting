@@ -210,7 +210,8 @@ This is the readme index — update it whenever files are added, removed, or mov
   process-wide (entry points and `test_ti_*` only); `ti/context.py` is the `Ctx` every computation
   is handed, shared by the build and the parity check; `ti/core/` the v5 foundation modules (periods, ODD transform, account bases, facts);
   `ti/odd.py` reads the client's ODD as v5 does (a copy as read is kept in the local cache, `odd_parquet/<id>/`, while
-  the zip is unchanged and only if it reads back identical); `ti/config.py` the client config the analyses
+  the zip is unchanged and only if it reads back identical; NUL characters are taken out before the csv is parsed);
+  `ti/libraries.py` logs the pandas, numpy and pyarrow in use and stops the build when one is not the version in `requirements.txt`; `ti/config.py` the client config the analyses
   read (a v5-shaped file when supplied, else derived from `ars_code_tables.json`, and said so);
   `ti/lens.py` the ARS and ICS lens groups, with the ICS lists found in `Inputs/ICS Direct Mail`
   and `Inputs/ICS Referrals` and joined onto the ODD by v5's `ti/monthly_analysis/ics_sources.py`;

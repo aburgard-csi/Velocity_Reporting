@@ -252,7 +252,9 @@ def deck_tag(progs):
 # ----------------------------------------------------------------- build
 # The launchers set this; a build started any other way wrote to a file in the Windows code page and died on
 # the first non-ASCII character a step printed (the P&L slide's "<=20 swipes" message).
-_CHILD_ENV = dict(os.environ, PYTHONIOENCODING="utf-8")
+# PYTHONNOUSERSITE: a library a person once installed for themselves (%APPDATA%\Python) comes before the one Sheila
+# ships, so a build could read a client's files with another pandas than every other PC does (2026-12-03).
+_CHILD_ENV = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONNOUSERSITE="1")
 
 
 def run(cmd, log, stdout_to=None):
