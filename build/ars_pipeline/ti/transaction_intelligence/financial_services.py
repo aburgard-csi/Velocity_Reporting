@@ -103,9 +103,12 @@ def normalize_core(s: str) -> str:
     return _normalized(s) if type(s) is str else _normalize(s)
 
 
-@functools.lru_cache(maxsize=1 << 20)
+# Room for every distinct text of the largest client (1100: 1.45 million, then their cores). With room for fewer, a pass
+# over all of them in turn pushes out each answer before the next pass asks for it, and nothing is ever reused.
+@functools.lru_cache(maxsize=1 << 22)
 def _normalized(s: str) -> str:
-    return _normalize(s)
+    n = _normalize(s)
+    return s if n == s else n                       # a text already in the matching spelling is held once, not twice
 
 
 def _normalize(s) -> str:
