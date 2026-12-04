@@ -27,6 +27,7 @@ Summary: Transaction Intelligence builds are about a fifth faster again: the ICS
   - **The mailing cohorts** (`monthly_analysis/cohort`) build each wave's masks once, not once per month offset, and sum a numeric column on its own array the way `Series.sum` does (missing values as 0, the column's own type), so each total is the same to the last bit; any other column goes through `Series.sum`.
 - **Looked at, not changed:** the deposit chapters (about 40 s on 1776) spread their time over a dozen steps with no one large cost, and drawing the decks (two minutes on 1776) runs in its own processes.
 - `tests/test_ti_speedups.py` runs the ICS block and the cohorts both ways on synthetic data (with `.loc` and `Series.sum` put back) and compares every figure.
+- **The test suite keeps out of the PC's TI cache.** Since 2026-12-03 a test build of the synthetic client 9999 left its ODD extract (0.6 MB) in the cache of whatever PC ran the suite; `tests/conftest.py` now points `TI_CACHE_DIR` at a folder of the suite's own, removed when the run ends, and `test_local_cache` fails if it is not.
 
 ## 2026-12-03 — Transaction Intelligence: faster builds, the same figures
 

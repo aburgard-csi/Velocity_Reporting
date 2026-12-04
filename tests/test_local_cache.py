@@ -103,3 +103,9 @@ def test_sheila_tidies_at_startup_and_by_hand():
         said = []
         assert W.tidy(said.append) == 2_000_000_000
         assert any("cleaned up 2.0 GB" in m for m in said)
+
+
+def test_the_suite_never_uses_the_pcs_own_cache():
+    """conftest points TI_CACHE_DIR at a folder of the suite's own: a test build that reads an ODD extract
+    keeps a copy in the cache, and the suite left synthetic client 9999's there on every run (2026-12-04)."""
+    assert LC.ti_cache_root().name.startswith("rpe-test-ti-cache-"), LC.ti_cache_root()
