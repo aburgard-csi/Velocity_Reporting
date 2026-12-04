@@ -37,13 +37,12 @@ def _newest(folder: Path, client_id, pattern):
     # (`ICS Referrals/1766/`) or the id closing the name (`ics_detailed referral_1766.xls`).
     rx_any = re.compile(rf"(?<!\d){re.escape(str(client_id))}(?!\d)")
     own = folder / str(client_id)
-    candidates = [p for p in folder.iterdir() if p.is_file() and rx.match(p.name)]
+    # By name first: asking the share whether each of every client's lists is a file took 36 s of a build (2026-12-04).
+    candidates = [p for p in folder.iterdir() if rx.match(p.name) or rx_any.search(p.stem)]
     if own.is_dir():
-        candidates += [p for p in own.iterdir() if p.is_file()]
-    candidates += [p for p in folder.iterdir() if p.is_file() and not rx.match(p.name)
-                   and rx_any.search(p.stem)]
+        candidates += own.iterdir()
     hits = [p for p in candidates
-            if re.search(pattern, p.name, re.I) and not p.name.startswith("~$")]
+            if re.search(pattern, p.name, re.I) and not p.name.startswith("~$") and p.is_file()]
     return max(hits, key=lambda p: (p.name, p.stat().st_mtime)) if hits else None
 
 

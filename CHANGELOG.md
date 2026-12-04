@@ -15,19 +15,28 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
-## 2026-12-04 — Transaction Intelligence: faster builds, round two, the same figures
+## 2026-12-04 — Transaction Intelligence: the mailing cohorts summed faster, and the tests keep out of the PC's cache
 
-Summary: Transaction Intelligence builds are about a fifth faster again: the ICS chapter, the financial services and competition passes, and the mailing cohorts do the same arithmetic with less overhead. No figure, slide or chart changes.
+Summary: The Campaign chapter's mailing cohorts are worked out faster, with the same figures, and running the test suite no longer leaves a file in the PC's Transaction Intelligence cache. No figure, slide or chart changes.
 
-- **Checked figure for figure** on 1217 and 1776, each built on `main` and on this change from the same local copy of its inputs with its months saved: every one of 33,102 (1217) and 65,322 (1776) pack values and every slide of the six decks (text, notes, positions and chart image bytes) identical. Every new deck validates 0 FAIL.
-- **Time:** 1217 2.65 to 2.06 min, 1776 6.75 to 5.46 min. By part: the ICS chapter 24.4 to 2.0 s (1217) and 14.9 to 1.4 s (1776); financial services 46 to 36 s, the competition layers 25 to 19 s (1776); the Campaign chapter 14.1 to 10.9 s (1217).
-- **What changed:**
-  - **The ICS comparison block** (`monthly_analysis/ics._compare_block`) reads each account's values from a dict (`_by_label`, `_by_cell`) instead of `Series.loc` and `DataFrame.at`, which it called hundreds of thousands of times. The dict holds the Series' own values, so every comparison, sum and rounding is the same; an index with a repeated label keeps `.loc`.
-  - **The description cores are really kept now.** The 2026-12-03 entry said `normalize_core` keeps its answers; it did, in a least-recently-used cache of about a million, and each pass walks 1.2M distinct texts (1776) in the same order, so every answer had been pushed out before the next pass asked for it: 8.5M of 12.4M calls were worked out again. It now keeps its first two million answers and never pushes one out, and an answer equal to its text is held as that text.
-  - **The mailing cohorts** (`monthly_analysis/cohort`) build each wave's masks once, not once per month offset, and sum a numeric column on its own array the way `Series.sum` does (missing values as 0, the column's own type), so each total is the same to the last bit; any other column goes through `Series.sum`.
-- **Looked at, not changed:** the deposit chapters (about 40 s on 1776) spread their time over a dozen steps with no one large cost, and drawing the decks (two minutes on 1776) runs in its own processes.
-- `tests/test_ti_speedups.py` runs the ICS block and the cohorts both ways on synthetic data (with `.loc` and `Series.sum` put back) and compares every figure.
+- **The mailing cohorts** (`monthly_analysis/cohort`) build each wave's masks once, not once per month offset, and sum a numeric column on its own array the way `Series.sum` does (missing values as 0, in the column's own type), so each total is the same to the last bit; any other column goes through `Series.sum`. The Campaign chapter: 1217 14.1 to 10.9 s, 1776 9.6 to 7.7 s.
+- **Checked** on 1217 and 1776, built from the same local copy of their inputs on `main` of 2026-12-03 and with this change (together with an ICS and a description-cache change that #233 made the same way and that this change now takes from `main`): every one of 33,102 and 65,322 pack values and every slide of the six decks (text, notes, positions and chart image bytes) identical, 0 FAIL.
 - **The test suite keeps out of the PC's TI cache.** Since 2026-12-03 a test build of the synthetic client 9999 left its ODD extract (0.6 MB) in the cache of whatever PC ran the suite; `tests/conftest.py` now points `TI_CACHE_DIR` at a folder of the suite's own, removed when the run ends, and `test_local_cache` fails if it is not.
+- `tests/test_ti_speedups.py` runs the cohorts both ways (with `Series.sum` put back) and compares every figure, checks the cohort sum against `Series.sum` to the bit for five column types, and runs the ICS comparison on synthetic ICS stamps: it must not fail (the test harness carries on past a failing section, so a failure there passed every other test) and must give what `.loc` gave.
+
+## 2026-12-04 — Transaction Intelligence: deposits and ICS worked out faster, the same figures
+
+Summary: Transaction Intelligence builds for large clients finish sooner, mostly in the deposits and ICS steps. No figure, slide or chart changes.
+
+- **Checked on 1100** (63.4M card rows, about 8M deposits), full build before and after on one PC: all 1,130 metrics identical to the last digit, every warning identical, every slide of the three decks identical (312: text, tables, positions, pictures), 0 FAIL.
+- **Time on that PC:** deposits 279 to 130 s, ICS accounts 76 to 9 s, build and deck check 22.9 to 16.8 min. Part of the total is not this change: the earlier build read the ODD extract again (83 s against 29 s), and the PC's speed varies between runs. **Not yet timed on a slower PC**, where 1100 took 38.2 min on 2026-12-03.
+- **What changed:**
+  - Deposits: each account id is its place in the ids' sort order while the file is sorted and grouped (`core/deposits/coded.py`), and each per-account answer (rhythm, milestones, streams, income shape) is kept while the same file is asked about again. The milestones alone were worked out five times.
+  - ICS accounts: the comparison looks each account's values up directly instead of through a pandas lookup per question.
+  - `financial_services.normalize_core` keeps room for every distinct text of the largest client. It had room for 1.05M and 1100 has about 1.5M, so each pass pushed out the answers the next one needed. About 60 MB more memory.
+  - The bank and credit union list is read once, not twice; a merchant key is sorted into its keyword bucket once, not in every section; the layers' active accounts a month are marked, not sorted.
+  - The client's ICS lists are picked by name before the share is asked about them; it was asked about every client's list.
+- `tests/test_ti_account_numbers.py` checks the replacements against the old way or the plain count. The ICS comparison as a whole is checked by its existing tests and the 1100 build.
 ## 2026-12-04 — Transaction Intelligence: a client's files are read the same on every PC
 
 Summary: A Transaction Intelligence build on one PC could count every account that was never mailed as a mailed non-responder. Blanks in the ODD are now read the same on every PC, and a build stops if a PC's Python has other libraries than the ones Sheila ships. **Rebuild 1100's 2026.11 Transaction Intelligence decks of 2026-12-03: their responder comparisons are wrong.**

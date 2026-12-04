@@ -167,27 +167,10 @@ def compute(subsets: Subsets, config: dict, warn) -> dict:
     return out
 
 
-def _by_label(s: pd.Series):
-    """``s.loc[label]`` for one label at a time, read from a dict.
-
-    The comparison block asks for one account's value hundreds of thousands of times (every
-    account, every month of its life, every measure), and each Series.loc costs a few
-    microseconds: 1217's block took half a minute. The dict holds the Series' own values (numpy
-    scalars of its own dtype), so every comparison, sum and rounding below is the same. An index
-    with a repeated label keeps Series.loc, which answers such a label differently."""
-    if not s.index.is_unique:
-        return s.loc
-    return dict(zip(s.index, s.to_numpy()))
-
-
-def _by_cell(frame: pd.DataFrame):
-    """``frame.at[label, column]`` as a function, read from each column's own array (so the value
-    and its dtype are the column's, as .at gives them)."""
-    if not frame.index.is_unique:
-        return lambda i, c: frame.at[i, c]
-    pos = {k: n for n, k in enumerate(frame.index)}
-    cols = {c: frame[c].to_numpy() for c in frame.columns}
-    return lambda i, c: cols[c][pos[i]]
+def _at(values: pd.Series) -> dict:
+    """{label: value}: what `values.loc[label]` gives, for the block below, which asks one account at a time (1100: 39,000
+    accounts, millions of questions). The values stay numpy's own, so a rounded figure rounds as it did."""
+    return dict(zip(values.index, values.to_numpy()))
 
 
 def _compare_block(df, ics, ctrl, opened, closed, anchor,
@@ -206,6 +189,8 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
     # offsets only measurable for accounts opened inside file coverage
     measurable = open_ord.between(first_ord, last_ord)
     maturity = (last_ord - open_ord).where(measurable)
+    open_ord_at, measurable_at, maturity_at, ics_at, ctrl_at, closed_at = map(
+        _at, (open_ord, measurable, maturity, ics, ctrl, closed))
 
     sw = df[[swipe_by_month[m] for m in months]].apply(
         pd.to_numeric, errors="coerce").fillna(0)
@@ -215,12 +200,8 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
         if spend_by_month else sw * 0)
     if spend_by_month:
         sp.columns = range(len(months))
-
-    # one account's value at a time, from a dict (see _by_label)
-    open_ord_at, measurable_at, maturity_at = (_by_label(open_ord), _by_label(measurable),
-                                               _by_label(maturity))
-    ics_at, ctrl_at = _by_label(ics), _by_label(ctrl)
-    sw_at, sp_at = _by_cell(sw), _by_cell(sp)
+    row_of = dict(zip(df.index, range(len(df))))
+    sw_v, sp_v = ([t[c].to_numpy() for c in t] for t in (sw, sp))      # a column at a time: each keeps its own type
 
     col_of = {months[i].year * 12 + months[i].month: i
               for i in range(len(months))}
@@ -231,7 +212,7 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
             return None
         for off in range(int(last_ord - o) + 1):
             ci = col_of.get(int(o) + off)
-            if ci is not None and sw_at(row_idx, ci) > 0:
+            if ci is not None and sw_v[ci][row_of[row_idx]] > 0:
                 return off
         return -1                                    # matured, never swiped
 
@@ -311,7 +292,7 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
 
     # survival curve + closure durations
     closed_mo = ((closed.dt.year * 12 + closed.dt.month) - open_ord)
-    closed_mo_at, closed_at = _by_label(closed_mo), _by_label(closed)
+    closed_mo_at = _at(closed_mo)
 
     def surv_pct(idxs, k):
         base = [i for i in idxs if (maturity_at[i] or -1) >= k]
@@ -406,10 +387,10 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
             o = int(open_ord_at[i])
             for off in range(min(int(maturity_at[i] or -1), 23) + 1):
                 ci = col_of.get(o + off)
-                if ci is None or sw_at(i, ci) <= 0:
+                if ci is None or sw_v[ci][row_of[i]] <= 0:
                     continue
-                sw_sum[off] = sw_sum.get(off, 0) + sw_at(i, ci)
-                sp_sum[off] = sp_sum.get(off, 0) + sp_at(i, ci)
+                sw_sum[off] = sw_sum.get(off, 0) + sw_v[ci][row_of[i]]
+                sp_sum[off] = sp_sum.get(off, 0) + sp_v[ci][row_of[i]]
                 n_act[off] = n_act.get(off, 0) + 1
         return sw_sum, sp_sum, n_act
     isw, isp, ina = usage_series(ics_idx)
@@ -432,7 +413,7 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
 
     # balance tiers (open accounts only)
     bal = pd.to_numeric(df.get("Curr Bal"), errors="coerce")
-    bal_at = _by_label(bal) if bal is not None else None
+    bal_at = _at(bal)
     tiers = [("<$500", 0, 500), ("$500-2.5K", 500, 2500),
              ("$2.5-10K", 2500, 10000), ("$10K+", 10000, float("inf"))]
     def tier_pcts(idxs):
@@ -548,7 +529,7 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
     br = df.get("Branch")
     if br is not None:
         names = br.astype(str).str.strip().map(lambda c: mapping.get(c, c))
-        names_at = _by_label(names)
+        names_at = _at(names)
         rows = []
         for name in sorted({names_at[i] for i in ics_idx}):
             idxs = [i for i in ics_idx if names_at[i] == name]
@@ -562,7 +543,7 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
     src = df.get("DM-REF Source")
     if src is not None:
         vals = src.astype(str).str.upper()
-        vals_at = _by_label(vals)
+        vals_at = _at(vals)
         srows = []
         for source in ("DM", "REF"):
             idxs = [i for i in ics_idx if source in vals_at[i]]
@@ -585,7 +566,7 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
 
     def _swipes_at(i, off):
         ci = col_of.get(int(open_ord_at[i]) + off)
-        return float(sw_at(i, ci)) if ci is not None else 0.0
+        return float(sw_v[ci][row_of[i]]) if ci is not None else 0.0
 
     def _persona(i):
         m0, m3 = _swipes_at(i, 0), _swipes_at(i, PERSONA_GATE)
@@ -632,7 +613,7 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
         src = df.get("DM-REF Source")
         if src is not None:
             vals = src.astype(str).str.upper()
-            vals_at = _by_label(vals)
+            vals_at = _at(vals)
             crows = []
             for channel in ("DM", "REF"):
                 idxs = [i for i in ics_idx if channel in vals_at[i]]
@@ -668,18 +649,18 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
         horizon = int(min(mat, 11))
         active = sum(1 for off in range(horizon + 1)
                      if (ci := col_of.get(o + off)) is not None
-                     and sw_at(i, ci) > 0)
+                     and sw_v[ci][row_of[i]] > 0)
         return 100 * active / (horizon + 1)
 
     def max_swipes(i, lo, hi):
         o = int(open_ord_at[i])
-        vals = [sw_at(i, ci) for off in range(lo, hi + 1)
+        vals = [sw_v[ci][row_of[i]] for off in range(lo, hi + 1)
                 if (ci := col_of.get(o + off)) is not None]
         return max(vals) if vals else 0
 
     def mean_swipes(i, lo, hi):
         o = int(open_ord_at[i])
-        vals = [sw_at(i, ci) for off in range(lo, hi + 1)
+        vals = [sw_v[ci][row_of[i]] for off in range(lo, hi + 1)
                 if (ci := col_of.get(o + off)) is not None]
         return sum(vals) / len(vals) if vals else 0
 
@@ -688,7 +669,7 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
         mat = maturity_at[i]
         if pd.isna(mat):
             return None
-        total = sum(sp_at(i, ci) for off in range(int(mat) + 1)
+        total = sum(sp_v[ci][row_of[i]] for off in range(int(mat) + 1)
                     if (ci := col_of.get(o + off)) is not None)
         return total * icrate_q if icrate_q else None
 
@@ -753,7 +734,7 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
     if rege_col in df.columns:
         rv = df[rege_col].astype(str).str.strip().str.upper()
         opted = rv.eq("Y") | rv.str.startswith("OPT IN")
-        opted_at = _by_label(opted)
+        opted_at = _at(opted)
         q["ics_rege_pct"] = _pctq(ics_idx, lambda i: bool(opted_at[i]))
         q["non_rege_pct"] = _pctq(non_idx, lambda i: bool(opted_at[i]))
     # balance holding: median Curr/Avg ratio
@@ -763,7 +744,7 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
     if avg is not None and avg.notna().any():
         ratio = (pd.to_numeric(df.get("Curr Bal"), errors="coerce")
                  / avg.where(avg > 0))
-        ratio_at = _by_label(ratio)
+        ratio_at = _at(ratio)
         def med(idxs):
             vals = sorted(ratio_at[i] for i in idxs
                           if pd.notna(ratio_at[i]))
@@ -780,7 +761,7 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
         respd = df[resp_cols].notna().any(axis=1) &             df[resp_cols].astype(str).apply(
                 lambda c: c.str.strip().ne("") & c.str.upper().ne("NAN")
             ).any(axis=1)
-        respd_at, mailed_at = _by_label(respd), _by_label(mailed)
+        respd_at, mailed_at = _at(respd), _at(mailed)
         q["ics_ars_response_pct"] = _pctq(
             ics_idx, lambda i: bool(respd_at[i]),
             gate=lambda i: bool(mailed_at[i]))
@@ -793,7 +774,7 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
     src_col = df.get("DM-REF Source")
     if icrate_q and src_col is not None:
         vals_src = src_col.astype(str).str.upper()
-        vals_src_at = _by_label(vals_src)
+        vals_src_at = _at(vals_src)
         pb = {}
         for source, key in (("DM", "ICSDMCost"), ("REF", "ICSRefCost")):
             cost = config.get(key)
@@ -813,7 +794,7 @@ def _compare_block(df, ics, ctrl, opened, closed, anchor,
     deb = df.get("Debit?")
     if deb is not None:
         d = deb.astype(str).str.strip().str.lower() == "yes"
-        d_at = _by_label(d)
+        d_at = _at(d)
         def dp(idxs):
             return round(100 * sum(1 for i in idxs if d_at[i])
                          / len(idxs), 1) if idxs else None

@@ -13,6 +13,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from .coded import by_account, coded, spelled
+
 # A fortnightly or monthly rhythm, with the tolerance a real payroll shows:
 # a deposit lands early when the date falls on a weekend or holiday.
 # Weekly, fortnightly, semi-monthly, monthly. WEEKLY WAS MISSING, and hourly
@@ -34,6 +36,7 @@ MIN_DEPOSITS_FOR_CADENCE = 4
 WINDFALL_MULTIPLE = 5.0
 
 
+@by_account
 def cadence(frame: pd.DataFrame) -> pd.DataFrame:
     """Per account: deposit rhythm, amount consistency, and a probable label.
 
@@ -126,6 +129,7 @@ def cv_band(cv: pd.Series) -> pd.Series:
     return out
 
 
+@by_account
 def milestones(frame: pd.DataFrame, asof: pd.Timestamp) -> pd.DataFrame:
     """Per account: the dated events in its deposit life.
 
@@ -161,6 +165,7 @@ def milestones(frame: pd.DataFrame, asof: pd.Timestamp) -> pd.DataFrame:
 STOPPED_GAP_MULTIPLE = 3
 
 
+@by_account
 def stopped(frame: pd.DataFrame, asof: pd.Timestamp) -> pd.DataFrame:
     """Per account: did an established recurring credit stop.
 
@@ -210,6 +215,10 @@ def windfalls(frame: pd.DataFrame,
     cols = ["acct", "n_windfalls", "windfall_dollars", "largest_deposit"]
     if not len(frame):
         return pd.DataFrame(columns=cols)
+    frame, ids = coded(frame)
+    if ids is not None and reference is not None and len(reference):
+        at = ids.get_indexer(reference.index)
+        reference = pd.Series(reference.to_numpy()[at >= 0], index=at[at >= 0])
     median = frame.groupby("acct")["dep_amount"].transform("median")
     if reference is not None and len(reference):
         usual = frame["acct"].map(reference)
@@ -220,5 +229,5 @@ def windfalls(frame: pd.DataFrame,
         n_windfalls=("dep_amount", "size"),
         windfall_dollars=("dep_amount", "sum")).reset_index()
     largest = frame.groupby("acct")["dep_amount"].max().rename("largest_deposit")
-    return out.merge(largest, on="acct", how="right").fillna(
-        {"n_windfalls": 0, "windfall_dollars": 0.0})[cols]
+    return spelled(out.merge(largest, on="acct", how="right").fillna(
+        {"n_windfalls": 0, "windfall_dollars": 0.0})[cols], ids)

@@ -195,7 +195,7 @@ def test_same_frame_tells_text_from_numbers():
 
 
 # ---------------------------------------------------------------------------
-# 2026-12-04: the ICS comparison block's lookups, the cohort sums, the kept description cores
+# 2026-12-04: the ICS comparison block runs, the cohort sums
 # ---------------------------------------------------------------------------
 
 def _ics_odd(n=3000):
@@ -221,31 +221,18 @@ def _json(m):
     return json.dumps(m, sort_keys=True, default=str)
 
 
-def test_ics_compare_block_gives_what_series_loc_gave(monkeypatch):
+def test_ics_compare_block_runs_and_gives_what_series_loc_gave(monkeypatch):
+    """The block runs on synthetic ICS stamps without raising (the harness carries on past a section that
+    fails, so a failure would otherwise pass unseen), and its per-account dicts give what .loc gave."""
     from ti.monthly_analysis import ics
     import ti_v5_harness as harness
     df, config = _ics_odd()
     new, said = harness.compute(df, config)
-    assert not [w for w in said if w.startswith("ics failed")]                  # the harness keeps going past a failure
+    assert not [w for w in said if w.startswith("ics failed")]
     assert "ics_cmp_quality" in new and new["ics_cmp_bases"]["ics"] > 100       # the block ran, on real numbers
-    monkeypatch.setattr(ics, "_by_label", lambda s: s.loc)
-    monkeypatch.setattr(ics, "_by_cell", lambda f: (lambda i, c: f.at[i, c]))
+    monkeypatch.setattr(ics, "_at", lambda values: values.loc)
     old, _ = harness.compute(df, config)
     assert _json(new) == _json(old)
-
-
-def test_by_label_and_by_cell_read_what_loc_and_at_read():
-    from ti.monthly_analysis import ics
-    s = pd.Series([1.5, np.nan, 3.0], index=[10, 20, 30])
-    got = ics._by_label(s)
-    for i in s.index:
-        a, b = got[i], s.loc[i]
-        assert type(a) is type(b) and (a == b or (pd.isna(a) and pd.isna(b)))
-    frame = pd.DataFrame({0: [1, 2, 3], 1: [0.5, 1.5, np.nan]}, index=[7, 8, 9])
-    cell = ics._by_cell(frame)
-    assert all(type(cell(i, c)) is type(frame.at[i, c]) for i in frame.index for c in frame.columns)
-    dup = pd.Series([1, 2], index=[5, 5])                                       # a repeated label keeps .loc
-    assert ics._by_label(dup) is not None and list(ics._by_label(dup)[5]) == [1, 2]
 
 
 @pytest.mark.parametrize("dtype", ["float64", "float32", "int64", "int32", "object"])
@@ -278,13 +265,3 @@ def test_cohort_gives_what_series_selection_gave(monkeypatch):
     monkeypatch.setattr(cohort._Column, "total", lambda self, mask: float(self.values[mask].sum()))
     old, _ = harness.compute(df, harness.CONFIG)
     assert _json(new) == _json(old)
-
-
-def test_normalize_core_keeps_its_first_answers(monkeypatch):
-    monkeypatch.setattr(FS, "_NORMALIZED", {})
-    monkeypatch.setattr(FS, "_NORMALIZED_MAX", 3)
-    texts = ["A B", "Chase  Card", "x-y", "QUITE NEW", "z"]
-    for _ in range(2):                                  # the second pass finds the first three kept
-        assert [FS.normalize_core(t) for t in texts] == [FS._normalize(t) for t in texts]
-    assert list(FS._NORMALIZED) == texts[:3]
-    assert FS._NORMALIZED["A B"] is texts[0]             # an answer equal to its text is the text itself
