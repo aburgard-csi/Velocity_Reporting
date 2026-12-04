@@ -13,6 +13,7 @@ SPEC: SPEC-merchants.md. Keys: mch_* (personal base), mchb_* (business).
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 from pathlib import Path
@@ -84,6 +85,12 @@ def _rows_of(labels: pd.Series, at: np.ndarray, index) -> pd.Series:
     return pd.Series(pd.Categorical.from_codes(held.codes[at], held.categories), index=index)
 
 
+@functools.lru_cache(maxsize=4)
+def _keyword_lookup(buckets: str) -> tuple[list, dict]:
+    """(the buckets' patterns, {merchant key: its bucket} so far): five sections sort the same keys into the same buckets."""
+    return _keyword_regex(json.loads(buckets)), {}
+
+
 def _categorize(card: pd.DataFrame, spec: dict, warn) -> tuple[pd.Series, str, float]:
     """Per-row category for card rows. Returns (categories, method, mcc_coverage_pct)."""
     mcc, at = mcc_numbers(card)
@@ -99,12 +106,12 @@ def _categorize(card: pd.DataFrame, spec: dict, warn) -> tuple[pd.Series, str, f
         return _rows_of(cats, at, card.index), "mcc", coverage
     # keyword buckets over the distinct merchant keys only
     keys = code_values(card["merchant_key"])
-    lookup = {}
     buckets = {n: (e["words"] if isinstance(e, dict) else e)
                for n, e in (spec.get("keyword_buckets") or {}).items()}
-    rxs = _keyword_regex(buckets)
+    rxs, lookup = _keyword_lookup(json.dumps(buckets))
     for k in keys.cat.categories:
-        lookup[k] = next((name for name, rx in rxs if rx.search(k)), "Other")
+        if k not in lookup:
+            lookup[k] = next((name for name, rx in rxs if rx.search(k)), "Other")
     if coverage:
         warn(f"merchants: MCC on only {coverage}% of card rows; keyword buckets used")
     cats = pd.Series([lookup[k] for k in keys.cat.categories], dtype=object)

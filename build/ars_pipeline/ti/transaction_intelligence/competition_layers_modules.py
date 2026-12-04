@@ -59,14 +59,17 @@ def trend(sub, sets):
     amt = sub["amt"].to_numpy(dtype=float)
     pin = (sub["type"] == "PIN").to_numpy()
     comp = np.where(sub["inst"].notna().to_numpy(), amt, 0.0)
+    pin_amt = amt * pin
+    at = mi.astype(np.int64) * len(cats) + codes             # each row's place in a month by account grid
     rows = []
     for g, ids in [("all", None)] + list(sets.items()):
         mask = np.ones(len(amt), dtype=bool) if ids is None else cats.isin(list(ids))[codes]
         dollars = np.bincount(mi[mask], weights=amt[mask], minlength=len(months))
-        pind = np.bincount(mi[mask], weights=(amt * pin)[mask], minlength=len(months))
+        pind = np.bincount(mi[mask], weights=pin_amt[mask], minlength=len(months))
         compd = np.bincount(mi[mask], weights=comp[mask], minlength=len(months))
-        pair = np.unique(mi[mask].astype(np.int64) * len(cats) + codes[mask])
-        active = np.bincount(pair // len(cats), minlength=len(months))
+        paid = np.zeros(len(months) * len(cats), dtype=bool)   # marked, not sorted: 1100 has 40 million rows
+        paid[at[mask]] = True
+        active = paid.reshape(len(months), -1).sum(axis=1)
         for k, m in enumerate(months):
             y, mo = divmod(int(m) - 1, 12)
             rows.append({"month": f"{y}-{mo + 1:02d}", "group": g, "active": _i(active[k]), "dollars": round(float(dollars[k])),
