@@ -201,7 +201,7 @@ def competition_layers(ctx):
         return {}
     rec = market_dir() / f"{ctx.client_id}.json"
     record = json.loads(rec.read_text(encoding="utf-8")) if rec.exists() else None
-    spec = json.loads((dictionaries.folder() / "competitors.json").read_text(encoding="utf-8"))
+    spec = CL.load_dictionary(dictionaries.folder())
     out = CL.compute(ctx.txn, rows, ctx.lenses, ctx.frame, ctx.config, ctx.anchor_ts, record, book, spec,
                      ctx.warn, base_ids=personal)
     # hand-offs to the analysis modules, never written to the pack

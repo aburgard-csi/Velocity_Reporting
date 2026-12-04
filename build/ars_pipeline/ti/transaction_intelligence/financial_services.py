@@ -196,6 +196,10 @@ _CITY_LAST = frozenset((
     "WOODS PINES PLAINS FORGE MILLS BEND HAVEN SHORES CANYON").split())
 
 
+# An acquirer's town field is cut too (HUNTINGTON BE, LIVE OA): two letters or more of a last word.
+_CITY_LAST_CUT = frozenset(w[:k] for w in _CITY_LAST for k in range(2, len(w)))
+
+
 def _state_at(tokens: list[str], keep: frozenset) -> int | None:
     """Index of a trailing state code: "CA", "CA US", or the glued "CAUS" some acquirers print
     (GREENVILLE SCUS, FLOWOOD MSUS). A corporate tail is never a state: UPLIFT DESK CO."""
@@ -228,9 +232,67 @@ def city_block(tokens: list[str], keep: frozenset = frozenset()) -> set[int]:
     block.add(i)
     j = i - 1
     if j >= 1 and tokens[j] not in keep and not tokens[j].isdigit() \
-            and (tokens[j] in _CITY_FIRST or tokens[i] in _CITY_LAST):
+            and (tokens[j] in _CITY_FIRST or tokens[i] in _CITY_LAST or tokens[i] in _CITY_LAST_CUT):
         block.add(j)
     return block
+
+
+# Three places a bank's name is printed when the bank was not paid (1100's card file, 2026-12-04). An arena carries one,
+# and its till prints it cut to the field: ARMK FROST BANK, CADENCE BANK CE, M&T BANK STADIU. A payment app prints the
+# person it paid: CASH APP*CHASE. And a street carries one: 30575 HUNTINGTON RD.
+VENUE_OPERATORS = frozenset("ARMK AMK ARAMARK LEVY LEVY2 1LEVY 2LEVY TM TICKETMASTER MLB".split())    # caterers, ticket sellers
+_ARENA_WORDS = ("ARENA", "AMPHITHEATER", "AMPHITHEATRE", "BALLPARK", "CENTER", "CENTRE", "COLISEUM", "PAVILION", "STADIUM")
+_ARENA_CUT = frozenset(w[:k] for w in _ARENA_WORDS for k in range(4, len(w))) - {"BALL"}
+_ARENA_STUB = frozenset(("AR", "CE"))                                # too short to read alone: only straight after BANK
+PERSON_APPS = (("CASH", "APP"), ("CASHAPP",), ("VENMO",), ("ZELLE",))
+# Words that can stand before the payee's name: how the money moved, never a shop.
+MONEY_WORDS = frozenset(("ACH ATM AUTOPAY BILL CHECK CHECKCARD CREDIT DEBIT DBT EFT ONLINE PAYMENT PIN PMT POS PURCHASE PYMT "
+                         "RECUR RECURRING SIG TO TRANSFER VISA WD WEB WIRE WITHDRAWAL XFER").split())
+
+
+def house_number(tokens: list[str]) -> int:
+    """Where the street address starts: the first number after the name, else the end of the description. A number
+    after words that only say how the money moved is a reference (POS 1234 CHASE), so a name is needed before it."""
+    for i in range(1, len(tokens)):
+        if tokens[i][0].isdigit() and not all(t in MONEY_WORDS or t[0].isdigit() for t in tokens[:i]):
+            return i
+    return len(tokens)
+
+
+def on_its_own_street(tokens: list[str], first: int, end: int) -> bool:
+    """The name in the address is the business's own, cut in front: CITIZENS B 1 CITIZENS BANK WAY."""
+    number, name = house_number(tokens), " ".join(tokens[first:end])
+    return number < first and any(len(said) >= 6 and name.startswith(said)
+                                  for said in (" ".join(tokens[k:number]) for k in (0, 1)))
+
+
+def in_address(tokens: list[str], first: int, end: int) -> bool:
+    """Is the name at tokens[first:end] in the street address: after the house number, in a description that ends with
+    a state or has a street word beside it? 110 W HUNTINGTON ST, 15607 CHASE HILL BL, 1 FROST BANK CENTER."""
+    number = house_number(tokens)
+    if number >= first or on_its_own_street(tokens, first, end):
+        return False
+    beside = tokens[number + 1:first] + tokens[first + 1:first + 4]
+    return _state_at(tokens, frozenset()) is not None or any(t in _ADDRESS_WORDS for t in beside)
+
+
+def at_a_venue(tokens: list[str], first: int, end: int) -> bool:
+    """The arena, not the bank on its sign: its caterer or ticket seller opens the description, or an arena word cut
+    to the field follows the name."""
+    if first and tokens[0] in VENUE_OPERATORS:
+        return True
+    nxt = tokens[end] if end < len(tokens) else ""
+    return nxt in _ARENA_CUT or (nxt in _ARENA_STUB and tokens[end - 1] == "BK" and end + 1 < len(tokens))
+
+
+def paid_a_person(tokens: list[str], first: int) -> bool:
+    """A payment app opens the description, so the words after it are who it paid: CASH APP*CHASE, VENMO *MERRILL."""
+    return any(first >= len(app) and tuple(tokens[:len(app)]) == app for app in PERSON_APPS)
+
+
+def opens_description(before: list[str], more: frozenset = frozenset()) -> bool:
+    """Nothing but the way the money moved, or one short processor tag (SST*, CMS-), stands before the name."""
+    return all(t in MONEY_WORDS or t in more for t in before) or (len(before) == 1 and len(before[0]) <= 3)
 
 
 def _token_regex(patterns: list[str]) -> re.Pattern:
@@ -411,6 +473,11 @@ def classify_strings(cores: pd.Series, spec: dict) -> pd.DataFrame:
             idx = range(first, first + n_tok)
             if any(i in town for i in idx):
                 continue                        # HUNTINGTON BEACH CA, LIVE OAK FL
+            if in_address(tokens, first, first + n_tok) or paid_a_person(tokens, first):
+                continue                        # 30575 HUNTINGTON RD, CASH APP*CHASE
+            if first and n_tok > 1 and all(len(t) <= 2 and t != "BK" for t in text.split(" ")) and \
+                    not opens_description(tokens[:first], context | pay_prefixes):
+                continue                        # initials inside other words: HOOK M UP T is not M&T
             # PROVIDER *MERCHANT: the word before the star is the processor that took the payment --
             # AFFIRM *PELOTON, KLARNA*TARGET are buy-now-pay-later payments, as the BNPL tier
             # already counts them (R4), and VENMO *MARINA DIAZ is a Venmo payment to a person. A
@@ -425,6 +492,8 @@ def classify_strings(cores: pd.Series, spec: dict) -> pd.DataFrame:
             nxt = tokens[first + n_tok] if first + n_tok < len(tokens) else ""
             if nxt in venue and not app_first and not (n_tok == 1 and text in context):
                 continue                        # CAPITAL ONE ARENA, US BANK STADIUM, CITI TRENDS
+            if at_a_venue(tokens, first, first + n_tok) and not app_first and text not in context:
+                continue                        # ARMK FROST BANK, M&T BANK STADIU
             if n_tok == 1 and not is_processor:
                 before = tokens[:first]
                 # the payee of a bill-pay processor: PNM SANTANDER, OPC*AVANT, CSI SYNCHRONY

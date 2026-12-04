@@ -1117,7 +1117,8 @@
     "HUNTINGTON",
     "KEYBANK",
     "LENDINGCLUB BANK",
-    "LIVE OAK",
+    "LIVE OAK BANK",
+    "LIVE OAK BANKING",
     "M&T BANK",
     "MARCUS",
     "MARCUS BY GOLDMAN",
@@ -1484,6 +1485,7 @@
    "BILLPYMNT",
    "MTGPMT",
    "OLB",
+   "MYPAY",
    "ADVANCE",
    "TXFR"
   ],
