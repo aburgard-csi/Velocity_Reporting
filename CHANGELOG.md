@@ -15,6 +15,19 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-04 — Transaction Intelligence: faster builds, round two, the same figures
+
+Summary: Transaction Intelligence builds are about a fifth faster again: the ICS chapter, the financial services and competition passes, and the mailing cohorts do the same arithmetic with less overhead. No figure, slide or chart changes.
+
+- **Checked figure for figure** on 1217 and 1776, each built on `main` and on this change from the same local copy of its inputs with its months saved: every one of 33,102 (1217) and 65,322 (1776) pack values and every slide of the six decks (text, notes, positions and chart image bytes) identical. Every new deck validates 0 FAIL.
+- **Time:** 1217 2.65 to 2.06 min, 1776 6.75 to 5.46 min. By part: the ICS chapter 24.4 to 2.0 s (1217) and 14.9 to 1.4 s (1776); financial services 46 to 36 s, the competition layers 25 to 19 s (1776); the Campaign chapter 14.1 to 10.9 s (1217).
+- **What changed:**
+  - **The ICS comparison block** (`monthly_analysis/ics._compare_block`) reads each account's values from a dict (`_by_label`, `_by_cell`) instead of `Series.loc` and `DataFrame.at`, which it called hundreds of thousands of times. The dict holds the Series' own values, so every comparison, sum and rounding is the same; an index with a repeated label keeps `.loc`.
+  - **The description cores are really kept now.** The 2026-12-03 entry said `normalize_core` keeps its answers; it did, in a least-recently-used cache of about a million, and each pass walks 1.2M distinct texts (1776) in the same order, so every answer had been pushed out before the next pass asked for it: 8.5M of 12.4M calls were worked out again. It now keeps its first two million answers and never pushes one out, and an answer equal to its text is held as that text.
+  - **The mailing cohorts** (`monthly_analysis/cohort`) build each wave's masks once, not once per month offset, and sum a numeric column on its own array the way `Series.sum` does (missing values as 0, the column's own type), so each total is the same to the last bit; any other column goes through `Series.sum`.
+- **Looked at, not changed:** the deposit chapters (about 40 s on 1776) spread their time over a dozen steps with no one large cost, and drawing the decks (two minutes on 1776) runs in its own processes.
+- `tests/test_ti_speedups.py` runs the ICS block and the cohorts both ways on synthetic data (with `.loc` and `Series.sum` put back) and compares every figure.
+
 ## 2026-12-03 — Transaction Intelligence: faster builds, the same figures
 
 Summary: Transaction Intelligence builds run faster and use less memory, and a rebuild no longer copies the ODD extract from the share when it has not changed. No figure, slide or chart changes.

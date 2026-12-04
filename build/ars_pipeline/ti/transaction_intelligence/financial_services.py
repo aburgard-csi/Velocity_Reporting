@@ -26,7 +26,6 @@ category action lists written as CSVs (paths in outputs, never in metrics).
 
 from __future__ import annotations
 
-import functools
 import json
 import re
 from itertools import combinations
@@ -99,13 +98,26 @@ UNSPECIFIED = "Unspecified"         # a matched pattern in none of its category'
 
 def normalize_core(s: str) -> str:
     """The description's core in the matching spelling. The same text is asked for again by every pass (financial
-    services, competition, the layers), so a plain string's answer is kept; anything else is worked out each time."""
-    return _normalized(s) if type(s) is str else _normalize(s)
+    services, competition, the layers), so a plain string's answer is kept; anything else is worked out each time.
+
+    The first _NORMALIZED_MAX answers are kept and never pushed out. A least-recently-used cache kept nothing
+    useful here: each pass walks well over a million distinct texts in the same order (1776: 1.2M), so by the time
+    the next pass asked for a text its answer had always been pushed out, and 8.5M of 12.4M calls were worked out
+    again. An answer equal to its text is held as that text, so the cache holds no second copy of it."""
+    if type(s) is not str:
+        return _normalize(s)
+    n = _NORMALIZED.get(s)
+    if n is None:
+        n = _normalize(s)
+        if n == s:
+            n = s
+        if len(_NORMALIZED) < _NORMALIZED_MAX:
+            _NORMALIZED[s] = n
+    return n
 
 
-@functools.lru_cache(maxsize=1 << 20)
-def _normalized(s: str) -> str:
-    return _normalize(s)
+_NORMALIZED: dict[str, str] = {}
+_NORMALIZED_MAX = 1 << 21
 
 
 def _normalize(s) -> str:

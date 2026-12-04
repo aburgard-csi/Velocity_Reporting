@@ -192,3 +192,99 @@ def test_same_frame_tells_text_from_numbers():
     a = pd.DataFrame({"x": pd.Series(["1", "2"], dtype=object)})
     b = pd.DataFrame({"x": pd.Series([1, "2"], dtype=object)})
     assert odd._same_frame(a, a.copy()) and not odd._same_frame(a, b)
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-04: the ICS comparison block's lookups, the cohort sums, the kept description cores
+# ---------------------------------------------------------------------------
+
+def _ics_odd(n=3000):
+    """The harness ODD with ICS stamps, sources and closures, and openings recent enough to measure."""
+    import ti_v5_harness as harness
+    from ti.core.odd_transform import transform_odd
+    rng = np.random.default_rng(11)
+    raw = harness.make_odd("Jul26", n=n, seed=5)
+    anchor_end = pd.Timestamp(2026, 7, 31)
+    raw["Date Opened"] = pd.to_datetime(rng.integers(-560, -5, n), unit="D", origin=anchor_end)
+    gone = rng.random(n) < .15
+    raw["Date Closed"] = raw["Date Opened"].where(~gone) + pd.to_timedelta(rng.integers(20, 300, n), unit="D")
+    raw.loc[~gone, "Date Closed"] = pd.NaT
+    raw["ICS Account"] = rng.choice(["Y", "N"], n, p=[.35, .65])
+    raw["DM-REF Source"] = np.where(raw["ICS Account"] == "Y", rng.choice(["DM", "REF"], n), "")
+    raw["Account Holder Age"] = rng.integers(18, 90, n)
+    enriched, _ = transform_odd(raw)
+    return enriched, dict(harness.CONFIG, ICSDMCost="40", ICSRefCost="25")
+
+
+def _json(m):
+    import json
+    return json.dumps(m, sort_keys=True, default=str)
+
+
+def test_ics_compare_block_gives_what_series_loc_gave(monkeypatch):
+    from ti.monthly_analysis import ics
+    import ti_v5_harness as harness
+    df, config = _ics_odd()
+    new, said = harness.compute(df, config)
+    assert not [w for w in said if w.startswith("ics failed")]                  # the harness keeps going past a failure
+    assert "ics_cmp_quality" in new and new["ics_cmp_bases"]["ics"] > 100       # the block ran, on real numbers
+    monkeypatch.setattr(ics, "_by_label", lambda s: s.loc)
+    monkeypatch.setattr(ics, "_by_cell", lambda f: (lambda i, c: f.at[i, c]))
+    old, _ = harness.compute(df, config)
+    assert _json(new) == _json(old)
+
+
+def test_by_label_and_by_cell_read_what_loc_and_at_read():
+    from ti.monthly_analysis import ics
+    s = pd.Series([1.5, np.nan, 3.0], index=[10, 20, 30])
+    got = ics._by_label(s)
+    for i in s.index:
+        a, b = got[i], s.loc[i]
+        assert type(a) is type(b) and (a == b or (pd.isna(a) and pd.isna(b)))
+    frame = pd.DataFrame({0: [1, 2, 3], 1: [0.5, 1.5, np.nan]}, index=[7, 8, 9])
+    cell = ics._by_cell(frame)
+    assert all(type(cell(i, c)) is type(frame.at[i, c]) for i in frame.index for c in frame.columns)
+    dup = pd.Series([1, 2], index=[5, 5])                                       # a repeated label keeps .loc
+    assert ics._by_label(dup) is not None and list(ics._by_label(dup)[5]) == [1, 2]
+
+
+@pytest.mark.parametrize("dtype", ["float64", "float32", "int64", "int32", "object"])
+def test_cohort_column_total_is_series_sum_to_the_bit(dtype):
+    from ti.monthly_analysis.cohort import _Column
+    rng = np.random.default_rng(4)
+    for n in (0, 7, 129, 5000):
+        raw = rng.gamma(2, 55.37, n)
+        if dtype.startswith("float"):
+            raw[rng.random(n) < .1] = np.nan
+            s = pd.Series(raw.astype(dtype))
+        elif dtype == "object":
+            s = pd.Series(raw.round(2), dtype=object)
+        else:
+            s = pd.Series(raw.astype(np.int64).astype(dtype))
+        col = _Column(s)
+        for _ in range(5):
+            mask = rng.random(n) < .4
+            assert col.total(mask) == float(s[mask].sum())
+
+
+def test_cohort_gives_what_series_selection_gave(monkeypatch):
+    from ti.monthly_analysis import cohort
+    import ti_v5_harness as harness
+    from ti.core.odd_transform import transform_odd
+    df, _ = transform_odd(harness.make_odd("Jul26", n=2000, seed=9))
+    new, said = harness.compute(df, harness.CONFIG)
+    assert not [w for w in said if w.startswith("cohort failed")]
+    assert new.get("cohort_seg_detail") and new.get("cohort_spend_by_tier")
+    monkeypatch.setattr(cohort._Column, "total", lambda self, mask: float(self.values[mask].sum()))
+    old, _ = harness.compute(df, harness.CONFIG)
+    assert _json(new) == _json(old)
+
+
+def test_normalize_core_keeps_its_first_answers(monkeypatch):
+    monkeypatch.setattr(FS, "_NORMALIZED", {})
+    monkeypatch.setattr(FS, "_NORMALIZED_MAX", 3)
+    texts = ["A B", "Chase  Card", "x-y", "QUITE NEW", "z"]
+    for _ in range(2):                                  # the second pass finds the first three kept
+        assert [FS.normalize_core(t) for t in texts] == [FS._normalize(t) for t in texts]
+    assert list(FS._NORMALIZED) == texts[:3]
+    assert FS._NORMALIZED["A B"] is texts[0]             # an answer equal to its text is the text itself
