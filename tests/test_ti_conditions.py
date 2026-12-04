@@ -4,6 +4,7 @@ import pathlib
 import sys
 
 import pandas as pd
+import pytest
 
 
 from ti.core.conditions import CONDITIONS, available, evaluate
@@ -97,18 +98,50 @@ def test_retention_at_risk_is_registered_and_has_a_base():
 # ---- task 9: the hazard-peak band -----------------------------------------
 
 def test_peak_band_needs_a_real_cohort_before_naming_a_peak():
-    """A bucket with a handful of resolved accounts is noise, not a peak."""
-    from ti.monthly_analysis.attrition import MIN_RESOLVED_FOR_PEAK, peak_band
+    """A bucket with a handful of account-years is noise, not a peak."""
+    from ti.monthly_analysis.attrition import MIN_YEARS_FOR_PEAK, peak_band
 
-    assert peak_band([["0-6 mo", MIN_RESOLVED_FOR_PEAK - 1, 5, 90.0]]) is None
+    assert peak_band([["0-6 mo", MIN_YEARS_FOR_PEAK - 1, 5, 90.0]]) is None
 
 
 def test_peak_band_returns_the_bucket_with_the_highest_hazard():
-    from ti.monthly_analysis.attrition import MIN_RESOLVED_FOR_PEAK, peak_band
+    from ti.monthly_analysis.attrition import MIN_YEARS_FOR_PEAK, peak_band
 
-    n = MIN_RESOLVED_FOR_PEAK + 10
+    n = MIN_YEARS_FOR_PEAK + 10
     rows = [["0-6 mo", n, 5, 4.0], ["6-12 mo", n, 30, 22.0], ["1-2 yr", n, 8, 6.0]]
     assert peak_band(rows) == (6, 12)
+
+
+def _lives(*groups):
+    """(opened, closed) for groups of (accounts, months lived, closed?) seen at 2026-10-31."""
+    end, opened, closed = pd.Timestamp("2026-10-31"), [], []
+    for n, months, shut in groups:
+        days = pd.Timedelta(days=round(months * 30.44))
+        opened += [end - days - (pd.Timedelta(days=400) if shut else pd.Timedelta(0))] * n
+        closed += [end - pd.Timedelta(days=400) if shut else pd.NaT] * n
+    return pd.Series(opened), pd.Series(closed), end
+
+
+def test_bands_of_different_width_are_compared_by_the_year():
+    """1100 (2026-12-04): a five-year band had the highest share closed and the lowest rate of closing."""
+    from ti.monthly_analysis.attrition import hazard_rows, peak_band
+
+    opened, closed, end = _lives((60, 3, True), (200, 90, True), (740, 130, False))
+    rows = {r[0]: r for r in hazard_rows(opened, closed, end)}
+    young, old = rows["0-6 mo"], rows["5-10 yr"]
+    assert young[2] == 60 and old[2] == 200                              # more closed in the long band ...
+    assert old[2] / 940 > young[2] / 1000                                # ... and a larger share of those who reached it
+    assert young[1] == 485 and young[3] == pytest.approx(12.4, abs=0.05)  # 60 closures in (60 x 3 + 940 x 6)/12 account-years
+    assert old[1] == 4200 and old[3] == pytest.approx(4.8, abs=0.05)
+    assert peak_band(list(rows.values())) == (0, 6)
+
+
+def test_an_account_still_inside_a_band_counts_for_the_time_it_has_had():
+    from ti.monthly_analysis.attrition import hazard_rows
+
+    rows = {r[0]: r for r in hazard_rows(*_lives((100, 9, False)))}
+    assert rows["0-6 mo"][1] == 50 and rows["6-12 mo"][1] == 25          # six months each, then three
+    assert rows["6-12 mo"][3] == 0.0 and rows["1-2 yr"][1:] == [0, 0, None]
 
 
 def test_hazard_peak_tenure_is_registered():
