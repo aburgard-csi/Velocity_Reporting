@@ -117,11 +117,16 @@ def compute(subsets, config: dict, warn) -> dict:
     # closures actually peak in, so it needs the chapter's own curve. Derived
     # from attrition's own function rather than a second copy of the bucket
     # arithmetic; None when no bucket named a peak, and the condition then
-    # flags nobody rather than everybody.
+    # flags nobody rather than everybody. Read over the whole book, as that
+    # chapter does: the eligible accounts scored here are open ones, so their
+    # own curve has no closures and its "peak" was whichever band came first.
     end = pd.Timestamp(subsets.anchor.year, subsets.anchor.month, 1) \
         + pd.offsets.MonthEnd(0)
-    facts.peak_tenure_band = peak_band(
-        hazard_rows(facts.frame["opened"], facts.frame["closed"], end))
+    dates = ["Date Opened", "Date Closed"]
+    facts.peak_tenure_band = None
+    if set(dates) <= set(subsets.total.columns):
+        opened, closed = (pd.to_datetime(subsets.total[c], errors="coerce") for c in dates)
+        facts.peak_tenure_band = peak_band(hazard_rows(opened, closed, end))
 
     facts.frame = facts.frame[facts.frame["is_open"]]
     if not len(facts.frame):

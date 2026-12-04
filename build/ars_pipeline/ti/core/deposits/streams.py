@@ -33,12 +33,11 @@ covers, so a low share is visible rather than silent.
 
 from __future__ import annotations
 
-import functools
-
 import numpy as np
 import pandas as pd
 
 from .behaviour import CADENCE_TARGETS, MIN_DEPOSITS_FOR_CADENCE, RECURRING_CV
+from .coded import by_account
 
 # Amounts within 15% of each other are the same stream. Real pay moves with
 # overtime and hours -- the same reasoning that put RECURRING_CV at 0.25 rather
@@ -92,19 +91,6 @@ def _rhythmic_bins(binned: pd.DataFrame, sizes: pd.DataFrame) -> pd.Series:
     return keep[keep].groupby(level="acct").size()
 
 
-def _once(fn):
-    """The last answer, kept while the same frame is asked about again: the deposit chapter asks for the streams
-    five times and the income shape three, on one file. Every caller gets its own copy."""
-    last: list = []
-
-    @functools.wraps(fn)
-    def ask(frame, tolerance=STREAM_TOLERANCE):
-        if not (last and last[0] is frame and last[1] == (tolerance, len(frame))):
-            last[:] = [frame, (tolerance, len(frame)), fn(frame, tolerance)]
-        return last[2].copy()
-    return ask
-
-
 def _usual(values: pd.Series, acct: pd.Series) -> pd.Series:
     """Per account, its most frequent value, the smallest when several tie (`mode().iloc[0]`)."""
     counts = pd.DataFrame({"acct": acct.to_numpy(), "v": values.to_numpy()}).groupby(["acct", "v"]).size().rename("n").reset_index()
@@ -112,7 +98,7 @@ def _usual(values: pd.Series, acct: pd.Series) -> pd.Series:
     return best.set_index("acct")["v"]
 
 
-@_once
+@by_account
 def dominant_stream(frame: pd.DataFrame, tolerance: float = STREAM_TOLERANCE
                     ) -> pd.DataFrame:
     """Per account: the largest cluster of similar-sized deposits.
@@ -229,7 +215,7 @@ REFUND_MONTHS = (2, 3, 4)
 REFUND_MULTIPLE = 2.0
 
 
-@_once
+@by_account
 def income_shape(frame: pd.DataFrame, tolerance: float = STREAM_TOLERANCE
                  ) -> pd.DataFrame:
     """Per account: what KIND of income this is, not just whether it recurs.

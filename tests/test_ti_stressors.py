@@ -70,6 +70,19 @@ def _subsets(df):
     return build_subsets(df, {}, ANCHOR)
 
 
+def test_the_peak_age_band_comes_from_the_whole_book_not_the_open_accounts():
+    """The accounts scored are open ones: a curve of their own has no closures, and named the first band for every client."""
+    def book(n, opened, closed=None):
+        return pd.concat([_odd().iloc[[2]].assign(**{"Date Opened": opened, "Date Closed": closed})] * n)
+    df = pd.concat([book(140, "2024-01-15"), book(60, "2022-01-15", "2023-07-15"), book(5, "2026-05-15")], ignore_index=True)
+    df["Acct Number"] = [f"A{i}" for i in range(len(df))]
+    subsets = _subsets(df)
+    subsets.eligible = df[df["Date Closed"].isna()]
+    out = compute(subsets, {}, lambda m: None)
+    assert out["stress_n"] == 145
+    assert [r[:2] for r in out["stress_by_count"]] == [[0, 145]], "the 5 new accounts are not in the 1-2 year band closures peak in"
+
+
 def test_section_declares_its_base_like_dctr_does():
     """No slide should have to guess which population a rate was taken on."""
     out = compute(_subsets(_odd()), {}, lambda m: None)

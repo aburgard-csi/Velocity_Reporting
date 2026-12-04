@@ -41,7 +41,7 @@ BALANCE_BANDS = [(-1e18, 0, "< $0"), (0, 500, "$0-500"), (500, 1000, "$500-1k"),
 # whole section now warn as the balance cut does.
 MIN_MONTHS_FOR_SLOPE = 3          # a line through fewer points is noise
 COHORT_MONTHS = 24                # open-month cohorts shown, newest last
-MIN_RESOLVED_FOR_PEAK = 50        # naming the peak hazard bucket
+MIN_YEARS_FOR_PEAK = 50           # account-years in a bucket before it can be named the peak
 MIN_AT_RISK_FOR_BRANCH_RANK = 150 # a small branch swings too hard to rank
 MIN_AT_RISK_FOR_PRODUCT = 100     # a product row worth printing
 MIN_AT_RISK_FOR_LENS = 100        # a lens row worth printing
@@ -52,12 +52,14 @@ MAX_DEBIT_SHARE_GAP_PP = 25       # above this the Debit? flag is cleared on clo
 
 def hazard_rows(opened: pd.Series, closed: pd.Series,
                 end: pd.Timestamp) -> list[list]:
-    """Closure hazard by tenure bucket, over each account's whole life.
+    """Closure rate by tenure bucket, over each account's whole life: closures a year for every 100 accounts that age.
 
-    Of the accounts that REACHED a bucket, what share closed inside it?
-    Censored accounts still inside a bucket have not had the full exposure, so
-    only accounts that either closed in it or lived past it are counted --
-    otherwise a young book dilutes every rate.
+    Each row is [bucket, account-years lived in it, closures in it, closures per 100 account-years]. An account
+    counts for the time it spent in the bucket, so one still inside it adds the months it has had and no more.
+
+    The share that closed inside a bucket is not used (2026-12-04): the buckets run from six months to five years,
+    and a five-year bucket holds more closures than a six-month one however safe its accounts are. On 1100 it named
+    5-10 years the worst age at 20.8%, where 3.4 accounts in 100 close a year, against 9.7 in their first six months.
 
     Extracted so the condition layer can place an account in the peak band
     using THIS curve rather than a second copy of the bucket arithmetic.
@@ -68,23 +70,22 @@ def hazard_rows(opened: pd.Series, closed: pd.Series,
     rows = []
     for low, high, label in HAZARD_BUCKETS:
         entered = valid & (life_m >= low)
-        resolved = entered & (is_closed | (life_m >= high))
-        closed_in = resolved & is_closed & (life_m < high)
-        n = int(resolved.sum())
-        rows.append([label, n, int(closed_in.sum()),
-                     _pct(int(closed_in.sum()), n)])
+        closed_in = int((entered & is_closed & (life_m < high)).sum())
+        years = float((life_m[entered].clip(upper=high) - low).sum()) / 12
+        rows.append([label, round(years), closed_in, _pct(closed_in, years)])
     return rows
 
 
 def peak_band(rows: list[list]) -> tuple[float, float] | None:
     """The hazard rows' worst bucket, as (low_months, high_months).
 
-    None when no bucket clears MIN_RESOLVED_FOR_PEAK: a bucket with fewer
-    resolved accounts than that swings on one or two closures, and naming it
-    the peak reports noise as a finding.
+    None when no bucket clears MIN_YEARS_FOR_PEAK: a bucket with fewer
+    account-years than that swings on one or two closures, and naming it
+    the peak reports noise as a finding. Nor when nothing closed: a curve of
+    zeros has no peak.
     """
     peaks = [r for r in rows
-             if r[1] >= MIN_RESOLVED_FOR_PEAK and r[3] is not None]
+             if r[1] >= MIN_YEARS_FOR_PEAK and r[3]]
     if not peaks:
         return None
     label = max(peaks, key=lambda r: r[3])[0]
@@ -314,23 +315,22 @@ def compute(subsets: Subsets, config: dict, warn) -> dict:
         rows.append([label, n, c, _pct(c, n)])
     out["attrition_by_tenure"] = rows
 
-    # ---- closure hazard by tenure (whole-history) -----------------------
-    # Of the accounts that REACHED a tenure bucket, what share closed inside
-    # it? Unlike the window rate above, this reads every account's full life,
-    # so the shape (early cliff vs late drift) is what the legacy section
-    # showed. Buckets in months since opening.
+    # ---- closure rate by tenure (whole-history) -------------------------
+    # Closures a year for every 100 accounts in a tenure bucket (hazard_rows).
+    # Unlike the window rate above, this reads every account's full life, so
+    # the shape is early cliff against late drift. Buckets in months since opening.
     hrows = hazard_rows(opened, closed, end)
     out["attrition_hazard"] = hrows
-    out["attrition_hazard_columns"] = ["tenure", "reached_and_resolved", "closed_in_bucket", "hazard_pct"]
+    out["attrition_hazard_columns"] = ["tenure", "account_years", "closed_in_bucket", "closed_per_100_account_years"]
     peaks = [r for r in hrows
-             if r[1] >= MIN_RESOLVED_FOR_PEAK and r[3] is not None]
+             if r[1] >= MIN_YEARS_FOR_PEAK and r[3]]
     if peaks:
         peak = max(peaks, key=lambda r: r[3])
         out["attrition_hazard_peak"] = [peak[0], peak[3]]
         out["attrition_hazard_peak_months"] = list(peak_band(hrows) or ())
     elif any(r[1] for r in hrows):
         warn(f"attrition hazard peak not named: no tenure bucket reached "
-             f"{MIN_RESOLVED_FOR_PEAK} resolved accounts, so the shape is "
+             f"{MIN_YEARS_FOR_PEAK} account-years, so the shape is "
              f"shown without a called-out peak")
 
     # ---- A9.8: by balance ----------------------------------------------

@@ -363,7 +363,8 @@ def main(argv=None):
                          "matching ODD is missing (ti/completeness.py); without it each gap is named and the build goes on")
     a = ap.parse_args(argv)
 
-    from ti import cut
+    from ti import cut, libraries
+    libraries.require(lambda s: print(s, flush=True))
     if not cut.CHAPTERS:
         print(f"{a.client_id}: no chapter of the {cut.CUT_NAME} cut is ported yet; nothing built")
         return 0

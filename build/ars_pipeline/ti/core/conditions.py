@@ -83,7 +83,7 @@ def _hazard_peak_tenure(facts: Facts) -> pd.Series:
 
     The band comes from the chapter's own hazard curve, so this can never
     disagree with the table attrition.py prints. When no bucket carried enough
-    resolved accounts to name a peak, nothing is flagged -- an unnamed peak
+    account-years to name a peak, nothing is flagged -- an unnamed peak
     must mean nobody, never everybody.
     """
     if facts.peak_tenure_band is None:

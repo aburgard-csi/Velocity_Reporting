@@ -49,7 +49,7 @@ class Facts:
     anchor: Month
     warnings: list[str] = field(default_factory=list)
     # Set by the caller once attrition has computed its hazard curve; None
-    # when no bucket carried enough resolved accounts to name a peak.
+    # when no bucket carried enough account-years to name a peak.
     peak_tenure_band: tuple[float, float] | None = None
     # Share of accounts that actually matched a row in the deposits file.
     deposit_match_pct: float | None = None

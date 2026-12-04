@@ -7,6 +7,7 @@ import pytest
 import ti_build
 from ti.compat import code_values, counts_of, distinct, month_starts, months_of, plain, str_values
 from ti.core.deposits import streams
+from ti.core.deposits.coded import by_account
 from ti.transaction_intelligence import competition_layers as L, financial_services as F
 from ti.transaction_intelligence.txn_common import leading
 
@@ -57,9 +58,9 @@ def test_an_answer_kept_for_one_file_is_never_another_s_and_never_shared():
 
     def count(frame, tolerance=0):
         asked.append(len(frame))
-        return pd.DataFrame({"n": [len(frame)]})
-    ask = streams._once(count)
-    a, b = pd.DataFrame({"x": [1, 2]}), pd.DataFrame({"x": [3, 4]})
+        return pd.DataFrame({"acct": frame["acct"].to_numpy()[:1], "n": [len(frame)]})
+    ask = by_account(count)
+    a, b = pd.DataFrame({"acct": ["1", "2"]}), pd.DataFrame({"acct": ["3", "4"]})
     first = ask(a)
     first["n"] = 99
     assert ask(a)["n"].tolist() == [2], "a caller that changes its copy changes nobody else's"
