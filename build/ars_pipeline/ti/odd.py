@@ -14,6 +14,7 @@ columns, as in v5.
 Import-safe: nothing here reads the share until a function is called.
 """
 import csv
+import io
 from pathlib import Path
 
 import pandas as pd
@@ -45,10 +46,36 @@ def header_row(path) -> int:
     raise ValueError(f"no header row in the first {HEADER_SCAN} lines of {Path(path).name}")
 
 
+class _NoNul(io.RawIOBase):
+    """A file without its NUL characters. Some extracts hold one where a blank belongs (77.5 million in 1100's, November
+    2026). Whether the csv reader takes a lone NUL as blank depends on its version, and one that does not makes every
+    account look mailed, so the reader is never shown one."""
+
+    def __init__(self, path):
+        super().__init__()
+        self._fh = open(path, "rb")
+
+    def readable(self):
+        return True
+
+    def readinto(self, into):
+        while True:
+            block = self._fh.read(len(into))
+            kept = block.replace(b"\0", b"")
+            if kept or not block:                 # an empty answer means the end of the file, so not for a block of NULs
+                into[:len(kept)] = kept
+                return len(kept)
+
+    def close(self):
+        self._fh.close()
+        super().close()
+
+
 def read_raw(path) -> pd.DataFrame:
-    """The ODD csv as read by v5: header detected, a leading unnamed column dropped."""
-    df = pd.read_csv(path, skiprows=header_row(path), low_memory=False,
-                     encoding="utf-8-sig", encoding_errors="replace")
+    """The ODD csv as read by v5: header detected, a leading unnamed column dropped. A NUL character is a blank."""
+    with io.BufferedReader(_NoNul(path), 1 << 20) as fh:
+        df = pd.read_csv(fh, skiprows=header_row(path), low_memory=False,
+                         encoding="utf-8-sig", encoding_errors="replace")
     first = str(df.columns[0])
     if first.startswith("Unnamed") or not first.strip():
         df = df.drop(columns=df.columns[0])
@@ -82,10 +109,11 @@ def load_client(client_id, end_month=None, log=print):
 
 
 def _odd_cache(client_id, z: Path):
-    """(the folder, the stem) a copy of this zip's extract is kept under: the stem names the zip's size and time."""
+    """(the folder, the stem) a copy of this zip's extract is kept under: the stem names the zip's size and time, how the
+    csv was read (r2: without its NUL characters) and the pandas that read it, so a copy read another way is not used."""
     import local_cache
     st = z.stat()
-    return local_cache.ti_cache_root() / "odd_parquet" / str(client_id), f"{z.stem}-{st.st_size}-{st.st_mtime_ns}"
+    return local_cache.ti_cache_root() / "odd_parquet" / str(client_id), f"{z.stem}-{st.st_size}-{st.st_mtime_ns}-r2-pandas{pd.__version__}"
 
 
 def _cached_raw(client_id, z: Path):
