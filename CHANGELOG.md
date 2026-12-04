@@ -15,6 +15,27 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-04 — Transaction Intelligence: the closure rate by account age is per year
+
+Summary: The closure table by account age named the oldest accounts as the most likely to close. It compared age bands of different lengths as if they were the same. It now shows closures a year, and new accounts close most. **The "Closure hazard" column, its headline and the stress counts change.**
+
+- **What was wrong.** Each row was the share of accounts that closed inside a band, and the bands run from six months to five years. A five-year band holds more closures than a six-month one however safe its accounts are. Accounts still open inside a band were also left out, while those that closed in it were counted.
+- **Now:** closures in the band for every 100 account-years lived in it. An account still inside a band counts for the time it has had. The columns are Tenure, Account-years, Closed in band, Closed a year. A band needs 50 account-years to be named the highest (it was 50 accounts).
+- **On 1100, 2026.11:**
+
+  | Age | Share closed in the band (before) | Closed a year (now) |
+  |---|---|---|
+  | 0-6 months | 4.8% | 9.7% |
+  | 6-12 months | 4.0% | 7.9% |
+  | 1-2 years | 6.2% | 6.2% |
+  | 2-3 years | 4.8% | 4.7% |
+  | 3-5 years | 8.7% | 4.1% |
+  | 5-10 years | 20.8% | 3.4% |
+
+- **The stress count used the same table, from the wrong accounts.** One of its conditions is being in the age band that closes most. With card data it read that band from the book's table (5-10 years on 1100); on the ODD alone it read open accounts only, where nothing has closed, so it named one of the youngest bands whatever the client. Both now use the whole book.
+  - 1100, accounts under two or more stresses, with card data: 50,980 (26.6%) to 12,451 (6.5%). This was measured together with the bank matching fix of the same date, which also lowers it.
+  - On the ODD alone: 24,225, unchanged. The band it named happened to be the right one for this client; it may not be for another.
+- Tests in `test_ti_conditions.py`, `test_ti_stressors.py` and `test_ti_attrition_slides.py`.
 ## 2026-12-03 — ILS pre-go-live: Reg E codes optional, and the fee box says OD (`build/ils_pipeline/pre_go_live/codes.py`, `run.py`, `scripts/ils_runs.py`, `scripts/sheila_hub_ils.py`)
 
 Summary: a pre-go-live build no longer needs a Reg E opted-in value, and a Reg E code the extract does not carry is a warning, not a stop. The card's single fee box is now "Current OD (paid) fee $".

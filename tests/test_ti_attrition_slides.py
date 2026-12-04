@@ -277,8 +277,8 @@ def _cluster_metrics():
                                      ["Super Checking", 12000, 600, 5.0]],
             "attrition_hazard": [["< 1 yr", 5000, 400, 8.0], ["1-2 yr", 4800, 520, 10.8],
                                  ["2-3 yr", 4400, 460, 10.5], ["3-5 yr", 8000, 640, 8.0]],
-            "attrition_hazard_columns": ["tenure", "reached_and_resolved",
-                                         "closed_in_bucket", "hazard_pct"],
+            "attrition_hazard_columns": ["tenure", "account_years",
+                                         "closed_in_bucket", "closed_per_100_account_years"],
             "attrition_hazard_peak": ["1-2 yr", 10.8]}
 
 
@@ -328,4 +328,4 @@ def test_hazard_table_headers_are_readable():
     h = _Harness()
     P.product_and_hazard(h, _cluster_metrics())
     header = [str(c) for c in h.tables[0][0]]
-    assert "reached_and_resolved" not in header and "Tenure" in header
+    assert header == ["Tenure", "Account-years", "Closed in band", "Closed a year"]
