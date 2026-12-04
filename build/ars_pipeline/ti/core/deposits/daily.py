@@ -35,6 +35,8 @@ import pandas as pd
 
 from ti.compat import code_values
 
+from .coded import coded
+
 WINDOW_DAYS = 3            # 0-3 days after a deposit: the deposit day and the three after it
 MAX_DAYS = 366             # the daily series stored in the pack, at most
 LARGE_PCTL = 0.90
@@ -64,6 +66,7 @@ def daily(raw: pd.DataFrame) -> pd.DataFrame:
     cols = ["date", "deposits", "dollars", "accounts"]
     if raw is None or not len(raw):
         return pd.DataFrame(columns=cols)
+    raw, _ = coded(raw)
     r = raw[pd.to_numeric(raw["dep_amount"], errors="coerce") > 0]
     if not len(r):
         return pd.DataFrame(columns=cols)

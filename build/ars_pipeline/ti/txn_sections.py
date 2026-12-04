@@ -176,6 +176,14 @@ def competition(ctx):
 _BOOKS: dict = {}
 
 
+def _book(cache):
+    """Every bank and credit union with its branches, read once: the layers and the filed figures both ask for it."""
+    from ti.core.market import institutions as I
+    if str(cache) not in _BOOKS:
+        _BOOKS[str(cache)] = I.load_book(cache)
+    return _BOOKS[str(cache)]
+
+
 def competition_layers(ctx):
     """cl_*: banks and credit unions by layer and by group (ti/transaction_intelligence/competition_layers.py).
     New to RPE, not a v5 port; it adds figures and changes no comp_* figure. Reads financial services'
@@ -190,11 +198,8 @@ def competition_layers(ctx):
     cache = reference_dir()
     try:
         from ti.core.filed.join import require_cache
-        from ti.core.market import institutions as I
         require_cache(cache)
-        book = _BOOKS.get(str(cache))
-        if book is None:
-            book = _BOOKS[str(cache)] = I.load_book(cache)
+        book = _book(cache)
     except Exception as exc:
         ctx.warn(f"competition layers: the FDIC / NCUA reference store is not available "
                  f"({type(exc).__name__}: {str(exc).splitlines()[0] if str(exc) else ''}); the layers are not computed")
@@ -331,14 +336,13 @@ def filed(ctx, metrics):
     try:
         from ti.core.filed.join import attach_filed, require_cache, split_unresolved
         from ti.core.filed.store import FiledStore
-        from ti.core.market import institutions as I
         cache = reference_dir()
         require_cache(cache)
         rec = market_dir() / f"{ctx.client_id}.json"
         record = json.loads(rec.read_text(encoding="utf-8")) if rec.exists() else None
         import copy
         out = copy.deepcopy(metrics)        # attach_filed edits in place; the caller's dict is left alone
-        attach_filed(out, FiledStore(cache), I.load_book(cache), record)
+        attach_filed(out, FiledStore(cache), _book(cache), record)
         no_record, short = split_unresolved(out.get("comp_filed_unresolved") or [])
         if no_record:
             ctx.warn("filed: no regulator record for " + ", ".join(no_record[:8]))
