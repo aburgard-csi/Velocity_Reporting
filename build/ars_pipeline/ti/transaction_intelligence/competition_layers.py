@@ -15,8 +15,11 @@ each with its branches. A card description is matched to one of them on whole to
 
   * the processor tag in front of it is dropped (`CU#`, `OBP*`, `SVL*`, `ACI*`, `PNM*`, `APF*`),
   * a card description cut near 22 characters is repaired (`CREDIT UNIO`, `FEDERAL CREDIT`),
-  * a merchant that is not an institution is refused (`SQ *` and the other marketplace tags, a venue
-    such as an arena or a stadium named after a bank).
+  * a merchant that is not an institution is refused (`SQ *` and the other marketplace tags, a person paid
+    through an app, a venue such as an arena or a stadium named after a bank);
+  * a name in the town or the street address is refused, and so is one with another business's name in front of
+    it (`Matcher._is_payee`). A one-word name (CHASE, ALLY) also needs a financial word beside it, or the words
+    after it to be one of that bank's own branches (CHASE SHARYLAND), as `financial_services` asks of it.
 
 A credit union is matched as its stem plus CU or FED CU, never as a bare stem; a bank needs two words
 or the BK suffix. A name that fits several institutions is placed with the nearest one only when that
@@ -45,6 +48,7 @@ id or client name is written here.
 """
 from __future__ import annotations
 
+import json
 import re
 from collections import defaultdict
 
@@ -52,7 +56,9 @@ import numpy as np
 import pandas as pd
 
 from ti.compat import code_values, distinct
-from .financial_services import normalize_core, _token_regex
+from .financial_services import (_context_prefixes, _context_rule, _is_address, _single_token_is_supported, _state_at,
+                                 _token_regex, _word_set, at_a_venue, city_block, house_number, in_address, normalize_core,
+                                 on_its_own_street, opens_description, US_STATES)
 
 NATIONAL, DIGITAL = "National", "Digital"
 LOCAL, LOCAL_MARKET = "Local", "Local (25-50 mi)"
@@ -81,13 +87,16 @@ CARD_ISSUING = re.compile(r"\b(CREDIT ONE|COMENITY|MERRICK|MEDALLION|CROSS RIVER
 BANKISH = re.compile(r"\b(BANK|BK|BANCORP|BANKING|SAVINGS|FSB|CREDIT UNION|CREDIT UNIO|FCU|FEDERAL CU|FED CU|CU)\b")
 
 _TAG = re.compile(r"^(?:CU#|OBP\*|SVL\*|ACI\*|PNM\*|APF\*|[A-Z]{2,4}#)\s*")
-_NOT_INSTITUTION = re.compile(r"^(?:SQ\s*\*|TST\*|SP\s|PAYPAL\s*\*|PP\*|GOOGLE\s*\*|AMZN|AMAZON|DD\s*\*|PY\s*\*)")
+_NOT_INSTITUTION = re.compile(r"^(?:SQ\s*\*|TST\*|SP\s|PAYPAL\s*\*|PP\*|GOOGLE\s*\*|AMZN|AMAZON|DD\s*\*|PY\s*\*|IN\s*\*|STRIPE\s*\*|"
+                              r"(?:CASH ?APP|VENMO|ZELLE|AFFIRM|KLARNA|AFTERPAY|SEZZLE)\b)")
 _TRUNC = [(re.compile(r"\bFEDERAL CREDIT UNI?O?$"), "FEDERAL CREDIT UNION"),
           (re.compile(r"\bFEDERAL CREDIT$"), "FEDERAL CREDIT UNION"),
           (re.compile(r"\bFED CREDIT UNI?O?$"), "FEDERAL CREDIT UNION"),
           (re.compile(r"\bCREDIT UNI?O?$"), "CREDIT UNION"), (re.compile(r"\bCREDIT U$"), "CREDIT UNION")]
 VENUE = {"ARENA", "CENTER", "CENTRE", "STADIUM", "CONC", "CONCESSIONS", "COLISEUM", "AMPHITHEATER", "PAVILION",
          "THEATER", "THEATRE", "BALLPARK", "MASH"}
+_MARK = re.compile(r"[/*-]")                # a mark before a name sets it apart from the business in front of it
+_NAME_WORDS = frozenset(("BK", "CU", "FED", "NATL", "FIN", "SAVINGS", "TRUST", "FSB", "NA"))       # never a town's
 _SUFFIX_DROP = (" NATL ASSOCIATION", " N A", " NA", " SSB", " FSB", " INC")
 
 
@@ -98,6 +107,11 @@ def norm(text) -> str:
         for rx, rep in _TRUNC:
             s = rx.sub(rep, s)
     return normalize_core(s)
+
+
+def _is_venue_text(toks) -> bool:
+    """A venue word in the business's name. One in the street address says nothing: 100 CITY CENTER is a bank's door."""
+    return not VENUE.isdisjoint(toks[:house_number(toks)]) and {"PMT", "PAYMENT", "LOAN"}.isdisjoint(toks)
 
 
 def settings(config) -> dict:
@@ -176,6 +190,12 @@ def _tier(rec, dist_states, cfg) -> str:
     return OTHER
 
 
+def load_dictionary(folder) -> dict:
+    """competitors.json, with the words financial services reads a one-word name by, so both matchers ask the same of it."""
+    spec, fin = (json.loads((folder / f).read_text(encoding="utf-8")) for f in ("competitors.json", "financial_services_patterns.json"))
+    return {**spec, **{k: fin[k] for k in ("single_token_context", "venue_words") if k in fin and k not in spec}}
+
+
 def dictionary_names(spec) -> tuple[dict, dict]:
     """({pattern in norm form: (name, tier)}, {name: tier or reason it is out of scope})."""
     pats, out_of_scope = {}, {}
@@ -211,6 +231,18 @@ def dictionary_footprint(reg, dict_pats) -> dict:
     return out
 
 
+def branch_names(book, dict_pats) -> dict:
+    """{one-word dictionary name's pattern: {state: [the words of each of that bank's branches and its town]}}."""
+    single = {p for p in dict_pats if " " not in p}
+    out = {}
+    for inst in book.institutions.values():
+        for p in single.intersection(norm(inst.name).split()):
+            by = out.setdefault(p, defaultdict(list))
+            for b in inst.branches:
+                by[b.state].append(frozenset(f"{normalize_core(b.name)} {normalize_core(b.city)}".split()))
+    return out
+
+
 def attach_configured(reg, patterns, names, tier, cfg) -> int:
     """The names the CSM typed into the client config (LocalCompetitors, RegionalCompetitors), a list or
     {name: [aliases]}: each is matched to a registry institution whose name contains it, and given its
@@ -235,11 +267,26 @@ def attach_configured(reg, patterns, names, tier, cfg) -> int:
     return added
 
 
+def _short_for(said, word) -> bool:
+    """Is `said` the word, the start of it, or its letters with some left out (BRDWY for BROADWAY)?"""
+    if word.startswith(said):
+        return True
+    if len(said) < 4 or said[0] != word[0]:
+        return False
+    rest = iter(word)
+    return all(ch in rest for ch in said)
+
+
 class Matcher:
     """Card description -> (institution, tier, ambiguous) or None, on whole tokens, nearest-wins, never guessed."""
 
-    def __init__(self, reg, patterns, dict_pats, false_positives, cfg, aliases=None):
+    def __init__(self, reg, patterns, dict_pats, false_positives, cfg, aliases=None, words=None, branches=None):
         self.reg, self.cfg = reg, cfg
+        self._context, self._tails = _context_rule(words or {})
+        rule = (words or {}).get("single_token_context") or {}
+        self._prefixes, self._branches = _context_prefixes(self._context), branches or {}
+        self._needs, self._strong, self._pay = (_word_set(rule, k) for k in ("needs_context", "strong_tokens", "payment_prefixes"))
+        self._venue = _word_set(words or {}, "venue_words") | VENUE
         self._exact, self._prefix = {}, defaultdict(list)
         for p, keys in patterns.items():
             for k in keys:
@@ -276,6 +323,39 @@ class Matcher:
         clear = a["nearest_mi"] is not None and (b["nearest_mi"] is None or a["nearest_mi"] + gap < b["nearest_mi"])
         return ("reg", keys[0]), not clear
 
+    def _is_payee(self, toks, i, j, town, marked) -> bool:
+        """Is the name at toks[i:j] who was paid, not a place, a person or another business that carries the name?"""
+        if not town.isdisjoint(range(i, j)) or in_address(toks, i, j) or at_a_venue(toks, i, j) or \
+                not (opens_description(toks[:i], self._context | self._pay) or on_its_own_street(toks, i, j) or
+                     (j - i > 1 and i in marked)):
+            return False
+        word = toks[i]
+        if j - i > 1 or word.endswith("CU"):                     # two words, or a credit union's own initials (EECU)
+            return True
+        if j < len(toks) and toks[j] in self._venue:
+            return False
+        if word in self._strong:
+            return True
+        after = [t for k, t in enumerate(toks[j:house_number(toks)], j) if k not in town and not _is_address(t) and t != word]
+        if _single_token_is_supported(after, self._context, self._tails, word in self._needs, self._prefixes):
+            return True
+        return self._is_branch(word, toks, j)
+
+    def _is_branch(self, word, toks, j) -> bool:
+        """CHASE SHARYLAND, CHASE BOCA CHIC, CHASE S BRDWY: the words after the name are all words of one of its branches
+        and the town that branch is in, or of the street it is on (CHASE WESLEY 5906 WESLEY). In the state the
+        description ends with, or any when it has none. Not for a name that is mostly a town's (HUNTINGTON)."""
+        s, number = _state_at(toks, frozenset()), house_number(toks)
+        said = [t for t in toks[j:min(number, len(toks) if s is None else s)]
+                if t not in self._tails and t not in ("AND", "BR", "BRANCH") and not t[0].isdigit()]
+        if word in self._needs or not any(len(t) >= 3 for t in said):
+            return False
+        if s is not None and all(any(_short_for(t, w) for w in toks[number:s]) for t in said):
+            return True
+        by = self._branches.get(word, {})
+        return any(all(any(_short_for(t, w) for w in branch) for t in said)
+                   for state in (by if s is None else (toks[s][:2],)) for branch in by.get(state, ()))
+
     def match(self, core):
         """(name, tier, key or None, ambiguous) or None."""
         raw = str(core).upper().strip()
@@ -285,11 +365,12 @@ class Matcher:
         toks = s.split()
         if self._first.isdisjoint(toks):
             return None
-        if VENUE.intersection(toks) and not {"PMT", "PAYMENT", "LOAN"}.intersection(toks):
+        if _is_venue_text(toks):
             return None
         if self._fp is not None and self._fp.search(s):
             return None
-        best = None
+        best, town = None, city_block(toks, _NAME_WORDS)
+        marked = {len(norm(raw[:m.start()]).split()) for m in _MARK.finditer(raw)}       # OPENSKY - CAPITAL BANK
         for i in range(len(toks)):
             if toks[i] not in self._first:
                 continue
@@ -299,7 +380,7 @@ class Matcher:
                 if cand is None and j == len(toks) and len(seg) >= 2:          # a cut last token ("FEDERAL CREDIT UN")
                     last = seg[-1]
                     cand = [t for lt, t in self._prefix.get(seg[:-1], ()) if lt.startswith(last) and len(last) >= 4] or None
-                if cand and (best is None or j - i > best[0]):
+                if cand and (best is None or j - i > best[0]) and self._is_payee(toks, i, j, town, marked):
                     best = (j - i, cand)
             if best and best[0] >= 2:
                 break
@@ -329,7 +410,8 @@ def build_matcher(book, record, config, dict_spec, cfg):
     foot = dictionary_footprint(reg, dict_pats)
     own = {norm(n) for n in (config or {}).get("SelfNames") or []} | {norm(n) for n in (record or {}).get("self_names") or []}
     fps = sorted(set(dict_spec.get("false_positives") or []) | own)
-    return reg, Matcher(reg, patterns, dict_pats, fps, cfg), foot, out_of_scope, added, points, district
+    matcher = Matcher(reg, patterns, dict_pats, fps, cfg, words=dict_spec, branches=branch_names(book, dict_pats))
+    return reg, matcher, foot, out_of_scope, added, points, district
 
 
 # ------------------------------------------------------------------------------------------ figures
@@ -414,7 +496,7 @@ def _is_review_text(core) -> bool:
     s = norm(core)
     if not BANKISH.search(s) or _NOT_INSTITUTION.match(str(core).upper().strip()):
         return False
-    return not (VENUE.intersection(s.split()) and not {"PMT", "PAYMENT", "LOAN"}.intersection(s.split()))
+    return not _is_venue_text(s.split())
 
 
 def nearest_miles(name, key, reg, foot):

@@ -24,6 +24,23 @@ Summary: The Campaign chapter's mailing cohorts are worked out faster, with the 
 - **The test suite keeps out of the PC's TI cache.** Since 2026-12-03 a test build of the synthetic client 9999 left its ODD extract (0.6 MB) in the cache of whatever PC ran the suite; `tests/conftest.py` now points `TI_CACHE_DIR` at a folder of the suite's own, removed when the run ends, and `test_local_cache` fails if it is not.
 - `tests/test_ti_speedups.py` runs the cohorts both ways (with `Series.sum` put back) and compares every figure, checks the cohort sum against `Series.sum` to the bit for five column types, and runs the ICS comparison on synthetic ICS stamps: it must not fail (the test harness carries on past a failing section, so a failure there passed every other test) and must give what `.loc` gave.
 
+## 2026-12-04 — Transaction Intelligence: a bank's name on an arena, a street or a person is not a payment to the bank
+
+Summary: Transaction Intelligence counted arena food, shops on streets named after a bank, and people paid through Cash App as payments to a bank or credit union. They no longer count. **The competitor, financial services and "banking elsewhere" figures go down; rebuild a deck before comparing it with an earlier one.**
+
+- **What was wrong.** A match needed only the bank's name somewhere in the merchant description. `ARMK FROST BANK` is the caterer at an arena, `RENT A CENTER 110 W HUNTINGTON ST` is a shop on a street, `CASH APP*CHASE` is a person, `IKEA LIVE OAK` is a town.
+- **What counts now.** The name has to be who was paid: not in the street address or town, not at a venue (or its caterer or ticket seller), not after a payment app, and not behind another business's name. A bank on its own street still counts (`CITIZENS B 1 CITIZENS BANK WAY`). Words after a one-word name must be one of that bank's branches, or its street (`CHASE SHARYLAND` counts, `CHASE TOWING` does not).
+- **Both matchers follow the same rules:** the financial services one (`financial_services.py`) and the competition layers (`competition_layers.py`). In the dictionaries, `LIVE OAK` became `LIVE OAK BANK` and `LIVE OAK BANKING`, and an arena was added to American Bank's false positives.
+- **On 1100, 2026.11** (138,780 personal accounts, same inputs before and after):
+  - Accounts paying a bank or credit union: 28,462 (20.5%) to 17,418 (12.6%); dollars $28.3M to $26.9M. Many accounts with small amounts came out, so accounts fall far more than dollars.
+  - Accounts with any competitor: 32,507 (23.4%) to 29,899 (21.5%).
+  - Accounts using outside financial products: 69,872 (50.3%) to 68,207 (49.1%).
+  - Local institutions: 3,009 account relationships to 418. Most were two arenas named after banks.
+  - Accounts that paid a competitor now close 1.3 times as often as the rest; before, 1.0 (no difference). Branch closures against competitor reach: correlation 0.13 to 0.38, "weak association".
+  - The ARS and ICS decks have two slides fewer each: one page of the institution list (165 institutions to 152), and the filed-balances slide that named an institution now too small to show.
+- **Other clients checked on their merchant descriptions, not rebuilt:** 1776 loses a gas station counted as Chase (about $223K over five months); 1798 changes little; 1217 prints no merchant descriptions, so nothing changes.
+- **Payments it now misses:** some heavily shortened branch names (`CHASE S BRDWY E BETERV`, about $22K over five months on 1776), H&R Block's Emerald Advance (16 accounts on 1100) and one Blue Cross payee.
+- `tests/test_ti_bank_name_places.py` holds both matchers to one list of descriptions.
 ## 2026-12-04 — Transaction Intelligence: the closure rate by account age is per year
 
 Summary: The closure table by account age named the oldest accounts as the most likely to close. It compared age bands of different lengths as if they were the same. It now shows closures a year, and new accounts close most. **The "Closure hazard" column, its headline and the stress counts change.**
