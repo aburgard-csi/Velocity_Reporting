@@ -15,6 +15,15 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-04 — Transaction Intelligence: the mailing cohorts summed faster, and the tests keep out of the PC's cache
+
+Summary: The Campaign chapter's mailing cohorts are worked out faster, with the same figures, and running the test suite no longer leaves a file in the PC's Transaction Intelligence cache. No figure, slide or chart changes.
+
+- **The mailing cohorts** (`monthly_analysis/cohort`) build each wave's masks once, not once per month offset, and sum a numeric column on its own array the way `Series.sum` does (missing values as 0, in the column's own type), so each total is the same to the last bit; any other column goes through `Series.sum`. The Campaign chapter: 1217 14.1 to 10.9 s, 1776 9.6 to 7.7 s.
+- **Checked** on 1217 and 1776, built from the same local copy of their inputs on `main` of 2026-12-03 and with this change (together with an ICS and a description-cache change that #233 made the same way and that this change now takes from `main`): every one of 33,102 and 65,322 pack values and every slide of the six decks (text, notes, positions and chart image bytes) identical, 0 FAIL.
+- **The test suite keeps out of the PC's TI cache.** Since 2026-12-03 a test build of the synthetic client 9999 left its ODD extract (0.6 MB) in the cache of whatever PC ran the suite; `tests/conftest.py` now points `TI_CACHE_DIR` at a folder of the suite's own, removed when the run ends, and `test_local_cache` fails if it is not.
+- `tests/test_ti_speedups.py` runs the cohorts both ways (with `Series.sum` put back) and compares every figure, checks the cohort sum against `Series.sum` to the bit for five column types, and runs the ICS comparison on synthetic ICS stamps: it must not fail (the test harness carries on past a failing section, so a failure there passed every other test) and must give what `.loc` gave.
+
 ## 2026-12-04 — Transaction Intelligence: a bank's name on an arena, a street or a person is not a payment to the bank
 
 Summary: Transaction Intelligence counted arena food, shops on streets named after a bank, and people paid through Cash App as payments to a bank or credit union. They no longer count. **The competitor, financial services and "banking elsewhere" figures go down; rebuild a deck before comparing it with an earlier one.**
