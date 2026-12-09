@@ -395,6 +395,18 @@ def _single_token_is_supported(rest: list[str], context: frozenset, tails: froze
 _STAR_LEAD = re.compile(r"^\s*([A-Z0-9][A-Z0-9.&']*)\s*\*")
 
 
+def _opened_by(compiled: list) -> dict:
+    """first word -> the places in `compiled` (classify_strings' category entries, their first words last) of the
+    categories one of whose patterns opens with it. A text is tried only against the categories one of its own words
+    can open, in their order: a category none of whose first words is in the text cannot match it, and testing every
+    category against every text was most of the pass (TI speedups, 2026-12-09)."""
+    at: dict = {}
+    for i, entry in enumerate(compiled):
+        for word in entry[3]:
+            at.setdefault(word, []).append(i)
+    return at
+
+
 def classify_strings(cores: pd.Series, spec: dict) -> pd.DataFrame:
     """Distinct merchant cores -> (category, kind, provider).
 
@@ -459,7 +471,7 @@ def classify_strings(cores: pd.Series, spec: dict) -> pd.DataFrame:
         return text
 
     def _resolve(s: str, compiled: list, tokens: list[str], town: set[int], vetoed: list,
-                 lead: str = ""):
+                 lead: str, opened_by: dict):
         """The best match that is specific enough to keep, or None.
 
         Every occurrence of every category is a candidate, walked longest-first; a rejected one
@@ -468,9 +480,11 @@ def classify_strings(cores: pd.Series, spec: dict) -> pd.DataFrame:
         venue word, or is one word without support (_single_token_is_supported).
         """
         seen = []
-        for name, kind, rx, first_words in compiled:
-            if first_words.isdisjoint(tokens):
-                continue
+        tried = set()
+        for word in tokens:
+            tried.update(opened_by.get(word, ()))
+        for i in sorted(tried):
+            name, kind, rx, _first_words = compiled[i]
             for m in rx.finditer(s):
                 seen.append((name, kind, m.group(0), m.start(), m.end()))
         for name, kind, text, a, b in sorted(seen, key=lambda c: (-len(c[2]), c[3])):
@@ -527,6 +541,7 @@ def classify_strings(cores: pd.Series, spec: dict) -> pd.DataFrame:
         return None
 
     any_first = frozenset().union(*(e[3] for e in named + fallback)) if named or fallback else frozenset()
+    named_at, fallback_at = _opened_by(named), _opened_by(fallback)
     rows = []
     for s in cores:
         n = normalize_core(s) if s else ""
@@ -543,8 +558,8 @@ def classify_strings(cores: pd.Series, spec: dict) -> pd.DataFrame:
         vetoed = [(m.start(), m.end()) for m in fp.finditer(n)]
         star = _STAR_LEAD.match(str(s).upper())
         lead = normalize_core(star.group(1)) if star else ""
-        best = _resolve(n, named, tokens, town, vetoed, lead) or \
-            _resolve(n, fallback, tokens, town, vetoed, lead)
+        best = _resolve(n, named, tokens, town, vetoed, lead, named_at) or \
+            _resolve(n, fallback, tokens, town, vetoed, lead, fallback_at)
         if best:
             # a bare category word ("BROKERAGE") names the category, not a
             # provider -- publishing it as one put "BROKERAGE $633,466" at

@@ -15,6 +15,16 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-09 — Transaction Intelligence: decks drawn faster and the financial-services matcher sped up (`build/ars_pipeline/ti/deck/charts.py`, `build/textfit.py`, `build/ars_pipeline/ti/transaction_intelligence/financial_services.py`)
+
+Summary: A Transaction Intelligence build draws its decks about 40% faster and matches financial-services names faster. Every figure, slide and chart image is the same as before.
+
+- **Charts are measured without being painted.** Before a chart is saved, the chart layer measures its labels: it angles colliding tick labels, drops labels that would print on each other, and checks that a segment label fits. Each of these passes drew the whole figure, so a chart was painted three to five times before the one render that is saved, and painting text is most of a chart's cost. They now lay the figure out with matplotlib's `draw_without_rendering` (`charts._measure`): the same layout with no pixels. On 1776 (2026.11), alternating old and new code over two rounds: the ARS deck 124 to 81 s, the ICS deck 124 to 73 s.
+- **Slide text is measured once per string** (`build/textfit.py`, shared by every program). `text_width_in` opened the font file again for every word of every title and subtitle it wrapped. It now keeps each face and each measured width, and returns the same widths as before.
+- **The financial-services matcher tries only categories that can match** (`classify_strings`). A text was tested against every category before the categories whose patterns cannot open with any of its words were skipped. It now looks up the categories its own words can open (`_opened_by`) and tries them in the same order. On 1776: 20.0 to 15.5 s over the three passes.
+- **Parity:** full builds of 1217 and 1776 from local copies of their inputs, old code against new: 0 of 33,102 and 0 of 65,082 pack values differ. No slide differs either (text, notes, positions and every chart image's bytes, across all six decks), and all six validate at exit 0.
+- Tests: `tests/test_ti_speedups.py`. Trying every category gives the same classifications. A kept text width equals a fresh measure. Charts measured with a full draw give the same image bytes. Laying out without painting measures what painting measured.
+
 ## 2026-12-09 — Transaction Intelligence: a reference number before a bank's name no longer hides the bank (`build/ars_pipeline/ti/transaction_intelligence/financial_services.py`)
 
 Summary: A payment printed with a reference number in front of the bank's name (POS 1234 CHASE BANK) counts again as a payment to that bank in the competition layers, as it already did in financial services.

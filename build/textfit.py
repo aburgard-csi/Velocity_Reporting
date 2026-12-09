@@ -16,6 +16,7 @@ subtract the text frame's internal margins.
 """
 from __future__ import annotations
 
+import functools
 import os
 
 FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "fonts")
@@ -55,16 +56,30 @@ def _font(family: str, bold: bool):
 
 def text_width_in(text: str, pt: float, family: str = "Montserrat", bold: bool = False) -> float:
     """Rendered width of `text` in inches. Falls back to a wide-ish estimate if the TTF
-    is unavailable — erring toward "too wide" so a guard shortens rather than overflows."""
+    is unavailable — erring toward "too wide" so a guard shortens rather than overflows.
+
+    A width depends on nothing but its four arguments, so each is measured once: a title is tried at five sizes
+    and wrapped a word at a time, and the same trial strings come back (TI speedups, 2026-12-09)."""
+    return _width_in(text, pt, family, bool(bold))
+
+
+@functools.lru_cache(maxsize=1 << 16)
+def _width_in(text: str, pt: float, family: str, bold: bool) -> float:
     f = _font(family, bold)
     if f is None:
         return len(text) * (pt / 72.0) * 0.60
     ImageFont, path = f
     try:
-        font = ImageFont.truetype(path, int(round(pt * _DPI / 72.0)))
-        return font.getlength(text) / _DPI
+        return _truetype(ImageFont, path, int(round(pt * _DPI / 72.0))).getlength(text) / _DPI
     except Exception:
         return len(text) * (pt / 72.0) * 0.60
+
+
+@functools.lru_cache(maxsize=256)
+def _truetype(ImageFont, path: str, px: int):
+    """The face at one pixel size, opened once: opening it again for every word was a third of a deck's
+    measuring time."""
+    return ImageFont.truetype(path, px)
 
 
 def fits_one_line(text: str, width_in: float, pt: float, family: str = "Montserrat",
