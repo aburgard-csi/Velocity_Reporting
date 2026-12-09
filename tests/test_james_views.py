@@ -364,7 +364,7 @@ def test_the_charts_render(tmp_path):
 
 
 def test_no_fee_on_any_mailing_is_stated_not_charted(monkeypatch):
-    # 2026-09-29: 1549 and 1800 First American book no respondent fees, so the ratio is None and the
+    # 2026-09-29: 1549 and 1800 book no respondent fees, so the ratio is None and the
     # caption crashed formatting it; an empty chart would break "never an empty chart" as well.
     calls = []
     monkeypatch.setattr(JVS, "_unavailable", lambda prs, ctx, title, sel, reason, *a, **k: calls.append((title, reason)) or "stated")

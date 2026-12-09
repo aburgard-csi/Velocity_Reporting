@@ -212,7 +212,7 @@ def _small_table(slide, x, y, colw, rows, heads, row_h, fs, aligns=None):
 
 def _end_size(p, fs):
     """Give the paragraph's end mark the table's size. PowerPoint sizes an EMPTY cell (an empty run is ignored) by
-    its end mark, and with none it falls back to the deck's default text size (14 pt): RBFCU's 8 pt override rows with
+    its end mark, and with none it falls back to the deck's default text size (14 pt): Client 1125's 8 pt override rows with
     no Returns or Stop drew at 14 pt and ran under the Trend Settings bar (2026-11-25)."""
     from pptx.oxml.ns import qn
     el = p._p.find(qn("a:endParaRPr"))
@@ -253,7 +253,7 @@ def _fit_overrides(data, colw, note_required=False):
     """(font size, row heights, caveat on the slide) for the overrides table: the largest size whose rows, drawn at
     the height they will really take, leave room under them for the Trend Settings block.
 
-    THE DEFECT THIS FIXES: the panel gave the table a fixed 2.55" whatever its length. RBFCU's personal matrix has 17
+    THE DEFECT THIS FIXES: the panel gave the table a fixed 2.55" whatever its length. Client 1125's personal matrix has 17
     override rows, two of them long enough to wrap ("RDI (33 days) / Deposits (33-days) Non-zero BETWEEN 0.25 AND
     0.50"), so 10 pt rows set at 0.14" grew to ~5.05" in PowerPoint and ran under the Trend Settings bar at 4.75"
     (2026-11-25; validate_deck FAILed the build). Sizes step down to 8 pt; past that the caveat line, which the
@@ -368,7 +368,7 @@ def add_matrix_detail_slides(dk, cfg, S, settings, *, section, fr=None, only=Non
             retw = 0.95
             colw = [0.32, rw - 0.32 - retw - 0.5, retw, 0.5]
             # Every row is drawn at the height PowerPoint will give it, at the largest size that leaves the Trend
-            # Settings block its room (_fit_overrides), so a long list cannot grow under the bar (RBFCU, 2026-11-25).
+            # Settings block its room (_fit_overrides), so a long list cannot grow under the bar (client 1125, 2026-11-25).
             fs, hs, keep_note = _fit_overrides([heads] + rows, colw, note_required=bool(long_rets or both))
             budget = PANEL_BOTTOM - OVR_TOP - TREND_GAP - TREND_CHIPS
             if sum(hs) > budget - (TREND_NOTE if keep_note else 0):

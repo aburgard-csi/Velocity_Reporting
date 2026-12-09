@@ -35,8 +35,8 @@ else:
 # Found while building the CashPlease trial decks (2026-09-14).
 d["name_mismatches"] = [
     {"id": "1526", "a": "Client 1526 (CashPlease workbook)", "b": "Client 1526 (DCO and ARS workbook)"},
-    {"id": "1652", "a": "Security Rewards (CashPlease workbook)", "b": "Client 1652 (DCO and MRPCPM analysis)"},
-    {"id": "1806", "a": "Streator Onized CU (CashPlease workbook)", "b": "Client 1806 (client-reports share)"},
+    {"id": "1652", "a": "Client 1652 (CashPlease workbook)", "b": "Client 1652 (DCO and MRPCPM analysis)"},
+    {"id": "1806", "a": "Client 1806 (CashPlease workbook)", "b": "Client 1806 (client-reports share)"},
     {"id": "1585", "a": "Client 1585 (CashPlease workbook)", "b": "Client 1585 (client-reports share)"},
 ]
 if LISTED is not None:

@@ -7,7 +7,7 @@ The ODD identifies a branch only by number, so every branch chart and table ship
 (Aaron, 2026-08-27).
 
 Deliberately narrow: only the Branch Results tab is read. Some files carry branch numbers
-on other tabs too (Mystery Shops, Goals) and those can DISAGREE — FNBT's Mystery Shops tab
+on other tabs too (Mystery Shops, Goals) and those can DISAGREE — client 1537's Mystery Shops tab
 calls 10 "Blanchard" and 40 "Downtown" while its Goals tab calls 10 "Downtown" and 40
 "Grand". Picking between them would be a guess, so when Branch Results is missing or empty
 this returns nothing and the deck keeps the numbers rather than risk mislabelling a branch.
@@ -50,7 +50,7 @@ def find_charts_file(inputs_dir: str, client_name: str) -> str | None:
     """Locate `<something> Charts 2026.xlsx` for this client.
 
     Names are inconsistent — "Client 1075 ICS Charts 2026.xlsx", "Client 1509 Charts
-    2026.xlsx", "FNBT-First National Bank & Trust Co- Charts 2026.xlsx" — so match on the
+    2026.xlsx", "ABC-Sample Bank & Trust Co- Charts 2026.xlsx" — so match on the
     client's distinguishing words rather than expecting one pattern.
     """
     cands = glob.glob(os.path.join(inputs_dir, "*Charts 2026*.xlsx"))

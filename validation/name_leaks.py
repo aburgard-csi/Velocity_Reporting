@@ -15,10 +15,10 @@ names this checks for are read at RUN time from the share, never from the repo:
 
 What counts as a leak, and why it is not plain substring matching:
   * a DISTINCTIVE name (any word outside GENERIC_WORDS) anywhere, case ignored, on word boundaries;
-  * a GENERIC name (one made only of words like First, State, Capital, Bank) only beside its own
-    client id ("<id> <name>", "<name> (<id>)", "<id>-2026.09-<name>-..."): alone, such a name is as likely to
-    be a competitor in a merchant descriptor or a different institution, and flagging it would bury
-    the real leaks.
+  * a GENERIC name (one made only of words like First, State, Capital, Bank) as written, case kept;
+    in the Transaction Intelligence code and tests (DESCRIPTOR_CODE) only beside its own client id
+    ("<id> <name>", "<name> (<id>)", "<id>-2026.09-<name>-..."): there such a name is far more often a
+    competitor in a merchant descriptor, and flagging it would bury the real leaks.
 
 Without the share (CI, off VPN) it cannot know the names and says so loudly; qa_all reports it as
 SKIPPED, never as clean. CI therefore cannot catch a name a branch adds: run the gate on the VPN.
@@ -43,6 +43,10 @@ SKIP_SUFFIXES = (".pptx", ".xlsx", ".docx", ".png", ".jpg", ".jpeg", ".gif", ".t
 # Data the Transaction Intelligence build matches descriptors against: institution names as
 # competitors, never as clients. Checked for id-anchored names only.
 INSTITUTION_DATA = ("build/ars_pipeline/ti/dictionaries/",)
+# Code and tests that match merchant descriptors, where a generic name ("<word> Bank") is far more often
+# a competitor than a client: there a generic name counts only beside its own id. Everywhere else a
+# generic name counts as written (case kept), alone or not.
+DESCRIPTOR_CODE = ("build/ars_pipeline/ti/", "tests/test_ti_", "build/ils_pipeline/kickoff/_v5/")
 
 
 def is_generic(name):
@@ -96,6 +100,7 @@ def find_leaks(names, allow, files, read=None):
     g_alt = "|".join(map(re.escape, generic))
     g_rx = (re.compile(r"\b(\d{3,5})(?:[ _]*[-–—:]?[ _]*|-\d{4}[.-]\d{2}(?:-[A-Z]{2,5})*-)(" + g_alt + r")(?![\w])"
                        r"|(?<![\w])(" + g_alt + r")\s*[\(\[]?\s*(\d{3,5})\b", re.I) if generic else None)
+    alone_rx = re.compile(r"(?<![\w])(" + g_alt + r")(?![\w])") if generic else None
     allow_rx = re.compile("|".join(map(re.escape, allow)), re.I) if allow else None
     lower = {n.lower(): n for n in names}
     out = []
@@ -105,17 +110,27 @@ def find_leaks(names, allow, files, read=None):
         except (UnicodeDecodeError, OSError):
             continue
         institution = f.startswith(INSTITUTION_DATA)
+        descriptors = institution or f.startswith(DESCRIPTOR_CODE)
         for i, line in enumerate(text.splitlines(), 1):
             scan = allow_rx.sub(" ", line) if allow_rx else line
             if d_rx and not institution:
                 for m in d_rx.finditer(scan):
+                    out.append((f, i, m.group(1), line.strip()))
+            if alone_rx and not descriptors:
+                for m in alone_rx.finditer(scan):
                     out.append((f, i, m.group(1), line.strip()))
             if g_rx:
                 for m in g_rx.finditer(scan):
                     cid, name = (m.group(1), m.group(2)) if m.group(2) else (m.group(4), m.group(3))
                     if names.get(lower.get(name.lower(), name)) == cid:
                         out.append((f, i, name, line.strip()))
-    return out
+    seen, unique = set(), []
+    for leak in out:                            # a generic name beside its id is found by both patterns
+        key = (leak[0], leak[1], leak[2].lower())
+        if key not in seen:
+            seen.add(key)
+            unique.append(leak)
+    return unique
 
 
 def main(argv=None):

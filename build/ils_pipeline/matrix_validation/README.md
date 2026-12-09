@@ -6,8 +6,8 @@ account types, matrix codes, limits, tier counts, trending thresholds, factor gr
 the narrative notes are all read straight from the file.
 
 **Both export styles are supported:**
-- Newer exports with `=== SECTION NAME ===` banners (e.g. German American).
-- Older banner-less exports where the tables run back to back (e.g. Space Coast,
+- Newer exports with `=== SECTION NAME ===` banners (e.g. client 1473).
+- Older banner-less exports where the tables run back to back (e.g. client 1822,
   April 2026) — sections are identified from their column signatures.
 
 It also copes with per-client format differences automatically: boolean fields written
@@ -17,7 +17,7 @@ the trend repositories (Deposit Regularity, Windfall Deposit, OD Repayment, …)
 discovered from the file and their factor grids are inferred from the rule text, so a
 new trend type doesn't need code changes. Each 2-D trend grid gets its own slide.
 
-> Robustness note: some exports (e.g. First American) truncate very long rule text in
+> Robustness note: some exports (e.g. client 1800) truncate very long rule text in
 > the report. The tool detects this and reconstructs the affected axis labels
 > positionally from the rows that survive intact; the **factor values are always exact**
 > (they sit in the last column, which isn't truncated). Such slides carry a footnote.

@@ -46,7 +46,7 @@ references it; restore with a move-back if ever needed.
 ## ARS SM vs MM revenue models (base_tab_extract.py)
 
 **SM vs MM are two ARS revenue-calculation models, not broken-vs-working:**
-- **MM model** (lift-matrix): revenue in the month-end "MM" tabs. Client 1539, FNBT. Standard pipeline reads MM tabs.
+- **MM model** (lift-matrix): revenue in the month-end "MM" tabs. clients 1539 and 1537. Standard pipeline reads MM tabs.
 - **SM model** (split **Interchange + NSF**, computed on the individual mailing tabs): older clients. 1038. Its MM tabs are legitimately blank — expected, not a defect, nothing to report to the data team.
 
 Detect: if `Executive Financials MM!B4 == "Bank Name"` (or header month is 2007/2008), it's an SM-model workbook → use this extractor.

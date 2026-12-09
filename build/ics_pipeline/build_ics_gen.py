@@ -608,7 +608,7 @@ def build(d, static_path, out, referrals_only=False):
     # ICS financial detail ships ONLY when the workbook is for the deck's own period
     # (Aaron, 2026-08-28). It used to carry the prior quarter's figures forward, which
     # kept the numbers auditable in the source notes but dated them as current on the
-    # slide face: 1537 FNB&T and 1676 both stamped "PTD · August 2026" on an
+    # slide face: 1537 and 1676 both stamped "PTD · August 2026" on an
     # ICS Financial Summary built from a 2026.06 and 2026.07 workbook respectively.
     # A stale workbook now drops the workbook-driven sections instead, exactly as a
     # client with no workbook at all does.

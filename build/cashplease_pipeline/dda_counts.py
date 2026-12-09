@@ -25,7 +25,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 # '1002 Bank        236054      08/21/2026'
-# The separator varies: '1840- FNB Kentucky' and '1842-Client 1842' both appear.
+# The separator varies: '1840- Client 1840' and '1842-Client 1842' both appear.
 ROW = re.compile(
     r"^(?P<cid>\d+)\s*-\s*(?P<name>.+?)\s{2,}"
     r"(?P<count>NULL|[\d,]+)\s*"

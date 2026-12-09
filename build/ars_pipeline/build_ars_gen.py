@@ -1033,7 +1033,7 @@ repl(S[27], {"opened July 2025 – June 2026 and still open (519)": f"opened Jul
 # The template used to editorialise here — "Lower-staffed branches lag; higher-touch
 # branches lead on new-account opt-in." The ODD carries no staffing or contact data, so
 # neither half of that could be shown; it shipped on every ARS deck (Aaron, 2026-08-28,
-# FNB&T 1537). Both templates are fixed, and this sweep catches a re-seeded reference deck
+# 1537). Both templates are fixed, and this sweep catches a re-seeded reference deck
 # that brings the sentence back — the needle above misses first, which is the warning that
 # it did.
 repl(S[27], {"Lower-staffed branches lag; higher-touch branches lead on new-account opt-in.":

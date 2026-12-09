@@ -465,8 +465,8 @@ def _num(x):
 def tier_summary(S):
     """Per-account-type tier stats for whichever types have their own tier table.
 
-    Handles both uniform score bands (German American, $25) and variable-width
-    bands (Space Coast).  band_w is set only when every band has the same width.
+    Handles both uniform score bands (client 1473, $25) and variable-width
+    bands (client 1822).  band_w is set only when every band has the same width.
     """
     byt = defaultdict(list)
     for r in _section(S, "TIERS AND ROUNDING"):

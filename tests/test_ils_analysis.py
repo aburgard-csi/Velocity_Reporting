@@ -204,7 +204,7 @@ def _long_overrides(n_rules):
 
 @pytest.mark.parametrize("n_rules,continued", [(3, False), (8, False), (11, False), (17, True), (40, True)])
 def test_matrix_appendix_overrides_never_grow_under_the_trend_bar(n_rules, continued, tmp_path):
-    """RBFCU (2026-11-25): 17 override rows at 10 pt, set to 0.14" each, grew to ~5.05" and ran under the Trend
+    """Client 1125 (2026-11-25): 17 override rows at 10 pt, set to 0.14" each, grew to ~5.05" and ran under the Trend
     Settings bar at 4.75"; validate_deck FAILed the build. The rows are now drawn at the height they take, at the
     largest size that leaves the trend block its room, and a list too long even at 8 pt continues on a slide of its
     own (17 rules here make 23 rows, a third of them wrapping)."""

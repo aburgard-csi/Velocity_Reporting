@@ -51,7 +51,7 @@ def test_a_partly_landed_month_keeps_last_months_clients(tmp_path):
     DCOs while 2026.09 held every current client. Reading only 2026.10 dropped the rest."""
     root = _share(tmp_path, ["2026.09/Daniel Wood/1095-2026.09-Client 1095-DCO.xlsx",
                              "2026.09/Daniel Wood/1095-2026.09-Client 1095-MRPCPM_Analysis_v10.xlsx",
-                             "2026.09/Daniel Wood/1710-2026.09-Guardian CU-DCO.xlsx",
+                             "2026.09/Daniel Wood/1710-2026.09-Client 1710-DCO.xlsx",
                              "2026.10/Gregg Miller/1095-2026.10-Client 1095 NA-DCO.xlsx"])
     folder, got = C.share_reports(root, "2026.10", log=_quiet)
     assert folder == "2026.10" and sorted(got) == ["1095", "1710"]

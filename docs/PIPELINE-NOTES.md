@@ -42,8 +42,9 @@ tabs cut at 30 characters, for `cp_extract`), `reference_clients` and `reference
 `validate_deck`'s reference-client checks), `leak_check_aliases` (short forms) and `leak_check_allow`
 (strings that contain a client's name but are not about the client, such as "AUSTIN TX" in a merchant
 descriptor). `validation/name_leaks.py`, a step of `qa_all.py`, fails on any client name in a file
-git tracks. A distinctive name counts anywhere; a name made only of generic words ("Capital Bank")
-counts only beside its own id, since alone it is as likely to be a competitor in a descriptor. It
+git tracks. A distinctive name counts anywhere; a name made only of generic words ("Greater Valley Bank")
+counts as written, and in the Transaction Intelligence code and tests only beside its own id, since there
+it is usually a competitor in a merchant descriptor. It
 reads the names from the share, so off the VPN and in CI it is SKIPPED and the gate says so: CI cannot
 catch a name a branch adds.
 

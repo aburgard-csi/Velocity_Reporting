@@ -326,7 +326,7 @@ the session scratchpad, so a change can be judged on real figures before any bui
 The cover and dividers were moved into `build/cover_divider.py` from it (2026-10-02); the
 rest is still a proposal.
 
-**`validation/`** — `validate_deck.py` (pre-ship lint gate, 0 FAIL to ship; its reference-client names come from `<RPE_DATA_ROOT>/client_names.json`, and without it only the template placeholders are checked, which it prints), `qa_all.py`
+**`validation/`** — `validate_deck.py` (pre-ship lint gate, 0 FAIL to ship; its reference-client names come from `<RPE_DATA_ROOT>/client_names.json`, and without the share only the template placeholders are checked, which it prints; with the share reachable a missing or unreadable file is a FAIL), `qa_all.py`
 (the full gate: every template + given decks, package integrity, the client-name check, layout drift), `name_leaks.py` (fails on any client name in a file git tracks; reads the names from the share's roster, Client CSM List and `client_names.json`, so it is SKIPPED off the VPN and in CI; Aaron, 2026-12-09), `layout_baseline.json` (the drift fingerprints — `--snapshot` to accept).
 **`fonts/`** — Montserrat (headings) and Carlito (Calibri-metric, charts), both bundled and
 embedded. `rpe_env.use_font` RAISES rather than let matplotlib substitute a missing face.

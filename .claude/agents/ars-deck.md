@@ -45,7 +45,7 @@ The deck differs only in the performance-detail slide; everything else is shared
 - **MM path (default).** Use when the client's ARS workbook has a populated **Lift Matrix
   MM tab**. Includes the **ARS Lift Matrix** slide (per-account monthly value by baseline
   vs current swipe tier) and the swipe-tier segmentation. This is the path for most
-  clients (1539, 1509, First State 1204, 1705, 1676).
+  clients (1539, 1509, 1204, 1705, 1676).
 - **SM path.** Use when there is no usable Lift Matrix MM tab. Substitute the **"Monthly
   Summary — Last 12 Months"** slide in that slot (e.g. 1038).
 

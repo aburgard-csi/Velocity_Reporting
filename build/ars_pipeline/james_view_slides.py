@@ -84,7 +84,7 @@ def pnl_slide(prs, ci, ctx):
     rows = p["mailings"]
     if not any(r.get("per_fee_dollar") is not None for r in rows):
         # Never an empty chart: a workbook with no respondent fee booked on any mailing says so instead
-        # (1549 and 1800 First American, 2026-09-29, where the caption crashed on a missing ratio).
+        # (1549 and 1800, 2026-09-29, where the caption crashed on a missing ratio).
         return _unavailable(prs, ctx, "Revenue per Fee Dollar by Mailing",
                             "Selection: each mailing's booked revenue against its fees.",
                             "the workbook books no respondent fees against any mailing", after,
@@ -106,7 +106,7 @@ def pnl_slide(prs, ci, ctx):
     lo = min(billed, key=lambda r: r["per_fee_dollar"]) if billed else None
     under = [r["m"] for r in billed if r["per_fee_dollar"] < 2.0]
     if p["per_fee_dollar"] is None:
-        # No respondent fee booked anywhere in the rollup (1549, 1800 First American, 2026-09-29):
+        # No respondent fee booked anywhere in the rollup (1549, 1800, 2026-09-29):
         # say so rather than print a ratio with nothing to divide by.
         cap = (f"Across {CIS._n(len(rows), 'mailing')} the workbook books "
                f"{usd_compact(p['income'])}; it carries no respondent fees, so there is no revenue per "

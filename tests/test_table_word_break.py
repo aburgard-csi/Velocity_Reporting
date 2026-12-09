@@ -72,7 +72,7 @@ def test_a_table_that_does_not_wrap_passes():
 
 
 def short_rows_deck(end_mark_pt=None, rows=10):
-    """RBFCU's override panel (2026-11-25): 8 pt rows set to 0.14", every second one with an EMPTY Returns cell,
+    """client 1125's override panel (2026-11-25): 8 pt rows set to 0.14", every second one with an EMPTY Returns cell,
     and a bar drawn where those set heights end."""
     from pptx.oxml.ns import qn
     prs = Presentation()

@@ -271,8 +271,8 @@ def odd_stamp_period(zip_path):
     """The cycle an ODD extract's own member name says it belongs to ("YYYY.MM"), or None.
 
     The data team stamps the member file "(MMDDYY_HHMMSS)" with the pull date (`month_complete.pull_date`),
-    and a pull in October is the 2026.10 cycle. A CSM who lands the file in Inputs by hand — 1509 Texas
-    Bay's October extract came by email and was copied straight into Inputs/ODDD on 2026-10-13 — has
+    and a pull in October is the 2026.10 cycle. A CSM who lands the file in Inputs by hand — 1509's
+    October extract came by email and was copied straight into Inputs/ODDD on 2026-10-13 — has
     a file the share never saw; the file itself still says which month it is (Aaron, 2026-10-13: "I just
     copied their ODD to the ODD inputs folder before hitting check again. I think something isn't
     working"). Only the zip's central directory is read, so this is cheap even over the share.

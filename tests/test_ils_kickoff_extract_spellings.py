@@ -1,6 +1,6 @@
 """Two real kickoff extracts the v5 loader could not run (stage g12-05).
 
-1840 FNB KY names its item counts "Paid Annualized" / "Returned Annualized": v5 refused the file
+1840 names its item counts "Paid Annualized" / "Returned Annualized": v5 refused the file
 ("Missing required column(s) ... ['Paid Items']"). 1842 carries Items / Paid / Returned blank on
 every row and the counts only as "... # Calc" estimates from fees: v5 loaded it, read zero items
 everywhere and failed in the deck on a 0/0 share. Synthetic rows, the real files' headers.

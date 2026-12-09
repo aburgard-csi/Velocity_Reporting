@@ -166,11 +166,22 @@ AI_PHRASES = ["onboarding opportunity", "clear opportunity", "unlock", "empower"
 # (Aaron, 2026-12-09); "Union Financial" (the template dummy) and "Bank Name" (the SM
 # workbook placeholder) are not clients and stay here. Without the file (CI, off VPN) only
 # those two are checked, and main() says so.
+# With the data root reachable, a missing or unreadable file is a FAIL (names_file_findings):
+# the hardcoded list it replaced could never go missing, so its loss must not pass quietly.
+_NAMES_PROBLEM = None
 try:
     import rpe_env as _rpe_env
     _NAMES = _rpe_env.client_names()
-except Exception:                       # a checkout with only validation/, or no data root
+except Exception as _e:                 # a checkout with only validation/, or a damaged file
     _NAMES = {}
+    _NAMES_PROBLEM = f"client_names.json could not be read ({type(_e).__name__}: {_e})"
+if _NAMES_PROBLEM is None and not _NAMES.get("_found"):
+    try:
+        _np = _rpe_env.client_names_file()
+        if _np is not None and _np.parent.is_dir():
+            _NAMES_PROBLEM = f"client_names.json is missing from the data root ({_np})"
+    except Exception:
+        pass
 REFERENCE_CLIENTS = ["Union Financial", "Bank Name"] + list(_NAMES.get("reference_clients", []))
 
 # One institution can reach a deck under more than one name, and the reference list has
@@ -181,6 +192,23 @@ REFERENCE_CLIENTS = ["Union Financial", "Bank Name"] + list(_NAMES.get("referenc
 # as "a different client's provenance". A name counts as the deck's own when any name in
 # its group is on the filename or cover; a genuinely different client still fails.
 REFERENCE_ALIASES = [tuple(g) for g in _NAMES.get("reference_aliases", [])]
+
+
+def names_file_findings():
+    """FAIL when the data root is reachable but client_names.json is missing or unreadable: the
+    reference-client checks would then cover only the template placeholders. With no data root at
+    all (CI, off VPN) main() prints a note instead."""
+    if _NAMES_PROBLEM and "could not be read" in _NAMES_PROBLEM and not _names_root_reachable():
+        return []
+    return [("FAIL", 0, _NAMES_PROBLEM + " - the reference-client checks cannot run; restore the file")] if _NAMES_PROBLEM else []
+
+
+def _names_root_reachable():
+    try:
+        p = _rpe_env.client_names_file()
+        return p is not None and p.parent.is_dir()
+    except Exception:
+        return False
 
 
 def _is_own_name(name, own):
@@ -1035,7 +1063,7 @@ def table_growth_overlap_findings(prs):
                     mb = Emu(cell.margin_bottom).inches if cell.margin_bottom is not None else 0.05
                     if not text:
                         # An EMPTY cell is drawn at its end mark's size (an empty run's size is ignored), else the
-                        # deck's default text size: RBFCU's 8 pt override rows with no Returns drew at 14 pt (2026-11-25).
+                        # deck's default text size: Client 1125's 8 pt override rows with no Returns drew at 14 pt (2026-11-25).
                         h = max(h, _empty_cell_pt(cell, default_pt) * 1.2 / 72 + mt + mb)
                         continue
                     size, bold = 14.0, False
@@ -1051,7 +1079,7 @@ def table_growth_overlap_findings(prs):
                         continue
                     lines = max(1, math.ceil(text_width_in(text, size, "Carlito", bold) / avail))
                     # A row is never drawn shorter than its text: one line counts too, not only a wrapped cell
-                    # (RBFCU's 10 pt override rows were set to 0.14", under one line, 2026-11-25).
+                    # (client 1125's 10 pt override rows were set to 0.14", under one line, 2026-11-25).
                     h = max(h, lines * size * 1.2 / 72 + mt + mb)
                 grown += h
             if grown <= nominal + 0.05:
@@ -2119,6 +2147,7 @@ def run(path, extract=None):
     texts = slide_texts(prs)
     findings = []
     findings += package_findings(path)
+    findings += names_file_findings()
     findings += reference_leak_findings(path, prs)
     findings += single_line_overflow_findings(prs)
     findings += pill_wrap_findings(prs)
@@ -2178,7 +2207,7 @@ def main(argv=None):
     findings = run(path, extract)
     fails = [f for f in findings if f[0] == "FAIL"]
     print(f"validate_deck: {path}")
-    if not _NAMES.get("_found"):
+    if not _NAMES.get("_found") and not names_file_findings():
         print("  note: client_names.json not reachable — reference-client checks cover only "
               "the template placeholders (Union Financial, Bank Name)")
     print(f"  {len(fails)} FAIL, {len(findings)-len(fails)} REVIEW\n")
