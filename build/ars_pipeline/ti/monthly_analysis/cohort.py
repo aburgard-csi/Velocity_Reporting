@@ -71,6 +71,14 @@ class Accumulator:
         self.total[offset] = self.total.get(offset, 0.0) + float(values.sum())
         self.n[offset] = self.n.get(offset, 0) + len(values)
 
+    def add_masked(self, offset: int, column: "_Column", mask: np.ndarray) -> None:
+        """add(offset, values[mask]) without building the selected Series."""
+        n = int(np.count_nonzero(mask))
+        if not n:
+            return
+        self.total[offset] = self.total.get(offset, 0.0) + column.total(mask)
+        self.n[offset] = self.n.get(offset, 0) + n
+
     def mean(self, offset: int) -> float | None:
         count = self.n.get(offset, 0)
         return round(self.total[offset] / count, 2) if count else None
@@ -80,6 +88,31 @@ class Accumulator:
         totals = sum(self.total.get(o, 0.0) for o in offsets if o in self.n)
         counts = sum(self.n.get(o, 0) for o in offsets if o in self.n)
         return round(totals / counts, 2) if counts else None
+
+
+class _Column:
+    """One monthly column, summed under many masks.
+
+    The trajectory loop selects the same column under the three cohorts and every tier and band of every wave:
+    thousands of Series selections, each a new Series. For a float or integer column the sum is taken on the
+    column's own array, the way Series.sum takes it (missing values as 0, then the array's own sum, in the same
+    order), so each total is the same to the last bit; any other column goes through Series.sum."""
+
+    def __init__(self, values: pd.Series):
+        self.values = values
+        arr = values.to_numpy()
+        self.arr, self.dtype = None, None              # summed in the type Series.sum sums in
+        if arr.dtype.kind == "f":
+            self.arr, self.dtype = np.where(np.isnan(arr), 0, arr).astype(arr.dtype, copy=False), arr.dtype
+        elif arr.dtype.kind == "i":
+            self.arr, self.dtype = arr, np.int64
+        elif arr.dtype.kind == "u":
+            self.arr, self.dtype = arr, np.uint64
+
+    def total(self, mask: np.ndarray) -> float:
+        if self.arr is None:
+            return float(self.values[mask].sum())
+        return float(self.arr[mask].sum(dtype=self.dtype))
 
 
 def _metric_columns(df: pd.DataFrame, suffix: str) -> dict[Month, str]:
@@ -114,6 +147,10 @@ def compute(subsets: Subsets, config: dict, warn) -> dict:
         if col not in elig.columns:
             return pd.Series(False, index=elig.index)
         return elig[col].map(is_response)
+
+    @functools.cache                                  # each monthly column read once, summed under every mask
+    def column(col: str) -> _Column:
+        return _Column(elig[col])
 
     # Only waves with recorded responses -- a mailer that dropped last week
     # has no outcome yet and would drag every average toward zero.
@@ -167,41 +204,42 @@ def compute(subsets: Subsets, config: dict, warn) -> dict:
         per_wave_n["mailed_nonresp"] += int(n_mask.sum())
         per_wave_n["not_mailed"] += int(u_mask.sum())
 
+        # each wave's masks once, not once per offset; the same tiers and bands in the same order
+        r_np, n_np, u_np = (np.asarray(m, dtype=bool) for m in (r_mask, n_mask, u_mask))
+        t_masks = ([(str(t), np.asarray(r_mask & (wave_tiers == t), dtype=bool))
+                    for t in wave_tiers[r_mask].unique()] if wave_tiers is not None else [])
+        g_masks = ([(str(g), np.asarray(m_mask & (wave_segs == g), dtype=bool))
+                    for g in wave_segs[m_mask].unique() if str(g) and str(g) != "nan"]
+                   if wave_segs is not None else [])
+
         for offset in TRAJECTORY_OFFSETS:
             month = wave.shift(offset)
             col = spend_by_month.get(month)
             if col is None:
                 continue
-            values = elig[col]
-            cohorts["responders"].add(offset, values[r_mask])
-            cohorts["mailed_nonresp"].add(offset, values[n_mask])
-            cohorts["not_mailed"].add(offset, values[u_mask])
+            values = column(col)
+            cohorts["responders"].add_masked(offset, values, r_np)
+            cohorts["mailed_nonresp"].add_masked(offset, values, n_np)
+            cohorts["not_mailed"].add_masked(offset, values, u_np)
 
             scol = swipe_by_month.get(month)
             if scol is not None:
-                sv = elig[scol]
-                swipes["responders"].add(offset, sv[r_mask])
-                swipes["mailed_nonresp"].add(offset, sv[n_mask])
-                swipes["not_mailed"].add(offset, sv[u_mask])
-            if wave_tiers is not None:
-                for t in wave_tiers[r_mask].unique():
-                    t_mask = r_mask & (wave_tiers == t)
-                    tier_spend.setdefault(str(t), Accumulator()).add(
-                        offset, values[t_mask])
-                    if scol is not None:
-                        tier_swipes.setdefault(str(t), Accumulator()).add(
-                            offset, elig[scol][t_mask])
-            if wave_segs is not None:
-                for g in wave_segs[m_mask].unique():
-                    g_s = str(g)
-                    if not g_s or g_s == "nan":
-                        continue
-                    g_mask = m_mask & (wave_segs == g)
-                    seg_spend.setdefault(g_s, Accumulator()).add(
-                        offset, values[g_mask])
-                    if scol is not None:
-                        seg_swipes.setdefault(g_s, Accumulator()).add(
-                            offset, elig[scol][g_mask])
+                sv = column(scol)
+                swipes["responders"].add_masked(offset, sv, r_np)
+                swipes["mailed_nonresp"].add_masked(offset, sv, n_np)
+                swipes["not_mailed"].add_masked(offset, sv, u_np)
+            for t_s, t_mask in t_masks:
+                tier_spend.setdefault(t_s, Accumulator()).add_masked(
+                    offset, values, t_mask)
+                if scol is not None:
+                    tier_swipes.setdefault(t_s, Accumulator()).add_masked(
+                        offset, sv, t_mask)
+            for g_s, g_mask in g_masks:
+                seg_spend.setdefault(g_s, Accumulator()).add_masked(
+                    offset, values, g_mask)
+                if scol is not None:
+                    seg_swipes.setdefault(g_s, Accumulator()).add_masked(
+                        offset, sv, g_mask)
 
     covered = [o for o in TRAJECTORY_OFFSETS
                if cohorts["responders"].n.get(o, 0) > 0]

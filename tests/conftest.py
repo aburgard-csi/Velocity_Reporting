@@ -19,6 +19,15 @@ for p in (BUILD, ARS, ICS, MRPC, SCRIPTS):
 # (build_peer_reference.spawn_update); the tests of that function set it back themselves.
 os.environ["RPE_PEER_REFERENCE_UPDATE"] = "0"
 
+# The TI build keeps the ODD extract and transaction months it reads in the PC's TI cache
+# (build/local_cache.py). A test build must keep them in a folder of its own, never in that
+# cache: the suite left a synthetic client 9999's extract there on every run (2026-12-04).
+# Tests that need a particular folder still set TI_CACHE_DIR themselves.
+import atexit, shutil, tempfile                                    # noqa: E401,E402
+_TI_CACHE = tempfile.mkdtemp(prefix="rpe-test-ti-cache-")
+os.environ["TI_CACHE_DIR"] = _TI_CACHE
+atexit.register(shutil.rmtree, _TI_CACHE, True)
+
 
 def pytest_configure(config):
     """An EMPTY RPE_DATA_ROOT gets the three folders the pipeline expects, as CI's runner does.

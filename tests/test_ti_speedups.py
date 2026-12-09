@@ -192,3 +192,76 @@ def test_same_frame_tells_text_from_numbers():
     a = pd.DataFrame({"x": pd.Series(["1", "2"], dtype=object)})
     b = pd.DataFrame({"x": pd.Series([1, "2"], dtype=object)})
     assert odd._same_frame(a, a.copy()) and not odd._same_frame(a, b)
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-04: the ICS comparison block runs, the cohort sums
+# ---------------------------------------------------------------------------
+
+def _ics_odd(n=3000):
+    """The harness ODD with ICS stamps, sources and closures, and openings recent enough to measure."""
+    import ti_v5_harness as harness
+    from ti.core.odd_transform import transform_odd
+    rng = np.random.default_rng(11)
+    raw = harness.make_odd("Jul26", n=n, seed=5)
+    anchor_end = pd.Timestamp(2026, 7, 31)
+    raw["Date Opened"] = pd.to_datetime(rng.integers(-560, -5, n), unit="D", origin=anchor_end)
+    gone = rng.random(n) < .15
+    raw["Date Closed"] = raw["Date Opened"].where(~gone) + pd.to_timedelta(rng.integers(20, 300, n), unit="D")
+    raw.loc[~gone, "Date Closed"] = pd.NaT
+    raw["ICS Account"] = rng.choice(["Y", "N"], n, p=[.35, .65])
+    raw["DM-REF Source"] = np.where(raw["ICS Account"] == "Y", rng.choice(["DM", "REF"], n), "")
+    raw["Account Holder Age"] = rng.integers(18, 90, n)
+    enriched, _ = transform_odd(raw)
+    return enriched, dict(harness.CONFIG, ICSDMCost="40", ICSRefCost="25")
+
+
+def _json(m):
+    import json
+    return json.dumps(m, sort_keys=True, default=str)
+
+
+def test_ics_compare_block_runs_and_gives_what_series_loc_gave(monkeypatch):
+    """The block runs on synthetic ICS stamps without raising (the harness carries on past a section that
+    fails, so a failure would otherwise pass unseen), and its per-account dicts give what .loc gave."""
+    from ti.monthly_analysis import ics
+    import ti_v5_harness as harness
+    df, config = _ics_odd()
+    new, said = harness.compute(df, config)
+    assert not [w for w in said if w.startswith("ics failed")]
+    assert "ics_cmp_quality" in new and new["ics_cmp_bases"]["ics"] > 100       # the block ran, on real numbers
+    monkeypatch.setattr(ics, "_at", lambda values: values.loc)
+    old, _ = harness.compute(df, config)
+    assert _json(new) == _json(old)
+
+
+@pytest.mark.parametrize("dtype", ["float64", "float32", "int64", "int32", "object"])
+def test_cohort_column_total_is_series_sum_to_the_bit(dtype):
+    from ti.monthly_analysis.cohort import _Column
+    rng = np.random.default_rng(4)
+    for n in (0, 7, 129, 5000):
+        raw = rng.gamma(2, 55.37, n)
+        if dtype.startswith("float"):
+            raw[rng.random(n) < .1] = np.nan
+            s = pd.Series(raw.astype(dtype))
+        elif dtype == "object":
+            s = pd.Series(raw.round(2), dtype=object)
+        else:
+            s = pd.Series(raw.astype(np.int64).astype(dtype))
+        col = _Column(s)
+        for _ in range(5):
+            mask = rng.random(n) < .4
+            assert col.total(mask) == float(s[mask].sum())
+
+
+def test_cohort_gives_what_series_selection_gave(monkeypatch):
+    from ti.monthly_analysis import cohort
+    import ti_v5_harness as harness
+    from ti.core.odd_transform import transform_odd
+    df, _ = transform_odd(harness.make_odd("Jul26", n=2000, seed=9))
+    new, said = harness.compute(df, harness.CONFIG)
+    assert not [w for w in said if w.startswith("cohort failed")]
+    assert new.get("cohort_seg_detail") and new.get("cohort_spend_by_tier")
+    monkeypatch.setattr(cohort._Column, "total", lambda self, mask: float(self.values[mask].sum()))
+    old, _ = harness.compute(df, harness.CONFIG)
+    assert _json(new) == _json(old)
