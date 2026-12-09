@@ -23,6 +23,7 @@ Import-safe. Reads the share only when `profiles` is called.
 import csv
 import os
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.abspath(os.path.join(HERE, os.pardir))
@@ -68,13 +69,27 @@ def _csm_rows():
     return out
 
 
+_CACHE = {}
+_CACHE_SECONDS = 600       # one page build reads each client's row once; Sheila's long-lived process still sees a new file
+
+
 def _profile_loader():
-    """The ILS deck's own FedFis profile reader, or None when it cannot be imported."""
+    """The ILS deck's own FedFis profile reader (`ils_review.fi_profile.load`), cached per client for a few minutes, or
+    None when it cannot be imported. The reader re-reads the newest file on every call, and a page asks for every peer
+    on every program."""
     try:
         from ils_analysis.ils_review import fi_profile
-        return fi_profile.load
     except Exception:                                           # noqa: BLE001 - the page never stops for the profile
         return None
+
+    def load(cid):
+        now = time.time()
+        hit = _CACHE.get(cid)
+        if hit is None or now - hit[0] > _CACHE_SECONDS:
+            hit = (now, fi_profile.load(cid))
+            _CACHE[cid] = hit
+        return hit[1]
+    return load
 
 
 def _regulator(v):

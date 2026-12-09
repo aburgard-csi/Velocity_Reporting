@@ -110,6 +110,23 @@ def test_an_unset_data_root_means_no_groups_never_a_stopped_page():
     assert got["9999"] == {"fed": None, "regulator": None, "region": "Midwest"}
 
 
+def test_the_real_fedfis_reader_supplies_regulator_and_district(monkeypatch, tmp_path):
+    """Through `ils_review.fi_profile.load` itself, from a synthetic fi_profile CSV under a temporary data root."""
+    folder = tmp_path / "Inputs" / "ILS FI Profile"
+    folder.mkdir(parents=True)
+    for d in ("Outputs", "Build Artifacts"):
+        (tmp_path / d).mkdir()
+    (folder / "fi_profile 2026-12-01.csv").write_text(
+        "client_id,client_name,hq_city,hq_state,total_assets,branches,primary_regulator,fed_district\n"
+        "9999,Test Bank,Topeka,KS,1,1,OCC,Kansas City\n7001,Peer A,Dallas,TX,1,1,FDIC,Dallas\n", encoding="utf-8")
+    monkeypatch.setenv("RPE_DATA_ROOT", str(tmp_path))
+    monkeypatch.setattr(PG, "_CACHE", {})
+    got = PG.profiles(["9999", "7001", "7002"], csm={"9999": ("KS", "Bank"), "7001": ("TX", "Bank"), "7002": ("TX", "Credit Union")})
+    assert got["9999"] == {"fed": "Kansas City", "regulator": "OCC", "region": "Midwest"}
+    assert got["7001"] == {"fed": "Dallas", "regulator": "FDIC", "region": "South"}
+    assert got["7002"] == {"fed": None, "regulator": "NCUA", "region": "South"}          # no row: a credit union is still NCUA
+
+
 def test_regions_cover_every_state_once():
     states = [s for v in PG.CENSUS_REGIONS.values() for s in v.split()]
     assert len(states) == len(set(states)) == 51                                       # fifty states and DC

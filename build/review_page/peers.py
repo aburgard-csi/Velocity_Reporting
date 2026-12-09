@@ -179,7 +179,7 @@ def peers_screen(t, program_label, who, collected, metrics, trend=None, extra_no
             if months:
                 blocks.append(B.line(f"trend-{key}", f"{spec['label']}: the client against the peer median", months,
                                      [{"name": "This client", "values": cser, "color": "orange"}, {"name": "Peer median", "values": mser, "color": "navy"}], spec["fmt"],
-                                     sub="Complete months only; a month with fewer than five peers is left out."))
+                                     sub="All clients on the program, whatever Compare with shows. Complete months only; a month with fewer than five peers is left out."))
         e = ["%s to %s" % (f(c["edges"][i]), f(c["edges"][i + 1])) for i in range(len(c["counts"]))] if len(c["edges"]) > 2 else [f(c["edges"][0])]
         blocks.append(B.bars(f"hist-{key}", f"How {int(c['n'])} peers are spread", e, [{"name": "Peers", "values": c["counts"], "color": "steel"}], "int",
                              sub="All clients on the program. Each peer is counted once; none is named."))

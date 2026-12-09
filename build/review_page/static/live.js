@@ -453,7 +453,7 @@
     var clickable = !!b.drill;
     var h = [];
     if (b.horizontal) {
-      var rowH = ser.length > 1 ? 14 * ser.length + 12 : rowH1, pad = {l: 0, r: 56, t: 6, b: 24};
+      var rowH = ser.length > 1 ? 14 * ser.length + 12 : rowH1, pad = {l: 0, r: 56, t: capped ? tk() + 10 : 6, b: 24};   // a capped chart's note gets its own line
       var lw = Math.min(W * 0.4, Math.max.apply(null, cats.map(function (c) { return textW(c, fs); })) + 14);
       pad.l = lw;
       var H = pad.t + n * rowH + pad.b, pw = W - pad.l - pad.r;
@@ -473,7 +473,7 @@
           if (ser.length === 1 || k === 0) h.push('<text class="v" x="' + (pad.l + w + 6) + '" y="' + (yy + bh - 3) + '">' + esc(fmt(v, f)) + "</text>");
         });
       });
-      if (capped) h.push('<text x="' + (W - 8) + '" y="' + (pad.t + 2) + '" text-anchor="end">' + {desc: "Largest ", asc: "Smallest ", az: "First ", list: "First "}[how] + n + ' of ' + capped + " · T for the table</text>");
+      if (capped) h.push('<text x="' + (W - 8) + '" y="' + (tk() + 2) + '" text-anchor="end">' + {desc: "Largest ", asc: "Smallest ", az: "First ", list: "First "}[how] + n + ' of ' + capped + " · T for the table</text>");
       h.push("</svg>");
     } else {
       var rot = false, groupW0 = (W - 64) / n;
