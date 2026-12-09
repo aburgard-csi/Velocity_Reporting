@@ -294,8 +294,13 @@ def paid_a_person(tokens: list[str], first: int) -> bool:
 
 
 def opens_description(before: list[str], more: frozenset = frozenset()) -> bool:
-    """Nothing but the way the money moved, or one short processor tag (SST*, CMS-), stands before the name."""
-    return all(t in MONEY_WORDS or t in more for t in before) or (len(before) == 1 and len(before[0]) <= 3)
+    """Nothing but the way the money moved, or one short processor tag (SST*, CMS-), stands before the name. A number
+    after such a word is a reference, as `house_number` reads it (POS 1234 CHASE BANK); a number that opens the
+    description is a house number (30575 HUNTINGTON RD), never a reference (2026-12-09)."""
+    said = lambda t: t in MONEY_WORDS or t in more
+    if before and said(before[0]) and all(said(t) or t[0].isdigit() for t in before):
+        return True
+    return all(said(t) for t in before) or (len(before) == 1 and len(before[0]) <= 3)
 
 
 def _token_regex(patterns: list[str]) -> re.Pattern:
