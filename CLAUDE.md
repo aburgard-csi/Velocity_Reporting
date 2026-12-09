@@ -59,7 +59,10 @@ when a program starts or stops (the `add-client-to-roster` skill).
 roster is `<RPE_DATA_ROOT>/clients.md`, read only through `rpe_env.roster_file()`; there is no copy in the
 repo and no fallback to one. The unit suite reads `tests/fixtures/clients_roster.md`, the same tables with
 "Client <id>" for every name. In code, tests, docs, CHANGELOG entries and commit messages, name a client
-by its id.
+by its id. Names the CODE needs (the CashPlease weekly's cut sheet names, the gate's reference clients) are in
+`<RPE_DATA_ROOT>/client_names.json`, read through `rpe_env.client_names()`. `validation/name_leaks.py`, a step
+of `qa_all.py`, fails on any client name in a tracked file; it reads the names from the share, so off the VPN
+(and in CI) it is SKIPPED, and says so.
 
 ## File locations
 
@@ -200,7 +203,7 @@ speaker notes: the source file or dashboard (ODD extract + pull date, workbook t
 Charts, MRPCPM Analysis, …) and the selection/period behind the numbers. No slide ships without a source line.
 The notes name **the client being built** — its id, name, ODD pull stamp and workbook filename — derived from
 the data pack, never hardcoded and never the reference/template client. **Verify every build:** grep the
-finished deck's notes for the reference client (e.g. "CoastLife", "1705") — zero hits required — and confirm
+finished deck's notes for the reference clients (the names in `<RPE_DATA_ROOT>/client_names.json`, and their ids) — zero hits required — and confirm
 the client id, pull stamp, workbook name and MM-vs-SM tab wording.
 
 **Standardized category values (every build, every client).** Normalize to one fixed vocabulary — never
@@ -324,7 +327,7 @@ Detail: `docs/PIPELINE-NOTES.md`, Build machinery and Shared layer; `docs/FILE-M
   goes through it.
 - `build/assets/summit_slide.pptx` is the ONE Summit slide (Aaron, 2026-09-11); replace it there (or at
   `Inputs/Summit/summit_slide.pptx`) and rebuild.
-- Retired code (the pre-`build_ars_gen` recipe, `*_orig` backups, the old combined-Marine helpers) is not in
+- Retired code (the pre-`build_ars_gen` recipe, `*_orig` backups, the old combined-deck helpers for 1539) is not in
   this repo, and nothing should import it.
 
 ## Cadence

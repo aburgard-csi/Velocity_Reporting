@@ -175,8 +175,8 @@ def test_the_file_bradford_loads_keeps_his_layout(scan, tmp_path):
 
 
 def test_the_file_name_follows_the_deck_convention():
-    assert (LV.out_name("1705", "2026.09", "CoastLife Credit Union")
-            == "1705-2026.09-ARS-CoastLife Credit Union ARS Lift Matrix.xlsx")
+    assert (LV.out_name("1705", "2026.09", "Client 1705")
+            == "1705-2026.09-ARS-Client 1705 ARS Lift Matrix.xlsx")
 
 
 def _workbook(path):

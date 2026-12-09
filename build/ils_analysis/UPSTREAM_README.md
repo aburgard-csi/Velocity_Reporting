@@ -240,7 +240,7 @@ titled slide preserves the running order and tells you what belongs there. A
 blanked slide is marked in its notes and is **not** re-blanked on the next run,
 so content you paste in survives a rebuild.
 
-`keep` is an escape hatch only. On FNB Alaska it left 43 pasted images of
+`keep` is an escape hatch only. On client 1441 it left 43 pasted images of
 another bank's numbers in the deck.
 
 ## Confidentiality notice on the cover
@@ -310,7 +310,7 @@ classification and the largest held-out units are stated on the Data Notes slide
 **Digital channels count as branches.** Only back-office codes are held out of
 the branch metrics; online, virtual and e-service channels originate and hold
 real accounts, so excluding them understates the portfolio and hides the
-origination channel entirely. For Meritrust, Virtual Banking was the largest
+origination channel entirely. For client 1165, Virtual Banking was the largest
 single originator of 2025 personal accounts (1,865) and Internet Application
 carries the highest deposit intensity ($8,079/account) — neither appeared at all
 while digital was excluded. Pass `--exclude-digital` (or clear the checkbox on
@@ -417,6 +417,6 @@ pip install python-pptx pandas matplotlib
     client with no tier table, a 271-row trending model, the DBIC section, and
     the full stale-data removal: all 23 previous-client slides gone, zero
     residual references.
-  - **First County Bank** (FCB) — 45 generated slides in a 64-slide deck.
+  - **Client 1407** — 45 generated slides in a 64-slide deck.
     Exercises the DBIC section end to end (18 recognised sections, a clean
     integrity check, 44 nightly runs) and mixed-format branch codes.

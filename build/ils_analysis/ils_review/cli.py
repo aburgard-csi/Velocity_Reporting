@@ -5,7 +5,7 @@ PROVENANCE: the analysis team's `cli.py`. The template, rebrand and stale-data f
 built from blank RPE slides, see template.py) and the new extracts (debit declines, refund history) and the
 client id (which names the file and resolves the logo and CSM) are added. The desktop GUI is not carried over.
 
-    python -m ils_review.cli --from-folder "<...>\\DataPull_20260911" --client "Achieva Credit Union" --client-id 1544 \\
+    python -m ils_review.cli --from-folder "<...>\\DataPull_20260911" --client "Client 1544" --client-id 1544 \\
         --out-dir "<RPE_DATA_ROOT>\\Build Artifacts\\ils_analysis\\out"
 
 Run it with `build/ils_analysis` as the working directory's import root (`python -m` from there), never from

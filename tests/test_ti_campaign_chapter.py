@@ -72,7 +72,7 @@ def test_the_hero_shows_guarantee_math_while_a_balance_is_live(tmp_path, monkeyp
     base = {"campaign_rates": [["Jun26", 18000, 1600, 8.9], ["Aug26", 18379, 1607, 8.7]],
             "responses_total": 13461, "reach_total": 12911, "ba_lift_net": 552.0,
             "wb_profit_ltd": 408971, "wb_revenue_ltd": 1121691, "wb_costs_ltd": -712720,
-            "wb_found": "1776-2026.10-CoastHills CU-Workbook_v2_1_0.xlsx", "segment_ic_rate": 0.0062}
+            "wb_found": "1776-2026.10-Client 1776-Workbook_v2_1_0.xlsx", "segment_ic_rate": 0.0062}
     live = {**base, "gt_deferred_balance": 140861.51, "gt_state": "drawing-down",
             "gt_revenue_ltd": 900000.0, "gt_paid_ltd": 339000.0}
     slides = C.build(_Ctx(_prs(), live, tmp_path))
@@ -87,7 +87,7 @@ def test_the_hero_shows_guarantee_math_while_a_balance_is_live(tmp_path, monkeyp
 
 
 def test_the_latest_mailer_chart_starts_below_a_two_line_headline(tmp_path, monkeypatch):
-    """1798 FirstLight, 2026-10-29, slide 127: a headline long enough to wrap pushed the subtitle down,
+    """1798, 2026-10-29, slide 127: a headline long enough to wrap pushed the subtitle down,
     and the chart, placed at v5's fixed 1.55in, covered it."""
     from test_ti_mailer_summary_chart import SUMMARY
     monkeypatch.setenv("RPE_DATA_ROOT", str(tmp_path))

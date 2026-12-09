@@ -34,10 +34,10 @@ else:
 
 # Found while building the CashPlease trial decks (2026-09-14).
 d["name_mismatches"] = [
-    {"id": "1526", "a": "Clark County Credit Union (CashPlease workbook)", "b": "Create CU (DCO and ARS workbook)"},
-    {"id": "1652", "a": "Security Rewards (CashPlease workbook)", "b": "Security CU (DCO and MRPCPM analysis)"},
-    {"id": "1806", "a": "Streator Onized CU (CashPlease workbook)", "b": "SOCU (client-reports share)"},
-    {"id": "1585", "a": "First Community Bank of Tenn (CashPlease workbook)", "b": "Heartland (client-reports share)"},
+    {"id": "1526", "a": "Client 1526 (CashPlease workbook)", "b": "Client 1526 (DCO and ARS workbook)"},
+    {"id": "1652", "a": "Security Rewards (CashPlease workbook)", "b": "Client 1652 (DCO and MRPCPM analysis)"},
+    {"id": "1806", "a": "Streator Onized CU (CashPlease workbook)", "b": "Client 1806 (client-reports share)"},
+    {"id": "1585", "a": "Client 1585 (CashPlease workbook)", "b": "Client 1585 (client-reports share)"},
 ]
 if LISTED is not None:
     d["name_mismatches"] = [m for m in d["name_mismatches"] if m["id"] in LISTED]
@@ -65,7 +65,7 @@ d["unknowns"] = [
              "An ODD extract alone does not say which program it was pulled for.",
      "next": "Confirm each one's programs with its CSM before asking the data team for workbooks."},
     {"title": "Malformed rows at the source",
-     "body": "1147 Sutton's extract has 3 rows with an extra field (an unquoted comma). The pipeline now counts and flags them, but the extract itself is wrong.",
+     "body": "1147 Client 1147's extract has 3 rows with an extra field (an unquoted comma). The pipeline now counts and flags them, but the extract itself is wrong.",
      "next": "Data team: quote text fields in the ODD export."},
 ]
 d["sources"] = [

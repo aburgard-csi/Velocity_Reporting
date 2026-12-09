@@ -154,7 +154,7 @@ def _money_mo(v):
 
 
 def _n(count, singular, plural=None):
-    """"1 mailing", "7 mailings". 1549 Wellworth has run exactly ONE mailing, and every one
+    """"1 mailing", "7 mailings". 1549 has run exactly ONE mailing, and every one
     of these slides said "1 mailings" — seven FAILs from validate_deck's plural check, on a
     client whose whole program is one drop. build_ars_gen has carried MAILING_W for this
     since the first deck; these views did not."""
@@ -310,7 +310,7 @@ def scorecard_branch_names(client_id, numbers, rows=None):
     Aaron, 2026-09-17: "use Branch Names on the Branch Scorecard, but we also need to show the
     branch number here. This will help us translate branch numbers on other charts." Names are
     used only when most of the shown numbers resolve: a client whose ODD numbers branches
-    differently from its Charts file and VIP (Texas Bay 1509) would otherwise get a name that
+    differently from its Charts file and VIP (1509) would otherwise get a name that
     matches by coincidence. Returns ({}, {}) then, and the table keeps numbers only.
     """
     try:
@@ -865,7 +865,7 @@ def routing_slide(prs, ci, ctx):
     IC.routing_chart(png, mix, 8.0, 4.0)
     _picture(s, png, 0.5, 1.70, 8.0, 4.0)
 
-    # A rail with no transactions has no ticket. 1038 Sugar River is signature-only, and
+    # A rail with no transactions has no ticket. 1038 is signature-only, and
     # formatting None as a dollar figure killed the build (2026-09-21); an em dash says
     # "this book does not do that" without inventing a $0.00 ticket nobody charged.
     def _tick(v):

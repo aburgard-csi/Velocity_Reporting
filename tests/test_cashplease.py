@@ -21,18 +21,20 @@ from build_month import read_cashplease_roster, read_roster
 
 # ------------------------------------------------------------------ sheet names
 @pytest.mark.parametrize("sheet,cid,expect_truncated", [
-    # Exactly 30 chars AND cut mid-word — resolved by NAME_OVERRIDES.
-    ("1539-Marine Federal Credit Uni", "1539", False),
-    ("1803-First Source Federal Cred", "1803", False),
-    ("1825-Mutual Savings Associatio", "1825", False),
+    # Exactly 30 chars AND cut mid-word: resolved by the "cashplease_sheet_names" in
+    # client_names.json (the real one is on the share; the suite reads
+    # tests/fixtures/client_names.json, whose names are made up).
+    ("9101-Sample Harbor Federal Cre", "9101", False),
+    ("9102-Sample Ridge Savings Asso", "9102", False),
+    ("9103-Sample Lakes Bank and Tru", "9103", False),
     # Exactly 30 chars but COMPLETE. Length cannot tell these from the ones above,
     # which is why every 30-char name needs an override entry rather than a rule.
-    ("1711-Coosa Valley Credit Union", "1711", False),
-    ("1526-Clark County Credit Union", "1526", False),
+    ("9104-Sample Plain Credit Union", "9104", False),
     # Short names are never suspect.
-    ("1632-WesBanco Bank, Inc.", "1632", False),
+    ("9105-Sample Bank, Inc.", "9105", False),
 ])
 def test_sheet_names_resolve_without_a_truncation_flag(sheet, cid, expect_truncated):
+    assert len(sheet) <= 30
     got_cid, name, truncated = cp_extract.split_sheet_name(sheet)
     assert got_cid == cid
     assert truncated is expect_truncated
@@ -40,9 +42,8 @@ def test_sheet_names_resolve_without_a_truncation_flag(sheet, cid, expect_trunca
 
 
 def test_a_cut_sheet_name_resolves_to_the_clients_full_name():
-    """1825's tab is cut at 30 characters ("Mutual Savings Associatio"); its name is the one in its Product Settings
-    record and the Velocity client list, not the cut text."""
-    assert cp_extract.split_sheet_name("1825-Mutual Savings Associatio")[1] == "Mutual Savings Association"
+    """A tab cut at 30 characters takes the full name from client_names.json, not the cut text."""
+    assert cp_extract.split_sheet_name("9102-Sample Ridge Savings Asso")[1] == "Sample Ridge Savings Association"
 
 
 def test_an_unknown_30_char_name_is_flagged_not_guessed():
@@ -133,11 +134,11 @@ Sent: Thursday, September 10, 2026 6:16:25 AM (UTC-06:00) Central Time (US & Can
 
 Client Name                          DDA Accounts   Last Updated On
 ------------------------------------ -------------- ----------------
-1002 - Republic Bank                 183679                09/04/2026
-1044 - Trustmark                     305328                04/09/2026
-1836 - Dieterich Bank                NULL
+1002 - Client 1002 Bank                 183679                09/04/2026
+1044 - Client 1044                     305328                04/09/2026
+1836 - Client 1836                NULL
 1840- FNB Kentucky                   NULL
-1842-bankcda                         NULL
+1842-Client 1842                         NULL
 """
 
 
@@ -171,7 +172,7 @@ def test_the_cashplease_only_clients_name_their_csm():
 
 
 def test_a_cancelled_client_is_kept_with_its_reason_not_dropped():
-    """1658 Truliant's tab arrives every week with 8,296 loans on it."""
+    """1658's tab arrives every week with 8,296 loans on it."""
     rows = {r["client_id"]: r for r in read_cashplease_roster()}
     assert "1658" in rows, "a skipped client must stay visible, not vanish"
     assert rows["1658"]["build"] is False

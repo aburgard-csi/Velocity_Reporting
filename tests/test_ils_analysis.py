@@ -65,7 +65,7 @@ def test_default_is_repayment_after_the_threshold_and_never_repaid_is_excluded()
 
 def test_scoring_window_ends_sixty_days_before_the_data_date():
     lo, hi = R.Frame(_loaded()).scoring_window()
-    assert (str(lo)[:10], str(hi)[:10]) == ("2025-07-12", "2026-07-12")    # Achieva's window for a 2026-09-10 as-of
+    assert (str(lo)[:10], str(hi)[:10]) == ("2025-07-12", "2026-07-12")    # Client 1544's window for a 2026-09-10 as-of
 
 
 def test_days_on_book_bands_losses_once_per_account():
@@ -625,7 +625,7 @@ def test_the_scoring_summary_shows_fatal_notices_one_per_charged_off_account():
 
 def test_the_command_line_parses(capsys):
     """A "%" in an argparse help string is a format code: "% Fatal Notices" in --default-basis's help stopped every
-    ILS Review build at argument parsing ("badly formed help string", 2026-11-30, Pointbank 1174), and nothing in the
+    ILS Review build at argument parsing ("badly formed help string", 2026-11-30, 1174), and nothing in the
     suite ran the parser."""
     from ils_review import cli
     assert cli.main(["--list-sections"]) == 0
@@ -662,7 +662,7 @@ def test_not_repaid_is_the_notice_nearest_the_last_positive_date(tmp_path):
 
 
 def test_a_charge_off_flag_on_most_accounts_withholds_dollars_not_rates(tmp_path):
-    """Dannemora 1781: 99% of accounts flagged charged off. The notebook still reports the rates (William's deck does);
+    """1781: 99% of accounts flagged charged off. The notebook still reports the rates (William's deck does);
     the loss dollars are absurd, so they read n/a, and the Scoring Summary is built rather than skipped."""
     ld = _loaded()
     ld.zaccounts["Chargeoff_Account"] = [True, True, False]

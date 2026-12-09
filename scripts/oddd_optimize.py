@@ -13,7 +13,7 @@ streams the file in chunks with pandas and emits two small artifacts:
 Usage:
   python3 oddd_optimize.py --input "<path to ODDD .zip or .csv>" [--out "<dir>"]
   python3 oddd_optimize.py --input "../ODDD/1075_ODDD.zip"
-  python3 oddd_optimize.py --input "..." --client 1537 --name "FNBT Chickasha"
+  python3 oddd_optimize.py --input "..." --client 1537 --name "Client 1537"
 
 Input may be the client's `<id>_ODDD.zip` (read in-stream, nothing extracted to disk)
 or a bare CSV. Zip is preferred — it avoids writing the multi-hundred-MB CSV to disk.
@@ -47,7 +47,7 @@ CHUNK = 100_000
 # Cells in money/count columns that are not numbers, per column. A row with one extra
 # field (an unquoted comma in a text cell) is kept by pandas with its cells shifted, so
 # text such as 'Customer Opt In' lands in a numeric column: 3 of 28,930 rows in 1147
-# Sutton's 2026.09 extract. Such a cell counts as missing and is reported in the pack's
+# Client 1147's 2026.09 extract. Such a cell counts as missing and is reported in the pack's
 # flags, never silently summed and never fatal (2026-09-14).
 NON_NUMERIC = defaultdict(int)
 _NUMBER_RX = r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$"
@@ -119,8 +119,8 @@ def norm_text(series):
 
 
 # ---- Standardized category vocabularies (same for every client build) ----
-# Reg E opt-in status. Cores word this differently (Marine: "Opt-In Accepted /
-# Opt-In Declined / No Response Recevied"; Austin: "Reg E Opt In / Opt Out /
+# Reg E opt-in status. Cores word this differently (Client 1539: "Opt-In Accepted /
+# Opt-In Declined / No Response Recevied"; client 1075: "Reg E Opt In / Opt Out /
 # Default"). Every core is normalized to these three canonical values. A non-blank
 # value that matches no rule is passed through unchanged so the caller flags it and
 # ASKS Aaron before guessing. Blank = not applicable (closed/business) -> excluded.
@@ -142,7 +142,7 @@ def classify_rege(series):
 # can be confirmed/ASKed rather than silently bucketed.
 STATUS_BUCKETS = ["Open", "Closed", "Dormant", "Inactive", "Frozen", "Charged Off", "Other"]
 
-# `Stat Desc` is not populated by every core. 1549 Wellworth fills `Stat Code`
+# `Stat Desc` is not populated by every core. 1549 fills `Stat Code`
 # (O / C / X) and leaves `Stat Desc` BLANK on every non-open account — 18,274 of
 # 50,218 rows, which classify_status returned as "Other" because it only ever read
 # the description. Codes confirmed by Aaron 2026-08-28: O = Open, C = Closed,

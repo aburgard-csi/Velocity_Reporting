@@ -103,7 +103,7 @@ def test_every_branch_metric_has_the_four_tuple_shape():
 def test_rate_labels_sit_in_one_band_above_the_line(tmp_path):
     """Riding each marker put the labels in the gap between the line and the
     bars, and that gap closes exactly where a branch is both large and typical —
-    True Sky's 377-account branch topped out a hair under its own 81% label
+    Client 1676's 377-account branch topped out a hair under its own 81% label
     (Aaron, 2026-09-09). Checked by watching where the text is drawn."""
     from matplotlib.axes import Axes
     placed = []
@@ -128,7 +128,7 @@ def test_rate_labels_sit_in_one_band_above_the_line(tmp_path):
 
 
 def test_the_cap_seats_a_27_branch_book(tmp_path):
-    """1441 FNB Alaska has 27 branches; every one is drawn (the cap was 12)."""
+    """1441 has 27 branches; every one is drawn (the cap was 12)."""
     assert chart_lib.BRANCH_CAP >= 27
     rows = [(str(i), 5, 40 + i, 10 + i % 80) for i in range(27)]
     out = _png(tmp_path, "b27.png")

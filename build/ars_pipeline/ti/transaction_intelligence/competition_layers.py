@@ -330,7 +330,7 @@ class Matcher:
                      (j - i > 1 and i in marked)):
             return False
         word = toks[i]
-        if j - i > 1 or word.endswith("CU"):                     # two words, or a credit union's own initials (EECU)
+        if j - i > 1 or word.endswith("CU"):                     # two words, or a credit union's own initials
             return True
         if j < len(toks) and toks[j] in self._venue:
             return False

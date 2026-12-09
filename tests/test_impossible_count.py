@@ -1,4 +1,4 @@
-"""The validator's "N of M" rule counts whole numbers only (Austin Bank's Transaction
+"""The validator's "N of M" rule counts whole numbers only (Client 1075's Transaction
 Intelligence deck, 2026-10-26: "mean breadth 2.15 of 4" was read as "15 of 4")."""
 import os
 import sys

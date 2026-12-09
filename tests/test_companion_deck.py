@@ -19,11 +19,11 @@ import ars_launcher_web as W                                     # noqa: E402
 import companion_deck as CD                                      # noqa: E402
 import rpe_env as R                                              # noqa: E402
 
-ROW = {"client_id": "1441", "client_name": "FNB Alaska", "csm": "James Gilmore", "products": "ARS"}
-ROSTER = [("1441", "FNB Alaska", "MM", ["ARS"]), ("1632", "WesBanco", None, ["ICS"])]
-COMP_DECK = "1441-2026.10-COMP-FNB Alaska ARS Companion.pptx"
-RPE_DECK = "1441-2026.10-ARS-FNB Alaska ARS Results.pptx"
-TI_DECK = "1441-2026.10-TI-ARS-FNB Alaska Transaction Intelligence.pptx"
+ROW = {"client_id": "1441", "client_name": "Client 1441", "csm": "James Gilmore", "products": "ARS"}
+ROSTER = [("1441", "Client 1441", "MM", ["ARS"]), ("1632", "Client 1632", None, ["ICS"])]
+COMP_DECK = "1441-2026.10-COMP-Client 1441 ARS Companion.pptx"
+RPE_DECK = "1441-2026.10-ARS-Client 1441 ARS Results.pptx"
+TI_DECK = "1441-2026.10-TI-ARS-Client 1441 Transaction Intelligence.pptx"
 
 
 def levels(checks):
@@ -36,7 +36,7 @@ def test_a_companion_deck_name_is_told_apart_from_program_and_ti_decks():
     assert L.is_companion_deck(Path("x") / COMP_DECK)
     assert not L.is_companion_deck(RPE_DECK) and not L.is_companion_deck(TI_DECK)
     assert not L.is_ti_deck(COMP_DECK)
-    assert L.companion_deck_name("1441", "2026.10", "FNB Alaska") == COMP_DECK
+    assert L.companion_deck_name("1441", "2026.10", "Client 1441") == COMP_DECK
 
 
 def test_a_companion_deck_in_outputs_is_not_the_periods_rpe_deck(monkeypatch):
@@ -50,7 +50,7 @@ def test_an_rpe_build_never_archives_a_companion_deck(tmp_path, monkeypatch):
     out = tmp_path / "Outputs" / "James Gilmore"
     out.mkdir(parents=True)
     (out / COMP_DECK).write_bytes(b"comp")
-    other = "1441-2026.10-ARS-ICS-FNB Alaska Results.pptx"
+    other = "1441-2026.10-ARS-ICS-Client 1441 Results.pptx"
     (out / other).write_bytes(b"old mix")
     monkeypatch.setattr(R, "output_decks", lambda pat: [out / COMP_DECK, out / other])
     monkeypatch.setattr(R, "client_csm", lambda cid: "James Gilmore")
@@ -62,7 +62,7 @@ def test_an_rpe_build_never_archives_a_companion_deck(tmp_path, monkeypatch):
 
 # ------------------------------------------------------------------ checks
 def test_a_client_not_on_ars_stops():
-    checks = L.companion_checks("1632", "2026.10", dict(ROW, client_id="1632", client_name="WesBanco"), ROSTER)
+    checks = L.companion_checks("1632", "2026.10", dict(ROW, client_id="1632", client_name="Client 1632"), ROSTER)
     assert L.STOP in levels(checks) and any("for ARS clients" in m for _, m in checks)
 
 
@@ -182,7 +182,7 @@ def test_a_companion_deck_goes_to_outputs_and_supersedes_only_its_own_name(tmp_p
     monkeypatch.setattr(P, "same", lambda a, b: Path(a).read_bytes() == Path(b).read_bytes())
     new = tmp_path / COMP_DECK
     new.write_bytes(b"new")
-    lvl, msg = L.ti_to_outputs("1441", str(new), "FNB Alaska")
+    lvl, msg = L.ti_to_outputs("1441", str(new), "Client 1441")
     assert lvl == L.OK and (dest / COMP_DECK).read_bytes() == b"new" and (dest / RPE_DECK).read_bytes() == b"rpe"
 
 
@@ -256,7 +256,7 @@ def test_the_closing_slides_end_the_deck_even_when_a_view_follows_them_in_the_bu
 def test_the_companion_build_hands_its_flags_to_the_child_environment(tmp_path, monkeypatch):
     """build_month copies os.environ when it is imported, so the build process only ever sees what is put in
     _CHILD_ENV. The flags were set on os.environ instead, the views were never added, and the build died looking
-    for companion_slides.json (Austin Bank, 2026-10-28)."""
+    for companion_slides.json (Client 1075, 2026-10-28)."""
     import argparse
     import build_month as BM
     monkeypatch.setattr(BM, "_CHILD_ENV", {"PYTHONIOENCODING": "utf-8"})

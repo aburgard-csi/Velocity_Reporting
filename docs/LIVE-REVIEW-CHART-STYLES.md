@@ -2,9 +2,9 @@
 
 Aaron, 2026-11-03: *"try multiple chart styles and analyze them for effectiveness. research online for presentation hints and tips."*
 
-This note does three things. It records the published guidance on choosing and styling charts for executive presentations, with the source and the claim each recommendation rests on. It draws the same real Marine FCU (1539, October 2026) figures in 41 alternative styles, each set against the style Live Review ships today (nine are crops of the live page, two are the shipped logic redrawn), across 11 jobs, at the size Live Review really gives a chart, and scores each style against a fixed rubric. And it ends with a short list of changes to Live Review, each with an effort estimate.
+This note does three things. It records the published guidance on choosing and styling charts for executive presentations, with the source and the claim each recommendation rests on. It draws the same real client 1539 (1539, October 2026) figures in 41 alternative styles, each set against the style Live Review ships today (nine are crops of the live page, two are the shipped logic redrawn), across 11 jobs, at the size Live Review really gives a chart, and scores each style against a fixed rubric. And it ends with a short list of changes to Live Review, each with an effort estimate.
 
-Nothing in the product was changed. The gallery is a scratch prototype (it lives outside the repo; how it was made is at the end). The 61 screenshots in [`docs/chart-styles/`](chart-styles/) are the evidence; none carries a figure that is not already on Marine FCU's Live Review pages, and the peer charts carry anonymous values only (no client numbers, names or ids).
+Nothing in the product was changed. The gallery is a scratch prototype (it lives outside the repo; how it was made is at the end). The 61 screenshots in [`docs/chart-styles/`](chart-styles/) are the evidence; none carries a figure that is not already on client 1539's Live Review pages, and the peer charts carry anonymous values only (no client numbers, names or ids).
 
 ## Contents
 
@@ -92,7 +92,7 @@ The scores are my judgement against these definitions, not user testing. The hon
 
 ## 4. Results by job
 
-Each job draws one real Marine FCU data set in several styles. "Shipped" images (the `A` of each job) are crops of the real Live Review page in present mode, except J4A (no real screen has 16 parts, so it is the shipped donut logic redrawn) and J8A (redrawn on the monthly measure so all three styles share data); the others are the gallery at the same 1116 px width. Tables use the column names above.
+Each job draws one real client 1539 data set in several styles. "Shipped" images (the `A` of each job) are crops of the real Live Review page in present mode, except J4A (no real screen has 16 parts, so it is the shipped donut logic redrawn) and J8A (redrawn on the monthly measure so all three styles share data); the others are the gallery at the same 1116 px width. Tables use the column names above.
 
 ### Job 1. Compare 16 branches on one rate
 
@@ -230,7 +230,7 @@ Other images: [J6C](chart-styles/J6C.png), [J6D](chart-styles/J6D.png).
 
 ### Job 7. Where the client stands among 52 peers
 
-*Question: is the client ahead of or behind the other CashPlease clients?* Data: loans per 1,000 DDAs, last 12 months; Marine FCU 40.5, 10th of 53, 230.8% above the peer median of 12.2 (`strip-per_1k`). Peer values are anonymous.
+*Question: is the client ahead of or behind the other CashPlease clients?* Data: loans per 1,000 DDAs, last 12 months; client 1539 40.5, 10th of 53, 230.8% above the peer median of 12.2 (`strip-per_1k`). Peer values are anonymous.
 
 ![J7A](chart-styles/J7A.png)
 **J7A, as shipped:** a strip plot with the middle-half band and median tick.
@@ -256,7 +256,7 @@ Other images: [J7C](chart-styles/J7C.png), [J7D](chart-styles/J7D.png), [J7F](ch
 
 ### Job 8. Peer position with only five peers
 
-*Question: where does Marine FCU's Reg E opt-in sit among REMS clients?* Data: opt-in rate by month, Oct 2026: 83.0%, 4th of 6, 7.1% below the peer median of 89.3% (`strip-pct_opt_in`).
+*Question: where does client 1539's Reg E opt-in sit among REMS clients?* Data: opt-in rate by month, Oct 2026: 83.0%, 4th of 6, 7.1% below the peer median of 89.3% (`strip-pct_opt_in`).
 
 ![J8C](chart-styles/J8C.png)
 **J8C, ranked dots** with anonymous labels ("Client A").
@@ -437,9 +437,9 @@ Not recommended, and why: a **treemap** (J3D, J4C; area ranks below position and
 - **Scores** are my judgement against the rubric, one scorer, no viewers. Differences under about six points should be read as ties.
 - **Colour-vision simulation** applies the Machado matrices in sRGB space through an SVG filter and, for the numbers, in linear RGB; it approximates, and the dark theme was not rendered.
 - **Peer percentiles:** the 10th and 90th percentiles in J7C were computed by me from the 52 anonymous values; they are not in the pack.
-- **One client, one month.** Marine FCU October 2026 is the only data used. The 4,430 accounts in J4 omit five accounts at branches the screen does not list (the shipped screen says so).
+- **One client, one month.** Client 1539 October 2026 is the only data used. The 4,430 accounts in J4 omit five accounts at branches the screen does not list (the shipped screen says so).
 - **Browsers:** Chrome only.
 
 ## 9. How the gallery was made
 
-The gallery is a standalone page that draws the real Marine FCU view model (built with `registry.build_model('1539', '2026.10')`, 0 untraced figures) in the alternative styles, using the same `scaleFor`, `axisLabel` and `textW` helpers copied from `live.js`, the same `live.css` tokens and the bundled Carlito and Montserrat fonts, at the present-mode chart width of 1116 px. The shipped images are element screenshots of the running page (`scripts/live_review.py 1539 --period 2026.10 --no-open`, 127.0.0.1 only, share read-only, `?present=1`, 1280 x 720). Screenshots were taken with headless Chrome driven through Playwright over a debugging port on a random port with its own profile; the process tree was killed afterwards. Peer values carry no ids. The gallery source, the model dump and the scripts stay in the session scratch folder and are not committed; `docs/chart-styles/` holds the PNGs only, scaled to 960 px wide and quantised to 128 colours (under 1 MB in all).
+The gallery is a standalone page that draws the real client 1539 view model (built with `registry.build_model('1539', '2026.10')`, 0 untraced figures) in the alternative styles, using the same `scaleFor`, `axisLabel` and `textW` helpers copied from `live.js`, the same `live.css` tokens and the bundled Carlito and Montserrat fonts, at the present-mode chart width of 1116 px. The shipped images are element screenshots of the running page (`scripts/live_review.py 1539 --period 2026.10 --no-open`, 127.0.0.1 only, share read-only, `?present=1`, 1280 x 720). Screenshots were taken with headless Chrome driven through Playwright over a debugging port on a random port with its own profile; the process tree was killed afterwards. Peer values carry no ids. The gallery source, the model dump and the scripts stay in the session scratch folder and are not committed; `docs/chart-styles/` holds the PNGs only, scaled to 960 px wide and quantised to 128 colours (under 1 MB in all).

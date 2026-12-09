@@ -1,6 +1,6 @@
 """Accounting's "MRPC Revenue.xlsx" extends the MRPC revenue-by-month series (Aaron, 2026-10-06).
 
-The VIP dashboard trails by months (Austin Bank's ended May 2026 in an October deck). The workbook carries
+The VIP dashboard trails by months (Client 1075's ended May 2026 in an October deck). The workbook carries
 Apr to Aug 2026 per client; it replaces VIP from its first month on, the series is cut to 12 months, the YTD bar
 follows, and a month at about twice the median is named, not smoothed.
 """
@@ -42,7 +42,7 @@ def sheet():
 
 def test_the_workbook_replaces_vip_from_its_first_month_and_the_series_is_twelve_months(tmp_path):
     d = sheet()
-    p = workbook(tmp_path, [("V1075-AUSTIN", [110.0, 111.0, 112.0, 113.0, 114.0])])
+    p = workbook(tmp_path, [("V1075-CLIENT", [110.0, 111.0, 112.0, 113.0, 114.0])])
     info = MRF.apply(d, p)
     bm = d["revenue"]["by_month"]
     assert bm["months"] == ["Sep 25", "Oct 25", "Nov 25", "Dec 25", "Jan 26", "Feb 26", "Mar 26",
@@ -54,7 +54,7 @@ def test_the_workbook_replaces_vip_from_its_first_month_and_the_series_is_twelve
 
 def test_the_ytd_bar_follows_the_extended_series(tmp_path):
     d = sheet()
-    MRF.apply(d, workbook(tmp_path, [("V1075-AUSTIN", [110.0, 111.0, 112.0, 113.0, 114.0])]))
+    MRF.apply(d, workbook(tmp_path, [("V1075-CLIENT", [110.0, 111.0, 112.0, 113.0, 114.0])]))
     ytd = d["revenue"]["annual"][1]
     jan_mar = 107.0 + 108.0 + 109.0
     assert ytd["amount"] == pytest.approx(jan_mar + 110 + 111 + 112 + 113 + 114)
@@ -64,7 +64,7 @@ def test_the_ytd_bar_follows_the_extended_series(tmp_path):
 def test_life_of_program_moves_with_the_ytd_so_the_two_sources_do_not_stack(tmp_path):
     d = sheet()
     old_ytd = d["revenue"]["annual"][1]["amount"]
-    MRF.apply(d, workbook(tmp_path, [("V1075-AUSTIN", [110.0, 111.0, 112.0, 113.0, 114.0])]))
+    MRF.apply(d, workbook(tmp_path, [("V1075-CLIENT", [110.0, 111.0, 112.0, 113.0, 114.0])]))
     new_ytd = d["revenue"]["annual"][1]["amount"]
     assert d["revenue"]["life_of_program"] == round(5000 - old_ytd + new_ytd)
     assert isinstance(d["revenue"]["life_of_program"], int)
@@ -73,13 +73,13 @@ def test_life_of_program_moves_with_the_ytd_so_the_two_sources_do_not_stack(tmp_
 def test_a_client_without_a_ytd_bar_keeps_its_life_of_program(tmp_path):
     d = sheet()
     d["revenue"]["annual"] = [a for a in d["revenue"]["annual"] if "YTD" not in a["year"]]
-    MRF.apply(d, workbook(tmp_path, [("V1075-AUSTIN", [110.0] * 5)]))
+    MRF.apply(d, workbook(tmp_path, [("V1075-CLIENT", [110.0] * 5)]))
     assert d["revenue"]["life_of_program"] == 5000
 
 
 def test_a_doubled_month_is_kept_and_named(tmp_path):
     d = sheet()
-    info = MRF.apply(d, workbook(tmp_path, [("V1075-AUSTIN", [110.0, 220.0, 112.0, 113.0, 114.0])]))
+    info = MRF.apply(d, workbook(tmp_path, [("V1075-CLIENT", [110.0, 220.0, 112.0, 113.0, 114.0])]))
     assert [x["month"] for x in info["doubled"]] == ["May 26"]
     assert 220.0 in d["revenue"]["by_month"]["revenue"]
     assert "May 26" in MRF.doubled_sentence(info) and "twice a normal month" in MRF.doubled_sentence(info)
@@ -99,7 +99,7 @@ def test_no_workbook_leaves_the_data_alone(tmp_path):
 
 def test_months_before_a_client_started_are_dropped_not_zeroed(tmp_path):
     d = sheet()
-    MRF.apply(d, workbook(tmp_path, [("V1075-AUSTIN", [None, None, 48.0, 40.5, 79.5])]))
+    MRF.apply(d, workbook(tmp_path, [("V1075-CLIENT", [None, None, 48.0, 40.5, 79.5])]))
     bm = d["revenue"]["by_month"]
     assert bm["months"][-3:] == ["Jun 26", "Jul 26", "Aug 26"]
     assert bm["revenue"][-3:] == [48.0, 40.5, 79.5]
@@ -107,13 +107,13 @@ def test_months_before_a_client_started_are_dropped_not_zeroed(tmp_path):
 
 
 def test_the_grand_total_row_is_not_a_client(tmp_path):
-    p = workbook(tmp_path, [("V1075-AUSTIN", [1.0] * 5)])
+    p = workbook(tmp_path, [("V1075-CLIENT", [1.0] * 5)])
     assert list(MRF.read(p)) == ["1075"]
 
 
 def test_the_notes_say_where_the_months_came_from(tmp_path):
     d = sheet()
-    info = MRF.apply(d, workbook(tmp_path, [("V1075-AUSTIN", [110.0] * 5)]))
+    info = MRF.apply(d, workbook(tmp_path, [("V1075-CLIENT", [110.0] * 5)]))
     s = MRF.source_sentence(info)
     assert "through May 26" in s and "Apr 26 to Aug 26" in s and "MRPC Revenue.xlsx" in s
     assert MRF.source_sentence(None) == "VIP MRPC Revenue by Month"
@@ -127,7 +127,7 @@ def test_the_builder_applies_it_before_judging_complete_months():
 
 def test_the_corrected_layout_with_title_rows_and_a_refunds_sheet_reads_the_same(tmp_path):
     """Accounting's corrected file (2026-10-07): two blank rows and a title above the header, a Grand Total
-    row, and a second sheet of customer refunds. Austin's May there is VIP's own $33,302.75."""
+    row, and a second sheet of customer refunds. Client 1075's May there is VIP's own $33,302.75."""
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Sheet1"
@@ -135,11 +135,11 @@ def test_the_corrected_layout_with_title_rows_and_a_refunds_sheet_reads_the_same
     ws.append([])
     ws.append(["MRPC Revenue Shares", "Revenue Month"])
     ws.append(["Client"] + MONTHS + ["Grand Total"])
-    ws.append(["V1075-AUSTIN BANK"] + [33329.8, 33302.75, 35233.73, 35514.68, 33677.65] + [171058.61])
+    ws.append(["V1075-CLIENT BANK"] + [33329.8, 33302.75, 35233.73, 35514.68, 33677.65] + [171058.61])
     ws.append(["Grand Total"] + [110300.71] * 5 + [559898.05])
     refunds = wb.create_sheet("Find Customer Refunds")
     refunds.append(["Customer Refund", "Company", "Customer/Sponsor"])
-    refunds.append(["Customer Refund: CRF1000", "My Rewards, LLC", "V1637-OUACHITA"])
+    refunds.append(["Customer Refund: CRF1000", "My Rewards, LLC", "V1637-CLIENT"])
     p = tmp_path / "MRPC Revenue.xlsx"
     wb.save(p)
     rec = MRF.read(p)

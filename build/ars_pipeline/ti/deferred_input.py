@@ -3,7 +3,7 @@ deferred_input.py — the client's 2:1 guarantee deferral tracker for the cut, f
 
 v5 looked in its own `01-Data/ARS/<period>/<client>/` (`ti/guarantee.find_tracker`). Here the trackers sit
 in one folder (`rpe_env` kind "Deferred Billing"), one per client, named "<id> <Client> ... Deferred expense
-tracking.xlsx"; some names lead with a revision date ("020525 Revised 1453 Connex ..."), so the client id
+tracking.xlsx"; some names lead with a revision date ("020525 Revised 1453 ..."), so the client id
 is matched as a whole number anywhere in the name, never as a prefix of another id.
 
 `attach` reads the tracker with v5's reader (`ti/guarantee.read`, logic unchanged); `review` then says

@@ -27,7 +27,7 @@ CHUNK_ROWS = 250_000
 COLUMN_MAP = {
     "acct number": "acct", "account number": "acct", "acct nbr": "acct",
     "acct id": "acct", "account": "acct", "acct": "acct",
-    # RALLY's extract keys on the HASHED account, which is what the ODD's
+    # Client 1100's extract keys on the HASHED account, which is what the ODD's
     # "Acct Number" carries and what the transaction files join on.
     "hashed account": "acct", "hashed acct": "acct", "account hash": "acct",
     "date": "date", "post date": "date", "posting date": "date",
@@ -87,7 +87,7 @@ def _cache_path(cache_dir: Path, path: Path) -> Path:
 def _rename(columns) -> dict:
     out = {}
     for col in columns:
-        # Underscores are separators too. RALLY ships DEPOSIT_AMOUNT and
+        # Underscores are separators too. Client 1100 ships DEPOSIT_AMOUNT and
         # DEPOSIT_DATE; normalising whitespace alone left both unmatched, the
         # file parsed to zero rows, and every deposit condition then defaulted
         # across the whole book.

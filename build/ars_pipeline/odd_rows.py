@@ -37,7 +37,7 @@ from types import SimpleNamespace
 # ONE reading of the `<Mon> Reg E Desc` wording, shared by oddd_optimize (the pack and
 # its unmapped-value flags) and metrics_gen (every Reg E figure in the deck). There
 # were two, and they disagreed: metrics_gen matched only "opt in / opt-in / optin",
-# so extracts worded "Opted In" / "Opted Out" (1776 CoastHills and about a dozen
+# so extracts worded "Opted In" / "Opted Out" (1776 and about a dozen
 # others) put every account in "no election" and the decks showed Reg E opt-in at
 # 0.0% while the optimizer, reading the same file, found both (2026-09-16).
 #
@@ -97,8 +97,8 @@ CLOSED_STATUSES = {
 # and so counted 90 CHARGED-OFF 1204 accounts inside a total labelled
 # "Excl. Closed", while `excluded_accounts_slide` classified the same rows closed.
 #
-# Clients do not agree on which status field they populate: 1509 Texas Bay fills
-# `Stat Desc`, 1549 Wellworth fills `Stat Code` (O/C/X) and leaves `Stat Desc`
+# Clients do not agree on which status field they populate: 1509 fills
+# `Stat Desc`, 1549 fills `Stat Code` (O/C/X) and leaves `Stat Desc`
 # BLANK on every non-open account. So use the description when it carries text,
 # else fall back to the code.
 _CLOSED_PREFIX = ("closed", "charge", "purge", "pending close")
@@ -112,7 +112,7 @@ def _code_sets():
     """STAT_CODE_MAP lives in scripts/; import it lazily so importing this module
     never depends on scripts/ being on the path.
 
-    Computed once. It ran for every account (666,000 calls on a 1100 Rally build), and each call put
+    Computed once. It ran for every account (666,000 calls on a 1100 build), and each call put
     scripts/ on sys.path AGAIN: 160,000 entries, which made every later import search them all
     (profiled 2026-10-08)."""
     import os as _os
@@ -127,8 +127,8 @@ def _code_sets():
 # The client's own code sheet, as the data team loads it into
 # Inputs/ARS Settings/ars_code_tables.json (`status_codes`, `active` = plays in program).
 # It decides only what the generic wording and STAT_CODE_MAP above do not recognize, so a
-# client whose statuses already classify is unchanged. 1585 First Community Bank of the
-# Heartland writes numeric codes with its own wording (1 'New Acct Opened Prior Business
+# client whose statuses already classify is unchanged. 1585 of the
+# Client 1585 writes numeric codes with its own wording (1 'New Acct Opened Prior Business
 # Day', 2 'File Maintenance', 3 'Account Closed', 4 'Pending Close') and leaves BOTH fields
 # blank on 2,572 accounts; its sheet lists blank, 1 and 2 as active. Neither the words nor
 # the O/A codes matched, so not one account read as open and the 2026-11-02 build stopped
@@ -376,7 +376,7 @@ def accessors(H, client_id=None):
         oddd_optimize's classifier beside it. On 2026-09-14 that left six clients with no
         open account at all: 1637 writes 'open', 1680 'ACTIVE', 1759 'OPEN/ACTIVE', and
         1743, 1746 and 1815 leave Stat Desc blank with codes A / O. It also dropped 1,755
-        'inactive' (lower case) 1509 Texas Bay accounts that its Product Mix slide counted.
+        'inactive' (lower case) 1509 accounts that its Product Mix slide counted.
 
         Wording and codes neither rule knows are read from the client's code sheet when
         `client_id` is given and the sheet is on file: 1585 writes numeric codes, and a

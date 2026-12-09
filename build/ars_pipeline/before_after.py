@@ -19,7 +19,7 @@ delivery decks should use the same logic"):
 | headline | pooled over responder-observations | mean of the per-mailing means |
 
 Each difference pushes the same direction: the one-pager's eligibility filter
-drops the responders who closed or went quiet (on Austin 1075 that is 0.8% of
+drops the responders who closed or went quiet (on 1075 that is 0.8% of
 the newest mailing's responders and 21.9% of the oldest — it lifted the reported
 gain from +53% to +62%, which is survivorship, not program lift), and a separate
 cap per window lets the cap itself move the delta. A Summit attendee could have
@@ -42,7 +42,7 @@ RESP_MET = {"NU 5+", "TH-10", "TH-15", "TH-20", "TH-25"}
 # The after side moved 3 -> 6 because the gain DECAYS and three months does not
 # show it: measured across all nine ARS clients on the mailings every window
 # supports, the pooled Threshold gain falls about 9 points between the 3-month and
-# 6-month window (True Sky +97% -> +86%, Texas Bay +93% -> +83%) and keeps falling
+# 6-month window (Client 1676 +97% -> +86%, client 1509 +93% -> +83%) and keeps falling
 # to the end of the extract. Six months still shows the lift holding well clear of
 # baseline, which is the durable claim; three months reads closest to a spike.
 #
@@ -72,7 +72,7 @@ def label(token):
 def windows(smonths, mature, before=BEFORE_MONTHS, after=AFTER_MONTHS):
     """-> (before_len, after_len, mailings) — the widest window this extract supports.
 
-    A young program may not have 6 months after any mailing (Wellworth 1549's only
+    A young program may not have 6 months after any mailing (1549's only
     mailing is one month before the extract ends), so fall back down a ladder that
     shrinks the AFTER side first: the baseline is what the comparison is anchored
     to, so it gives ground last. Both lengths are returned and every caller states
@@ -233,7 +233,7 @@ def compute(rows, odd, smonths, mature,
         "ba_spend_med_after": round(statistics.median(pool_sa)) if pool_sa else 0,
         # NSF/OD items per responder per month. The slide said "NSF/OD activity
         # stayed roughly flat" as CANNED text next to this very chart — the
-        # sentence behind Aaron's +/-2% rule (2026-08-31) and the Marine FCU
+        # sentence behind Aaron's +/-2% rule (2026-08-31) and the client 1539
         # correction. A claim needs a figure, so here is the figure.
         "ba_nsf_before": round(statistics.mean(pool_nb), 2) if pool_nb else 0,
         "ba_nsf_after": round(statistics.mean(pool_na), 2) if pool_na else 0,

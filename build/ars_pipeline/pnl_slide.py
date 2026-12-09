@@ -6,7 +6,7 @@ pnl_slide.py — ARS Financial Performance, on EVERY ARS deck (Aaron, 2026-10-02
 
 It REPLACES the template's five-tile slide of the same name. Those tiles stated revenue
 and profit, this month and program to date, over a profitability ratio, and could not show
-where the money went: Marine FCU's read $144,999 of revenue and $144,999 of profit for
+where the money went: Client 1539's read $144,999 of revenue and $144,999 of profit for
 August, identical, because August carried no respondent fee at all. Nothing on the slide
 said so, and a reader was left to assume a rounding error.
 
@@ -126,7 +126,7 @@ def render_chart(g, assets_dir, height, n=CHART_MONTHS):
     Stacked rather than grouped: the bar's HEIGHT is that month's incremental revenue, so
     the chart and the table's revenue row are the same quantity, and the orange is the part
     of it that went on program cost. A month with no cost has no orange — which is exactly
-    what the caption says in words about Marine's August.
+    what the caption says in words about client 1539's August.
     """
     labels, rev, cost = chart_series(g, n)
     if len(labels) < 2:
@@ -236,7 +236,7 @@ def add_pnl_slide(prs, B, assets_dir, month_label, after_title="Financial Perfor
     top = SUB_T + sub_h + GAP_SUB
 
     cap = caption(P, g)
-    # Rows tighten for a program with many cost lines (Austin Bank carries nine) so the table ends
+    # Rows tighten for a program with many cost lines (Client 1075 carries nine) so the table ends
     # above the logo band instead of running off the slide at 8.15in (2026.10). ROW_MIN is one 16pt
     # line plus the cell's 2pt top and bottom margins; a table that still does not fit at ROW_MIN
     # is left for the validator to report rather than shrunk below the type floor.

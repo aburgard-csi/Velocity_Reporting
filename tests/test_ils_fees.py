@@ -193,7 +193,7 @@ def test_exception_window_is_365_days_back_from_the_newest_notice_both_ends_incl
 
 
 def test_a_third_account_type_keeps_its_own_items_on_the_dbic_medians():
-    """The DBIC channel table can name a third type (Northwest's "Private Banking"); channel_medians is asked for it by
+    """The DBIC channel table can name a third type (Client 1245's "Private Banking"); channel_medians is asked for it by
     name and must not hand it the business accounts' items. Personal and Business still split by IsPersonal."""
     za = _za()
     za.loc[za["acctid"] == "3", "accttype"] = "Private Banking"          # IsPersonal True: counts with Personal

@@ -45,7 +45,7 @@ The report date in titles/footers is taken from the `YYYYMMDD` in the filename.
 ## Use it (command line / batch)
 
 ```
-python matrix_deck.py "path\to\Matrixvalidation_20260703.txt" --client "German American Bank"
+python matrix_deck.py "path\to\Matrixvalidation_20260703.txt" --client "Client 1473"
 ```
 
 Options: `--out "path\to\deck.pptx"` (full path), `--out-dir "path\to\folder"`

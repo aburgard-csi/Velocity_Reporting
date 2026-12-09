@@ -232,7 +232,7 @@ def page_clients(period, work, weekly, packs, log=print, workbook_names=None):
     An inferred client is on ARS when this month's share carries its workbook OR Inputs
     holds one from the last ARS_WORKBOOK_LAG months (Aaron, 2026-09-15). The data team
     lands a cycle's workbooks over days, and a roster client without this month's (1075
-    Austin Bank) already shows last month's, tagged with its period. Reading this month's
+    Client 1075) already shows last month's, tagged with its period. Reading this month's
     share alone dropped the ARS row for seven clients in exactly that state (1100, 1121,
     1126, 1147, 1403, 1554, 1743). The window keeps a client whose ARS ended long ago, and
     whose lone old workbook the pruner never removes, off the ARS section.
@@ -969,7 +969,7 @@ def build_dataset(period, work, log=print, csm_name=None):
     for cid, c in clients.items():
         c["overview"] = overview.get(cid)
     # Only current programs (Aaron, 2026-09-14). A program INFERRED from data with no loans or
-    # enrollments in six complete months is dropped: 1487 Orsa's CashPlease last booked a loan
+    # enrollments in six complete months is dropped: 1487's CashPlease last booked a loan
     # in Sep 2025. A clients.md program stays, because that file decides, and is tagged.
     for cid, c in clients.items():
         for prog, key, rows, gen, val in (

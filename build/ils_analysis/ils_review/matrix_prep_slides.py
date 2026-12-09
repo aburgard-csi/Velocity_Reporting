@@ -82,7 +82,7 @@ def _cond(text):
     s = re.sub(r"BETWEEN\s+(-?\d+)\s+AND\s+(-?\d+)", r"\1-\2", s, flags=re.I)
     s = s.replace("IntermediateODLimit", "Scored limit")
     s = re.sub(r"\bACCOUNTS\.", "", s)
-    # a run-together field name ('OutstandingLoanAmount') broke mid-word in the appendix table (Dannemora FCU)
+    # a run-together field name ('OutstandingLoanAmount') broke mid-word in the appendix table (Client 1781)
     s = re.sub(r"\b([A-Z][a-z]+(?:[A-Z][a-z]+){2,})\b", lambda m: re.sub(r"(?<=[a-z])(?=[A-Z])", " ", m.group(1)), s)
     return s
 
@@ -360,7 +360,7 @@ def add_matrix_detail_slides(dk, cfg, S, settings, *, section, fr=None, only=Non
         aligns = [PP_ALIGN.CENTER, PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.CENTER]
         if ovr:
             # A worded return ("minus Outstanding Loan Amount") wrapped in this narrow panel and pushed the last rows
-            # under the Trend Settings bar; widening the column squeezed the rules instead (Dannemora FCU, 2026-11).
+            # under the Trend Settings bar; widening the column squeezed the rules instead (Client 1781, 2026-11).
             # The cell says "note †" and the expression is written out under the trend chips.
             long_rets = [o["ret"] for o in ovr if len(str(o["ret"])) > 9]
             rows = [[o["n"], ("   " if o["sub"] else "") + o["text"],

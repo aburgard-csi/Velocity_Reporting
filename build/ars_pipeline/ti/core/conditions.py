@@ -108,7 +108,7 @@ def _competitor_carrying(facts: Facts) -> pd.Series:
 # "No recurring deposit" is NOT registered as a scoring condition.
 #
 # Charles named it in #175 and it is a real stressor -- about a MEMBER. Payroll
-# lands in one account per member, so on RALLY's book of 329,691 accounts most
+# lands in one account per member, so on client 1100's book of 329,691 accounts most
 # accounts legitimately have no recurring deposit: they are the savings, the
 # second checking, the certificate. Scored at account grain the condition was
 # true of 97.3% of the base, and the saturation guard rightly refused it.

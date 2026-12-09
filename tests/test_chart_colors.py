@@ -7,7 +7,7 @@ did; across the gaps BETWEEN bars, and above any bar top, it vanished. Every
 length -- only the ringed markers survived, and the legend swatch was blank too.
 
 The same mistake had a second form one layer down: the Enrollments VALUE LABELS
-on MRPC Performance vs Goal were white as well, so on Capital Bank 1502 the five
+on MRPC Performance vs Goal were white as well, so on 1502 the five
 zero-enrollment months -- which have no bar behind them -- printed white on white.
 
 Both fixed 2026-09-01. The line is now TEAL -- a colour that reads on the navy

@@ -132,7 +132,7 @@ def test_accounts_outside_the_base_are_separated_from_accounts_nowhere_in_the_od
 
     The deposits file is institution-wide; the base is not. Accounts in the
     file but outside the base are EXPECTED (savings, business, closed) -- on
-    RALLY that was 95,504 and it read as alarming. An account in the file that
+    Client 1100 that was 95,504 and it read as alarming. An account in the file that
     appears nowhere in the ODD at all is the real problem.
     """
     raw = _deposits(n=80)                      # A0..A79 deposit
@@ -172,7 +172,7 @@ def test_a_few_strays_do_not_trip_the_alarm():
 
 
 def test_windfalls_are_saturation_guarded_too():
-    """RALLY flagged 52.5% of matched accounts as windfalls and it reached the
+    """Client 1100 flagged 52.5% of matched accounts as windfalls and it reached the
     report, because the guard was wired to two of four signals."""
     rows = []
     for i in range(60):
@@ -601,7 +601,7 @@ def test_the_overdraft_chart_draws_the_rate_per_group():
 
 
 def test_a_duplicated_account_id_does_not_take_the_chapter_down():
-    """RALLY's ODD carries one account id on two rows. The extract check
+    """Client 1100's ODD carries one account id on two rows. The extract check
     already counts it; section C's join then raised 'cannot reindex on an
     axis with duplicate labels' and every deposit slide read 'no deposits
     file'. One bad row must cost one row, not the chapter."""
@@ -615,18 +615,18 @@ def test_a_duplicated_account_id_does_not_take_the_chapter_down():
     assert any("duplicate" in m for m in seen)
 
 
-# ---- the five that fired on most of RALLY's book (2026-09-10, #179) --------
+# ---- the five that fired on most of client 1100's book (2026-09-10, #179) --------
 
 def _payroll_and_noise(acct="P", pay=800.0, extra=()):
     """One account: a fortnightly payroll, 26 small transfers, and whatever
     `extra` adds as (date, amount). The whole-account median sits far below
-    the pay, which is what made refunds and windfalls fire on most of RALLY."""
+    the pay, which is what made refunds and windfalls fire on most of client 1100."""
     start = pd.Timestamp("2025-08-01")
     rows = []
     for k in range(26):
         rows.append([acct, start + pd.to_timedelta(14 * k, "D"), 1, pay])
     # More transfers than pay, on no rhythm -- gaps of 3 to 25 days in no
-    # order -- so the whole-account median is $20, as on RALLY.
+    # order -- so the whole-account median is $20, as on client 1100.
     day = 0
     for k in range(30):
         day += 3 + (k * 7 + k * k) % 23
@@ -637,7 +637,7 @@ def _payroll_and_noise(acct="P", pay=800.0, extra=()):
 
 
 def test_a_windfall_is_judged_against_the_dominant_stream():
-    """RALLY: 57% of accounts had a 5x 'windfall' because the whole-account
+    """Client 1100: 57% of accounts had a 5x 'windfall' because the whole-account
     median is a $20 transfer. Against the $800 payroll, $2,500 is a good
     month and $5,000 is an event."""
     raw = _payroll_and_noise(extra=[("2025-11-03", 2500), ("2026-05-04", 5000)])
@@ -648,7 +648,7 @@ def test_a_windfall_is_judged_against_the_dominant_stream():
 
 
 def test_a_refund_is_judged_against_the_dominant_stream():
-    """RALLY: 63% of matched accounts 'got a tax refund' -- any March credit
+    """Client 1100: 63% of matched accounts 'got a tax refund' -- any March credit
     over twice a $20 median. Twice the payroll is the bar."""
     raw = _payroll_and_noise(extra=[("2026-03-10", 1200)])
     assert pd.isna(S.income_shape(raw).set_index("acct").loc["P", "refund_amount"])
@@ -657,7 +657,7 @@ def test_a_refund_is_judged_against_the_dominant_stream():
 
 
 def test_a_recurring_stream_has_a_rhythm_not_just_a_size():
-    """RALLY: 41.5% of accounts showed 4+ 'recurring streams'. n_streams
+    """Client 1100: 41.5% of accounts showed 4+ 'recurring streams'. n_streams
     counted amount bins with four members; six $300 credits on random days
     are not a stream."""
     raw = _payroll_and_noise(extra=[("2025-09-02", 300), ("2025-10-19", 300),
@@ -667,7 +667,7 @@ def test_a_recurring_stream_has_a_rhythm_not_just_a_size():
 
 
 def test_an_employer_cohort_needs_four_credits_from_each_member():
-    """RALLY: 1,544 cohorts covering 99% of matched accounts. The four-credit
+    """Client 1100: 1,544 cohorts covering 99% of matched accounts. The four-credit
     floor was written `stream_n >= 4 & notna()`, which binds as
     `stream_n >= (4 & notna)` and floors at one."""
     raw = _deposits(60)                                   # same $1,000, same days
@@ -687,7 +687,7 @@ def test_an_employer_cohort_needs_four_credits_from_each_member():
 
 
 def test_overdrafts_by_rhythm_keep_no_deposit_accounts_apart():
-    """RALLY: 'not on a rhythm' overdrafted LESS than payroll accounts, which
+    """Client 1100: 'not on a rhythm' overdrafted LESS than payroll accounts, which
     inverted the hypothesis -- because the row held the 44,801 accounts with
     no deposits at all. Three rows, and the rates on the accounts the file
     actually describes."""
@@ -717,7 +717,7 @@ def test_coverage_table_declares_its_columns():
 # ---- B5: stream separation, and the B3 fix that depends on it -------------
 
 def _mixed_book(n=120, pay=800.0, paid_every=4):
-    """An account shaped like RALLY's: a steady payroll buried under the other
+    """An account shaped like client 1100's: a steady payroll buried under the other
     credits a real account carries. ~51 per account per year, as measured.
 
     Not every account gets a payroll -- one in `paid_every` receives only the
@@ -745,13 +745,13 @@ def _mixed_book(n=120, pay=800.0, paid_every=4):
 
 
 def test_a_payroll_is_invisible_to_a_whole_account_cv():
-    """The defect, pinned. RALLY: 48.9% rhythmic, 4.6% amount-consistent."""
+    """The defect, pinned. Client 1100: 48.9% rhythmic, 4.6% amount-consistent."""
     from ti.core.deposits import streams as S
 
     book = _mixed_book()
     whole = B.cadence(book)
     # The point is that the mixture pushes the CV past the threshold, not how
-    # far past. On RALLY 81.8% of accounts landed above 0.50; here the median
+    # far past. On client 1100 81.8% of accounts landed above 0.50; here the median
     # is ~0.41 against a 0.25 threshold, and that is enough to hide the payroll.
     assert whole["amount_cv"].median() > B.RECURRING_CV
     assert whole["probable_direct_deposit"].mean() < 0.05, (
@@ -816,7 +816,7 @@ def test_a_junk_threshold_falls_back_and_warns():
 
 
 def test_a_short_transaction_load_refuses_the_competition_slide():
-    """RALLY ran nine of twelve months at a third of the file, and the three
+    """Client 1100 ran nine of twelve months at a third of the file, and the three
     healthy months made the shortfall look seasonal. A deposit-against-
     competitor figure on that is wrong, not merely small."""
     from ti.deck import deposit_slides as D

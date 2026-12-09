@@ -11,7 +11,7 @@ Two things about this source drive everything downstream:
   * **A count can be NULL**, and a client can be absent entirely. CashPlease clients
     who are not on ILS have no row here at all. Neither case is a zero.
   * **`Last Updated On` is per client and some are badly stale** — the 2026-08-27
-    send still carried 1044 Trustmark from 2026-04-09. A denominator four months old
+    send still carried 1044 from 2026-04-09. A denominator four months old
     is not wrong, but it is not current either, and a rate built on it has to say so.
     The staleness is carried through to the deck rather than dropped here.
 
@@ -24,8 +24,8 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
-# '1002 - Republic Bank        236054      08/21/2026'
-# The separator varies: '1840- FNB Kentucky' and '1842-bankcda' both appear.
+# '1002 Bank        236054      08/21/2026'
+# The separator varies: '1840- FNB Kentucky' and '1842-Client 1842' both appear.
 ROW = re.compile(
     r"^(?P<cid>\d+)\s*-\s*(?P<name>.+?)\s{2,}"
     r"(?P<count>NULL|[\d,]+)\s*"

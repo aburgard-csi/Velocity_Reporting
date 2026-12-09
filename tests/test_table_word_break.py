@@ -1,5 +1,5 @@
 """validate_deck.table_word_break_findings: a single word wider than its table cell breaks mid-word and FAILs
-(Aaron, 2026-11-16, Dannemora FCU's eligibility table: "Open/Activ" over "e")."""
+(Aaron, 2026-11-16, client 1781's eligibility table: "Open/Activ" over "e")."""
 import os
 import sys
 
@@ -62,7 +62,7 @@ def grown_deck(text, bar_top):
 
 
 def test_a_table_grown_into_the_bar_below_fails():
-    # Dannemora's appendix: a wrapped return pushed the last overrides under the Trend Settings bar
+    # Client 1781's appendix: a wrapped return pushed the last overrides under the Trend Settings bar
     f = V.table_growth_overlap_findings(grown_deck("minus Outstanding Loan Amount and more words", 2.65))
     assert f and f[0][0] == "FAIL"
 

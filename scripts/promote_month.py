@@ -110,7 +110,7 @@ def client_folder(arch, client_id, client_name=""):
     `Outputs/Archive/<id>` before that; the folders were moved on 2026-10-15.
 
     The id is the key. Delivery names differ between programs (the CashPlease module
-    for 1539 says "Marine Federal Credit Union", the Executive Review "Marine FCU"), so
+    for 1539 says "Client 1539 Federal Credit Union", the Executive Review "Client 1539"), so
     naming the folder from each deck would split one client across two folders. The
     first name wins and every later deck for that id lands beside it. An existing folder
     is reused: in the CSM's archive first, else wherever it still sits under the root

@@ -4,7 +4,7 @@ Two ICS slides face each other and both name the highest referral month. Each
 called `max()` independently, and `max()` takes the FIRST maximum — so the first
 time a month landed level with an earlier one, "The Power of Referrals" said
 "August was the highest of the last 14 months at 52" while "Referral Trend" said
-"peak 52 in Jul'26" (True Sky 1676, Aug 26 = Jul 26 = 52; Aaron, 2026-09-09).
+"peak 52 in Jul'26" (1676, Aug 26 = Jul 26 = 52; Aaron, 2026-09-09).
 
 Both captions now read `peak_month`, so they cannot diverge again.
 """
@@ -25,7 +25,7 @@ def test_a_clear_high_is_named():
 
 
 def test_a_tie_names_the_latest_month_and_reports_the_tie():
-    """True Sky's actual series: Jul 26 and Aug 26 both 52, August last."""
+    """Client 1676's actual series: Jul 26 and Aug 26 both 52, August last."""
     values = [8, 18, 14, 7, 7, 16, 14, 20, 28, 40, 34, 39, 52, 52]
     i, tied = peak_month(values)
     assert i == 13            # Aug 26, the LATEST month at the high

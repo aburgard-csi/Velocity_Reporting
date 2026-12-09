@@ -1,0 +1,17 @@
+{
+  "_about": "Synthetic stand-in for <RPE_DATA_ROOT>/client_names.json (never in git). Names here are made up or 'Client <id>'.",
+  "cashplease_sheet_names": {
+    "9101": "Sample Harbor Federal Credit Union",
+    "9102": "Sample Ridge Savings Association",
+    "9103": "Sample Lakes Bank and Trust Company",
+    "9104": "Sample Plain Credit Union"
+  },
+  "reference_clients": [
+    "Client 1539",
+    "Client 1038",
+    "Client 1705",
+    "Client 1549",
+    "Client 1437"
+  ],
+  "reference_aliases": []
+}

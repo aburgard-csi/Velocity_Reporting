@@ -35,6 +35,18 @@ the share). The unit suite and CI read `tests/fixtures/clients_roster.md`, the s
 "Client <id>" for every name, set by `tests/conftest.py` through `RPE_ROSTER`. In code, tests, docs,
 CHANGELOG entries and commit messages, a client is named by its id.
 
+The names the CODE needs are in `<RPE_DATA_ROOT>/client_names.json`, read through
+`rpe_env.client_names()` (`RPE_CLIENT_NAMES` replaces the path; the suite reads
+`tests/fixtures/client_names.json`): `cashplease_sheet_names` (the full names of CashPlease weekly
+tabs cut at 30 characters, for `cp_extract`), `reference_clients` and `reference_aliases` (for
+`validate_deck`'s reference-client checks), `leak_check_aliases` (short forms) and `leak_check_allow`
+(strings that contain a client's name but are not about the client, such as "AUSTIN TX" in a merchant
+descriptor). `validation/name_leaks.py`, a step of `qa_all.py`, fails on any client name in a file
+git tracks. A distinctive name counts anywhere; a name made only of generic words ("Capital Bank")
+counts only beside its own id, since alone it is as likely to be a competitor in a descriptor. It
+reads the names from the share, so off the VPN and in CI it is SKIPPED and the gate says so: CI cannot
+catch a name a branch adds.
+
 **The pipeline root is `\\PADMIS105\Velocity_company\CSM_Reporting\` on the CSI share,
 and it is the ONE copy (Aaron, 2026-09-14)** — one place for every CSM's imports, exports
 and project files, now that the pipeline covers all five CSMs' books. Point
@@ -113,7 +125,7 @@ includes the old flat folder, so a file dropped there by hand is still found.
 | The ILS kickoff one-time data extract, one folder per client: `<id>_OneTimeData_<yyyymmdd>.csv` or `.xlsx` (James Gilmore, 2026-10-27). Read only by `build/ils_pipeline/kickoff_input.py`; not scanned by the watch | `Inputs/ILS Kickoff/<id>/` |
 | The clients' finished **ILS Program Analysis reviews**, one folder per client: `<id>/<id>-<yyyy.mm>-ILS-<Client> ILS Review.pdf` (Aaron, 2026-11-06: "put ILS review PDFs on the share"). `scripts/land_ils_reviews.py --from <the Clients library>` copies the newest review per client from its `ILS Delivery` folder (copy-only, an older review stays beside a newer one) and reads it into `Build Artifacts/ils_analysis/review_packs/<id>_ils_review.json`, so a CSM's PC reads the pack and parses no PDF; a review whose tables do not reconcile is landed and reported with no pack. Read only by Live Review's ILS section; not scanned by the watch | `Inputs/ILS Reviews/<id>/` |
 | The REMS (Reg E Management Solution) responses report: the result of `sql/rems_responses_report.sql` (one row per client per month: responses, opt-ins, opt-in rate), saved by a person as `rems_responses <YYYY-MM-DD>.csv` (Aaron, 2026-11-03). It holds every client, so it feeds both a client's REMS section and the peer comparison. Read only by Live Review (`peer_pool.rems_rows`); not scanned by the watch | `Inputs/REMS/` |
-| Clients' **GL data and NSF / OD performance tracking spreadsheets**, emailed to us (Aaron, 2026-11-03): a monthly GL sheet (`FSB Michigan GL.xlsx`) or the ILS "NSF Performance Tracking Workbook". `scripts/gl_data_ingest.py` folds them into **`gl_data.json` in this folder, one table for every client** (keyed by client id, a source per spreadsheet), and `--archive` moves each one that was placed on a client to `_Archive/<id> <client>/`; `aliases.json` maps a file name to a client when it does not start with the client number. Kept to validate our own figures against; not read by any deck yet; not scanned by the watch | `Inputs/GL Data/` |
+| Clients' **GL data and NSF / OD performance tracking spreadsheets**, emailed to us (Aaron, 2026-11-03): a monthly GL sheet (`Client 1204 GL.xlsx`) or the ILS "NSF Performance Tracking Workbook". `scripts/gl_data_ingest.py` folds them into **`gl_data.json` in this folder, one table for every client** (keyed by client id, a source per spreadsheet), and `--archive` moves each one that was placed on a client to `_Archive/<id> <client>/`; `aliases.json` maps a file name to a client when it does not start with the client number. Kept to validate our own figures against; not read by any deck yet; not scanned by the watch | `Inputs/GL Data/` |
 | The FedFis institution profile of every ILS client (headquarters, assets, branches, regulator, Fed district, core, ILS go-live, version and contract dates, and the warehouse's active DDA count): the result of `sql/ils_fi_profile_all_clients.sql`, run in the analytics warehouse by a person with that access and saved as `fi_profile <YYYY-MM-DD>.csv` (Aaron, 2026-12-01: "I believe slide 28 comes from FedFis"). The newest file wins. Read only by the ILS analysis deck's profile slide (`ils_review/fi_profile.py`); not scanned by the watch | `Inputs/ILS FI Profile/` |
 | ICS / MRPC client sheets from the VIP dashboards | `Inputs/VIP Data/<PROGRAM>/<id>-<Name>/<id>_<program>.json` |
 | Build evidence (figure sidecars) — NOT deliverables | `Build Artifacts/` |
@@ -204,7 +216,7 @@ python3 build/assemble_combined.py [--ars <ars.pptx>] [--ics <ics.pptx>] [--mrpc
 
 Any two or more programs make a combined deck. **`--ars` is no longer required** (Aaron,
 2026-09-01): the first program present in `BASE_PRECEDENCE` (ARS, ICS, CP, MRPC) supplies
-the shared shell and Questions/Contact, so 1632 WesBanco and 1734 Altamaha assemble as
+the shared shell and Questions/Contact, so 1632 and 1734 assemble as
 **ICS-CP** with no ARS at all. The ARS Appendix stays ARS-only — a deck with no ARS section
 has no appendix. `--ics` / `--mrpc` / `--cashplease` are optional, so the same tool builds
 a two-program deck:
@@ -258,9 +270,9 @@ add the row, never fall back to another CSM. Standalone ICS decks add the ICS pr
 - `<PROGRAM>` is one of `ARS`, `ICS`, `MRPC`, `CP`, or the included tags joined in
   section order for a combined deck (`ARS-ICS-MRPC`, `ICS-CP`, `ARS-ICS-MRPC-CP`).
 - `<yyyy.mm>` is the data/period month, e.g. `2026.07`.
-- Examples: `1204-2026.08-ARS-FSB Michigan ARS Results.pptx`,
-  `1705-2026.08-ICS-CoastLife Credit Union ICS Results.pptx`,
-  `1075-2026.08-ARS-ICS-MRPC-Austin Bank Results.pptx` (combined; Aaron 2026-08-27).
+- Examples: `1204-2026.08-ARS-Client 1204 ARS Results.pptx`,
+  `1705-2026.08-ICS-Client 1705 ICS Results.pptx`,
+  `1075-2026.08-ARS-ICS-MRPC-Client 1075 Results.pptx` (combined; Aaron 2026-08-27).
 
 **Templates — build from the shell, never from a client deck (Aaron, 2026-08-29).** Each
 program is BUILT by its builder from the stripped per-program template in the repo's
@@ -271,7 +283,7 @@ numbers. The builder takes that shell as its first argument and populates every 
 the data pack.
 
 **No deck is ever cloned from another client's finished deck.** The older recipe cloned the
-latest Marine FCU (1539) results deck and swapped its content; that is retired. Cloning a
+latest 1539 results deck and swapped its content; that is retired. Cloning a
 client deck carries that client's numbers, captions, branch names and speaker notes into the
 next client's file, and every one of those has leaked in practice — it is the mechanism
 behind the reference-leak rule below and behind `validate_deck.py`'s
@@ -315,7 +327,7 @@ standalone and then drifted.
 
 The ODD optimizer is `scripts/oddd_optimize.py`; the validator is `validation/validate_deck.py`.
 Superseded one-offs, the deprecated pre-`build_ars_gen` ARS recipe (`build_gen`/`build_gen_b`/
-`build_swipepct`/`style_tables`/`swap_imgs`), backups (`*_orig`), and the old combined-Marine
+`build_swipepct`/`style_tables`/`swap_imgs`), backups (`*_orig`), and the old combined-Client 1539
 helpers were left OUT of this repo (they remain in the pipeline `archive/`) — nothing here
 imports them, and nothing should. See `build/README.md`. Requires python-pptx, matplotlib, openpyxl, Pillow.
 
@@ -400,7 +412,7 @@ FAILs any deck whose closing line names a different month or client than the cov
 **A slide with no data is left out, and said so — never zeroed (Aaron, 2026-11-22: "skip a slide if it
 doesn't have data").** This REPLACES "Missing source data is stated" and "Never drop slides automatically",
 under which a slide whose data the extract did not carry stayed in the deck with a sentence saying so
-(Brooks Bank's Responder Age Profile: "Date of birth is not carried in this client's data extract..."). Now:
+(Client 1537's Responder Age Profile: "Date of birth is not carried in this client's data extract..."). Now:
 
 - **The slide is not in the deck.** A 0%, an empty chart or a stand-in figure is still never drawn.
 - **Never silent.** Each one is printed to the build log as `slide left out (no data): <title> - <why>`.
@@ -440,10 +452,10 @@ name, ODD extract + pull stamp, and workbook filename — never the reference/te
 client. The builders derive these per-client from the data pack (`oddd_metrics.json`
 `source_file`/`latest_month`, plus the client id and name); do not hardcode them. This is a
 real defect that has shipped before: `build/ars_pipeline/build_ars_gen.py` defaulted its
-`ODD_SRC`/`WB_SRC` to CoastLife 1705, so every client's deck inherited CoastLife source
+`ODD_SRC`/`WB_SRC` to 1705, so every client's deck inherited client 1705 source
 notes (fixed 2026-07-24 — now derived, with env overrides `ARS_ODD_SRC` / `ARS_WB_SRC` /
 `ARS_WB_FILE`). **Verify every build:** grep the finished deck's notes for the reference
-client (e.g. "CoastLife", "1705") — zero hits required — and confirm the notes carry the
+client (e.g. "Client 1705", "1705") — zero hits required — and confirm the notes carry the
 correct client id, pull stamp, workbook name, and MM-vs-SM tab wording before delivery.
 
 **Standardized category values (every build, every client).** These mappings apply to all
@@ -458,7 +470,7 @@ so every build reads the same — never invent a mapping:
   surfaces as unmapped).
 
 - **Status CODE fallback** (Aaron, 2026-08-28) — not every core populates `Stat Desc`.
-  1549 Wellworth fills `Stat Code` and leaves `Stat Desc` BLANK on every non-open account
+  1549 fills `Stat Code` and leaves `Stat Desc` BLANK on every non-open account
   (18,274 of 50,218 rows). `oddd_optimize.STAT_CODE_MAP` is the one place that mapping
   lives: **`O`/`A` → Open, `C` → Closed, `X` → Charged Off**. The description still wins
   whenever it carries text; the code is consulted only when it is blank.
@@ -485,7 +497,7 @@ leverage, seamless, delve, and the banker-deck list — engine, lever, lift (as 
 companion, seasoned book, annuity. No superlatives or unsupported higher/lower claims.
 
 **Comparisons use complete months only (Aaron, 2026-09-17).** "Don't calculate YoY or
-comparisons on partial months, only use complete months." Marine FCU 1539's 2026.09 NSF/OD
+comparisons on partial months, only use complete months." 1539's 2026.09 NSF/OD
 slide said "-98% Items YoY (Aug 25 → Aug 26)": the extract was pulled 09/04/26 with whole
 August swipes and spend, but only 390 NSF/OD items for August against 19,451 in July.
 
@@ -493,13 +505,13 @@ August swipes and spend, but only 390 NSF/OD items for August against 19,451 in 
 incomplete for a MEASURE when the data was pulled before it ended (the ODD member's
 `(MMDDYY_HHMMSS)` stamp, a weekly's "Report Generated" date, a VIP sheet's `data_pull`), or
 when its total is below half the median of the six months before it (trailing months only,
-at most two, baseline median 50 or more). Completeness is per measure: Marine's August is
+at most two, baseline median 50 or more). Completeness is per measure: Client 1539's August is
 complete for swipes and spend and incomplete for NSF/OD.
 
 - Every YoY, month-over-month, latest-month tile, trend endpoint and trailing window uses the
   last complete month of the measures it reads. A computation that reads several measures
   (the swipe-tier window, before/after) uses months complete in all of them.
-- **A month that collapses in the MIDDLE of an extract is left out too (2026-10-13).** Marine's Aug 2026
+- **A month that collapses in the MIDDLE of an extract is left out too (2026-10-13).** Client 1539's Aug 2026
   NSF/OD (390 items against about 19,000) stopped being a trailing month when September loaded and passed as
   complete. `month_complete` now reports `interior` gaps (below half the baseline median, at most two months,
   followed by recovery); read `usable_months(months, result)`, never `months[:complete]`, so a gap is skipped.
@@ -515,7 +527,7 @@ complete for swipes and spend and incomplete for NSF/OD.
   ("Jan–Sep 25 → Jan–Sep 26") and the notes carry both sums. Every month of both windows must
   be complete, else the tile reads n/a — never a partial sum passed off as a year. A new YoY
   tile follows the same rule. **When the series does not reach back to January of the prior
-  year, the spend tile falls back to like for like** (Aaron, 2026-10-15, Brooks Bank, whose
+  year, the spend tile falls back to like for like** (Aaron, 2026-10-15, client 1537, whose
   Key Trends start Feb 2025): the longest run of months ending at the last complete month that
   both years carry, at least three, labelled "Spend YoY, like for like" with the caption naming
   the window ("Feb–Sep 25 → Feb–Sep 26") — the `spend_trend` rule. Fewer than three matching
@@ -545,7 +557,7 @@ synthetic ODD fell 3.0% and still said "rise". Both now follow the data
 (`build_ars_gen.py` slide 11, `ticket_chart.py`), as does the chart title above the bars.
 
 **A claim with no figure behind it is not checkable.** "NSF/OD activity stayed roughly
-flat" shipped in Marine FCU commentary while NSF/OD had risen 27% (0.40 -> 0.50 per
+flat" shipped in client 1539 commentary while NSF/OD had risen 27% (0.40 -> 0.50 per
 responder per month) in the extract that slide was built from. Nothing contradicted it
 because nothing had to: the clause carried no number. State the figures, or do not make
 the claim.
@@ -574,7 +586,7 @@ The Executive Summit one-pagers are a separate, non-monthly delivery — see
 | ICS | Monthly | **The ICS deck ships monthly like the other two (Aaron, 2026-08-31)** — what is quarterly is the WORKBOOK, not the delivery. Referrals come from VIP monthly. **Financial detail ships ONLY when the ICS workbook is for the deck's own period (Aaron, 2026-08-28).** This REPLACES the previous carry-forward rule: a monthly build used to carry the last workbook's financial sections forward, which kept them auditable in the source notes but dated them as current on the slide face — 1537 and 1676 both stamped "PTD · August 2026" on figures from 2026.06 and 2026.07 workbooks. The builder now resolves the newest ICS workbook for the client through `rpe_env.report_dirs()` (`Inputs/ICS Workbooks/`, and the legacy flat folder) and, if its period differs from the deck's, omits the workbook-driven sections entirely. Referrals, Referral Trend, Results by Branch and the education slides are unaffected. Missing-section guard still stops a build whose data sheet was never populated. |
 
 **ICS before the first workbook — referrals-only builds (Aaron, 2026-08-27).** A client can be
-live on ICS and generating referrals before their first ICS workbook ever lands (Wellworth 1549).
+live on ICS and generating referrals before their first ICS workbook ever lands (1549).
 Their VIP referral data is real and worth showing, so build the ICS deck with:
 
 ```

@@ -85,7 +85,7 @@ def _pct(n, d, digits=1):
 def _key(series) -> pd.Series:
     """The join key, upper-cased on both sides.
 
-    RALLY's deposits file carries the account hash in upper-case hex. If the
+    Client 1100's deposits file carries the account hash in upper-case hex. If the
     ODD spells the same hash any other way the join silently matches nothing,
     and every account then reads as having no deposits -- indistinguishable
     from a finding.
@@ -121,7 +121,7 @@ def _join(base: pd.DataFrame, full: pd.DataFrame, raw, out: dict,
     number doing two incompatible jobs. The deposits file covers the whole
     institution -- savings, business, closed -- while this chapter scores the
     eligible base. Measuring the file against the base therefore produced a
-    huge count (95,504 on RALLY) that looks alarming and means nothing: those
+    huge count (95,504 on client 1100) that looks alarming and means nothing: those
     accounts are supposed to be outside the base.
 
     The number that CAN mean something is file accounts found nowhere in the
@@ -207,7 +207,7 @@ def _behaviour(raw, asof, base_keys, out: dict, warn, cfg) -> None:
                                       "pct_of_matched"]
     out["dep_recurring_cv_threshold"] = B.RECURRING_CV
 
-    # B5, and the fix for B3. RALLY runs 51 credits per account per year, so a
+    # B5, and the fix for B3. Client 1100 runs 51 credits per account per year, so a
     # single CV across all of them cannot see a payroll through the mixture:
     # 48.9% of accounts were rhythmic and only 4.6% passed the amount test.
     # The verdict is now asked of the account's dominant stream.
@@ -268,7 +268,7 @@ def _behaviour(raw, asof, base_keys, out: dict, warn, cfg) -> None:
     wind = wind[_key(wind["acct"]).isin(set(base_keys))]
     if len(wind):
         has = wind["n_windfalls"].fillna(0) > 0
-        # Guarded like every other rate here. On RALLY this fired on 52.5% of
+        # Guarded like every other rate here. On client 1100 this fired on 52.5% of
         # matched accounts, which is not a windfall, it is a median dragged
         # down by small credits -- and it reached the report unchecked because
         # the guard was wired to only two of four signals.
@@ -470,7 +470,7 @@ def _liquidity(base, book_keys, streams_frame, out: dict, cfg) -> None:
         steady = streams_frame.set_index(idx)["probable_direct_deposit"]
         mapped = book_keys.map(steady).astype("boolean")
         # Three populations, not two. 'Not on a rhythm' once held every
-        # account the file never mentioned -- 44,801 on RALLY, mostly
+        # account the file never mentioned -- 44,801 on client 1100, mostly
         # secondary accounts that rarely overdraft -- and the comparison read
         # backwards. An account with no deposits is its own row.
         in_file = mapped.notna()
@@ -681,7 +681,7 @@ def _employers(raw, base_keys, out: dict, cfg) -> None:
     joined = shape.merge(streams[["acct", "stream_median", "stream_n"]],
                          on="acct", how="inner")
     # Parenthesised: `>= 4 & notna()` binds as `>= (4 & notna)`, which is
-    # `>= 1`, and RALLY read 99% of matched accounts as sharing an employer.
+    # `>= 1`, and client 1100 read 99% of matched accounts as sharing an employer.
     joined = joined[(joined["stream_n"] >= B.MIN_DEPOSITS_FOR_CADENCE)
                     & joined["pay_dom"].notna()]
     if not len(joined):
@@ -792,7 +792,7 @@ def _competition(txn: dict | None, out: dict, warn) -> None:
 
     REFUSES when the transaction load was short. A deposit-against-competitor
     figure drawn on a third of the file is not a smaller version of the
-    finding, it is a different and wrong one, and on RALLY nine of twelve
+    finding, it is a different and wrong one, and on client 1100 nine of twelve
     months were short while the three healthy ones made it look seasonal.
     """
     if not txn:
@@ -978,7 +978,7 @@ def _unique_accounts(base: pd.DataFrame, warn) -> pd.DataFrame:
     """The base with one row per account id.
 
     Every section here aligns the deposits file to the book on the account
-    key. A duplicated id in the ODD -- RALLY's carries one -- makes that
+    key. A duplicated id in the ODD -- client 1100's carries one -- makes that
     alignment raise 'cannot reindex on an axis with duplicate labels', and
     the whole chapter then read as 'no deposits file'. The extract check
     already reports the duplicate; this keeps the first row and says so,

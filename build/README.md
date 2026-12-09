@@ -36,9 +36,9 @@ in place (peak memory ~1.3GB; largest client ~42s).
 ## archive/ — retired, do not call
 
 `../archive/` holds superseded code (see `../archive/MANIFEST.md`): per-client one-offs,
-old Marine polish scripts, the deprecated pre-`build_ars_gen` ARS recipe
+old client 1539 polish scripts, the deprecated pre-`build_ars_gen` ARS recipe
 (`build_gen`/`build_gen_b`/`build_swipepct`/`style_tables`/`swap_imgs`), `*_orig` backups,
-a duplicate validator, and the old combined-Marine helpers. Nothing in the live pipelines
+a duplicate validator, and the old combined-Client 1539 helpers. Nothing in the live pipelines
 references it; restore with a move-back if ever needed.
 
 ---
@@ -46,8 +46,8 @@ references it; restore with a move-back if ever needed.
 ## ARS SM vs MM revenue models (base_tab_extract.py)
 
 **SM vs MM are two ARS revenue-calculation models, not broken-vs-working:**
-- **MM model** (lift-matrix): revenue in the month-end "MM" tabs. Marine, FNBT. Standard pipeline reads MM tabs.
-- **SM model** (split **Interchange + NSF**, computed on the individual mailing tabs): older clients. Sugar River 1038. Its MM tabs are legitimately blank — expected, not a defect, nothing to report to the data team.
+- **MM model** (lift-matrix): revenue in the month-end "MM" tabs. Client 1539, FNBT. Standard pipeline reads MM tabs.
+- **SM model** (split **Interchange + NSF**, computed on the individual mailing tabs): older clients. 1038. Its MM tabs are legitimately blank — expected, not a defect, nothing to report to the data team.
 
 Detect: if `Executive Financials MM!B4 == "Bank Name"` (or header month is 2007/2008), it's an SM-model workbook → use this extractor.
 

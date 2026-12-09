@@ -40,7 +40,7 @@ from rpe_env import use_font
 # notes that MUST be replaced.
 _MODULE_NOTED = []
 # Figure provenance. The swap gate below catches a swap that matched NOTHING;
-# this catches two swaps that both landed and disagree — the Wellworth 1,077 vs
+# this catches two swaps that both landed and disagree — the client 1549 1,077 vs
 # 1,026 defect, where four slides filtered a historical mailing's responders
 # through the current eligibility snapshot. Naming a measure is opt-in and only
 # worth doing where the same measure reaches more than one slide.
@@ -50,7 +50,7 @@ from brand import (NAVY as _BNAVY, MUTED as _BMUTED, TEAL as _BTEAL)
 M = json.load(open(METRICS, encoding="utf-8")); B = json.load(open(BASEJ, encoding="utf-8")); L = json.load(open(LIFTJ, encoding="utf-8")); O = json.load(open(ODDDJ, encoding="utf-8"))
 # MM path = the lift matrix actually carries VALUES; else SM = monthly summary.
 # Testing the list alone was wrong: an unpopulated Lift Matrix MM tab still yields
-# row labels with all-None cells (1549 Wellworth), which read as truthy and routed
+# row labels with all-None cells (1549), which read as truthy and routed
 # a client with no lift matrix down the MM path — it then died on rev['26 Plus'].
 MM = any(isinstance(v, (int, float)) for row in (L.get('matrix_rows') or [])
          for v in row[1:])
@@ -93,7 +93,7 @@ _startkey = (_last.year*12 + (_last.month-1)) - (B['months']-1)
 START = str(_startkey // 12)
 # The ONE ratio, printed the ONE way: the same value and formatter the ARS Financial
 # Performance P&L uses, so the divider, the overview bullets and the P&L cannot disagree
-# (True Sky read 2.1 : 1 on the divider and 2.2 : 1 on the P&L, 2026-10-12).
+# (Client 1676 read 2.1 : 1 on the divider and 2.2 : 1 on the P&L, 2026-10-12).
 from revenue_guarantee_slide import ratio_text as _ratio_text, ratio_of as _ratio_of
 prof = _ratio_text(_ratio_of(B))
 ltd_rev = m2(B['ltd_revenue']); ltd_profit = m2(B['ltd_profit'])
@@ -151,7 +151,7 @@ _sp_cur, _sp_prior = _spend_ytd(_ld.year), _spend_ytd(_ld.year - 1)
 SPEND_YOY_WIN = (_spend_ytd_label(_ld.year - 1), _spend_ytd_label(_ld.year))
 SPEND_YOY_LABEL = "Spend YTD YoY"
 # LIKE FOR LIKE when the series does not reach back to January of the prior year (Aaron,
-# 2026-10-15, Brooks Bank: "how do we have NSF YoY but not Debit card spend?" — the workbook's
+# 2026-10-15, client 1537: "how do we have NSF YoY but not Debit card spend?" — the workbook's
 # Key Trends start in Feb 2025, so Jan–Sep 25 had no January and the tile read n/a while the
 # NSF/OD tile, read from the ODD, did not). The same rule as the spend_trend slides
 # (2026-10-12): the months of this year to date that the prior year also carries, the longest
@@ -280,7 +280,7 @@ if ODD:
     NEWWIN_TEXT = f"{_start:%b %Y} – {_end:%b %Y}"
     # Point-in-time label for every "as of" caption. The template carries the
     # REFERENCE client's month (June 2026) in a dozen captions the builder never
-    # swapped, so Wellworth shipped "Monthly debit spend (June 2026)" and
+    # swapped, so client 1549 shipped "Monthly debit spend (June 2026)" and
     # "opt-in status as of June 2026" on a Jul 2026 extract (Aaron, 2026-08-28).
     AS_OF_LONG = f"{_lm:%B %Y}"      # July 2026
     AS_OF_SHORT = f"{_lm:%b %Y}"     # Jul 2026
@@ -327,7 +327,7 @@ else:
     if _val: _ax.axhline(_avg,ls='--',color=_OR,lw=2,zorder=2)
     # Bar labels sit above their bar, so a bar near the average has its label
     # crossing the dashed avg line — the dash struck straight through "$284K",
-    # "$282K" and "$298K" on Austin (Aaron, 2026-08-29). A white halo lets the
+    # "$282K" and "$298K" on client 1075 (Aaron, 2026-08-29). A white halo lets the
     # line pass BEHIND the number instead of through it; zorder keeps it there.
     _halo=dict(boxstyle='square,pad=0.12', facecolor='white', edgecolor='none')
     for _i,_v in enumerate(_val):
@@ -461,7 +461,7 @@ def set_table(slide, rows, trim=False):
 
     trim=True drops any template rows the client's data doesn't reach. Without it a
     client with fewer rows than the template ships the reference client's numbers in
-    the remainder — 1549 Wellworth has one mailing and its Mailing Response Summary
+    the remainder — 1549 has one mailing and its Mailing Response Summary
     carried eleven of Union Financial's mailings below it (found 2026-08-20).
     """
     t = tables(slide)[0]
@@ -478,7 +478,7 @@ def set_table(slide, rows, trim=False):
             t._tbl.remove(tr)
     # Surplus COLUMNS are the same defect as surplus rows and had no guard: the loop
     # above writes only as many columns as the data has, so any extra template column
-    # keeps the REFERENCE client's value. 1549 Wellworth has 5 activity months against
+    # keeps the REFERENCE client's value. 1549 has 5 activity months against
     # the template's 11, and its take-rate-by-branch table shipped Apr/May/Jun and a
     # second Cards/Elig/Take% block from Union Financial — the months appeared twice
     # and looked like a rendering artefact (Aaron, 2026-08-28). A partial column write
@@ -811,7 +811,7 @@ set_table(S[11], rows, trim=True)
 
 # ============================ SLIDE 14 — Latest Mailer
 repl(S[13], {"ARS Response — Apr 2026 Mailer": f"ARS Response — {lm} Mailer"})
-# The Wellworth defect lived exactly here: these three figures also appear in
+# The client 1549 defect lived exactly here: these three figures also appear in
 # the captions below and on slide 15, and the Reach/Depth/Ranking/Sustained
 # slides counted the SAME mailing's responders through a different cohort. Named
 # so the sidecar can assert one value per measure across every slide.
@@ -868,7 +868,7 @@ _bbwm = f"{_bbw} month" + ("s" if _bbw != 1 else "")
 _bawm = f"{_baw} month" + ("s" if _baw != 1 else "")
 _BAWIN = f"{_bbw}-month pre-mailing baseline vs. the {_bawm} after the mailing"
 # "NSF/OD activity stayed roughly flat" was CANNED, and it sat beside the NSF/OD panel
-# of this very chart. It is the sentence behind the Marine FCU correction and Aaron's
+# of this very chart. It is the sentence behind the client 1539 correction and Aaron's
 # +/-2% rule (2026-08-31): a claim with no figure is not checkable, so it carried none
 # and nothing contradicted it while NSF/OD had risen 27%. Derived now, with the figures.
 _nb0 = M.get('ba_nsf_before', 0); _na0 = M.get('ba_nsf_after', 0)
@@ -904,7 +904,7 @@ repl(S[17], {"$644/mo before vs $1,027 after (+59%)": f"${M['ba_spend_before']:,
 _nu = M['ba_split_headline']['nu']; _th = M['ba_split_headline']['th']
 def _grpline(g, label):
     """A Non-User's baseline is near zero by definition, so a percentage off it is
-    meaningless — Wellworth's NU cohort computes to +9,018% off a $13 baseline. Below a
+    meaningless — client 1549's NU cohort computes to +9,018% off a $13 baseline. Below a
     $25 baseline the line states the dollar movement instead (Aaron, 2026-08-28)."""
     if not g['n']:
         return f"{label}: no mailing in this window had enough respondents to report."
@@ -1194,7 +1194,7 @@ if MISSES:
     raise SystemExit(2)
 
 # ---- series-span captions ------------------------------------------------------
-# These name a HISTORICAL RANGE and a month count, both template literals. Wellworth
+# These name a HISTORICAL RANGE and a month count, both template literals. Client 1549
 # has three months of activity and its deck claimed "Jul 2023 – Jun 2026 (36 months)"
 # (Aaron, 2026-08-28). Each is derived from the series it describes, so a short
 # extract states its real span instead of the reference client's.
@@ -1388,8 +1388,8 @@ except Exception as e:
 
 # ---- 2b. Source note on every slide ----
 # Per-client source strings — DERIVED from the data pack; never hardcode a client.
-# Regression guard: this block previously defaulted to CoastLife 1705, which leaked
-# CoastLife source notes into every client\'s deck. Each deck must name ITS OWN client.
+# Regression guard: this block previously defaulted to 1705, which leaked
+# Client 1705 source notes into every client\'s deck. Each deck must name ITS OWN client.
 import re as _re_src, datetime as _dt_src, os as _os_src
 _odd_csv = str(O.get("source_file") or (os.path.basename(ODD) if ODD else "")).strip()
 _m_src = _re_src.search(r"\((\d{6}_\d{6})\)", _odd_csv)
@@ -1534,7 +1534,7 @@ for _sl in _S2:
 
 # Per-mailing respondent counts for the by-Offer slide. They used to sit under each
 # x-axis label as "(n=...)", which was unreadable the moment a client had more than a
-# handful of mailings (Sugar River 1038 has fifteen). The chart drops them; the notes
+# handful of mailings (1038 has fifteen). The chart drops them; the notes
 # keep them, so the figure behind every bar is still auditable (Aaron, 2026-08-28).
 _bas = M.get('before_after_split') or []
 if _bas:
@@ -1820,7 +1820,7 @@ if _pers and _tot and _pers!=_tot:
             _r.font.name="Calibri"; _r.font.size=Pt(11); _r.font.color.rgb=_TICK_RGB
             break
 
-# QA finalize pass (mirrors the reviewed CoastLife fixes so the batch inherits them)
+# QA finalize pass (mirrors the reviewed client 1705 fixes so the batch inherits them)
 def _in(v): return Emu(v).inches if v is not None else None
 for _sl in prs.slides:
     for _sh in _sl.shapes:
@@ -1874,7 +1874,7 @@ for _si,_sl in enumerate(prs.slides):
         _ins=(_t>5.7 and _l<6.5 and _w>3.2)
         if _sel or _ins: _std(_sh)
 
-# user-corrected slide layouts (Aaron 2026-07-16, matched to the reviewed Sugar River deck)
+# user-corrected slide layouts (Aaron 2026-07-16, matched to the reviewed client 1038 deck)
 for _sl in prs.slides:
     _tl=[x.text_frame.text.strip() for x in _sl.shapes if x.has_text_frame and x.text_frame.text.strip()]
     _t0=_tl[0] if _tl else ""
@@ -1977,7 +1977,7 @@ if os.environ.get("RPE_TEST_SLIDES") == "1" or os.environ.get("RPE_JAMES_SLIDES"
     print("test slide (RPE_TEST_SLIDES): " + _sss.TITLE)
 
 # ---- 2b'''. Debit spend per cardholder, cards in use, per eligible account (opt-in) ----
-# Aaron, 2026-10-12 ("add the new debit card spend slides to the Brooks deck. We may include
+# Aaron, 2026-10-12 ("add the new debit card spend slides to the client 1537 deck. We may include
 # those permanently."). OFF unless RPE_SPEND_SLIDES=1, so the monthly build is unchanged until
 # that call is made. Placed by TITLE after "Overall Debit Swipes & Spend", after every
 # index-based pass. The workbook rows are SS, the complete-months series that slide uses, so
@@ -2024,7 +2024,7 @@ if M.get("branch_name_of"):
 # ---- 2c. Save -> chart swap -> letterbox -> fonts ----
 # --- figure gate: one measure, ONE value -------------------------------------
 # The swap gate above fails a build whose swap string matched nothing. This fails
-# a build where two swaps BOTH landed and disagree — Wellworth's Jun 2026 drop
+# a build where two swaps BOTH landed and disagree — client 1549's Jun 2026 drop
 # reading 1,077 on the mailing slides and 1,026 on Reach/Depth/Ranking/Sustained.
 # Unlike validate_deck's figure_identity rule, this needs no inference: the
 # builder named the measure, so a difference is arithmetic, not a guess.

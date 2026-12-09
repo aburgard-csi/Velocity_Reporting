@@ -39,8 +39,8 @@ def test_the_2026_cover_names_the_client_as_it_prints_it_not_as_the_file_does():
 
 
 def test_the_2018_cover():
-    assert title("ILS Program Analysis Test and Marine Bank June 18, 2018", source="9001-2018.06-ILS-Test & Marine Bank ILS Review.pdf") == (
-        "Test and Marine Bank", "2018-06-18", "cover")
+    assert title("ILS Program Analysis Test and Harbor Bank June 18, 2018", source="9001-2018.06-ILS-Test & Harbor Bank ILS Review.pdf") == (
+        "Test and Harbor Bank", "2018-06-18", "cover")
 
 
 def test_both_phrases_on_one_cover_leave_no_marker_in_the_name():
@@ -72,8 +72,8 @@ def test_a_cover_with_no_title_and_a_file_name_that_does_not_give_the_client_is_
 
 
 def test_the_file_name_gives_the_client_and_nothing_else():
-    assert R._name_from_file("1204-2026.09-ILS-FSB Michigan ILS Review.pdf") == "FSB Michigan"
-    assert R._name_from_file("1075-2024.03-ILS-Austin Bank ILS Review") == "Austin Bank"
+    assert R._name_from_file("1204-2026.09-ILS-Client 1204 ILS Review.pdf") == "Client 1204"
+    assert R._name_from_file("1075-2024.03-ILS-Client 1075 ILS Review") == "Client 1075"
     assert R._name_from_file("notes.pdf") is None
 
 

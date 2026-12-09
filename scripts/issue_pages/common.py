@@ -45,7 +45,7 @@ def odd_findings(items, cats, period, generated):
 
 # What a file of each kind is called: the token the data team's names carry. A folder is sorted by
 # kind on arrival, but a file dropped in by hand lands wherever the hand put it — on 2026-10-13
-# Marine's and Texas Bay's October DCOs sat in `ARS Workbooks/`, and `gaps_matrix` took them for
+# Client 1539's and client 1509's October DCOs sat in `ARS Workbooks/`, and `gaps_matrix` took them for
 # October workbooks, which cleared both clients' "no 2026.10 ARS workbook" blocker off the pages.
 KIND_TOKEN = {
     "DCO": r"-DCO\b",

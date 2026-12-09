@@ -57,7 +57,7 @@ _SECTION_PATTERNS = [
     # CashPlease has its OWN roster table in this file, read by the CashPlease
     # pipeline's `cp_roster.py`. It must be skipped here, not inherited from whatever
     # section precedes it: it sits after the ICS-only table, so without this every
-    # CashPlease client was read as an ICS client — including 1658 Truliant, which has
+    # CashPlease client was read as an ICS client — including 1658, which has
     # no RPE program at all and is exactly the row `clients.md` exists to keep unbuilt.
     (re.compile(r"#{2,4}\s*CashPlease", re.I),      "cashplease"),
     # The ILS roster is a record, not a build list: skipped here, like CashPlease.
@@ -116,7 +116,7 @@ def read_roster(path=None):
                 progs.append("MRPC")
             if progs:
                 # A blank path on an ARS row is MM: every new ARS client is on the Lift Matrix
-                # model (Aaron, 2026-10-26, 1805 Texar, whose blank sent it down the SM branch
+                # model (Aaron, 2026-10-26, 1805, whose blank sent it down the SM branch
                 # to the template's placeholder tabs). SM is recorded, never assumed.
                 out.append((cid, name, mmsm if mmsm in ("MM", "SM") else
                             ("MM" if "ARS" in progs else None), progs))
@@ -155,7 +155,7 @@ def read_roster(path=None):
     # CashPlease rides along as a SECTION of a client's deck when the CashPlease roster says
     # so ("Ships as: ... section"; Aaron, 2026-09-01). That table was the only place the
     # program was recorded and nothing here read it, so build_month never built a CashPlease
-    # section for anyone and 1632 WesBanco and 1734 Altamaha came out as plain ICS decks
+    # section for anyone and 1632 and 1734 came out as plain ICS decks
     # (2026-10-12). A CashPlease row whose client is not on this roster is a standalone
     # module (build_cashplease.py), not a section, and is left alone here.
     try:
@@ -204,7 +204,7 @@ def read_cashplease_roster(path=None):
     Lives here, beside `read_roster`, because two parsers over one `clients.md` diverge
     — and this one already proved it. The CashPlease table was added between the
     ICS-only table and Status changes, and `read_roster` classifies a row by the section
-    above it, so every CashPlease client was briefly read as an ICS client, 1658 Truliant
+    above it, so every CashPlease client was briefly read as an ICS client, 1658
     included. Same file, same module, one place to look.
 
     Columns are found by HEADER NAME, not position: the table gained a `Ships as` column
@@ -251,9 +251,8 @@ def deck_name(cid, roster_name):
     """The name that goes on the deck and in its filename.
 
     clients.md decides, and nothing else (Aaron, 2026-08-29). The workbook is not
-    it — 1204's says "First State Bank-MI" while the client is "First State Bank -
-    Michigan" — and neither is the previous filename, which is how "FSB Michigan"
-    persisted for a cycle. Renaming a client is a delivery decision, so it lives
+    it — 1204's workbook spells the name differently from the roster — and neither
+    is the previous filename, which is how an older name persisted for a cycle. Renaming a client is a delivery decision, so it lives
     in the roster where such decisions are recorded.
     """
     return roster_name
@@ -316,7 +315,7 @@ def dco_file(reports, cid, period):
     REPORTS became a LIST when inputs were sorted into a folder per kind (2026-09-09),
     and the string of a list is not a folder, so the pattern never matched. Every SM
     client built since then went to `base_tab_extract` without its DCO and came back
-    with `dco_eligible: null` (1038 Sugar River, three staged builds on 2026-09-14).
+    with `dco_eligible: null` (1038, three staged builds on 2026-09-14).
     Same shape as `ars_workbook`, for the same reason.
     """
     dirs = [reports] if isinstance(reports, (str, os.PathLike)) else list(reports)
@@ -356,7 +355,7 @@ def build_client(cid, name, mmsm, progs, period, stage):
             open(lift, "w", encoding="utf-8").write("{}")
         # The roster decides the client's name, so it overrides what the workbook
         # carries. build_ars_gen takes NAME from base.json["client"], which for
-        # 1204 reads "First State Bank-MI" — renaming only the FILE would leave
+        # 1204 reads "Client 1204" — renaming only the FILE would leave
         # the cover and every source note still saying the old name.
         try:
             _b = json.load(open(base, encoding="utf-8"))
@@ -404,7 +403,7 @@ def build_client(cid, name, mmsm, progs, period, stage):
             except SystemExit as e:
                 # ICS with no VIP sheet: build the sheet from the local files the CSM landed
                 # (referral detail, current ICS workbook, Charts Goals tab), when there are
-                # any (1776 CoastHills CU, Aaron 2026-09-16). VIP stays first and unchanged;
+                # any (1776, Aaron 2026-09-16). VIP stays first and unchanged;
                 # MRPC has no local path.
                 if prog != "ics":
                     return f"no {U} sheet ({str(e).splitlines()[0]})", made
@@ -419,7 +418,7 @@ def build_client(cid, name, mmsm, progs, period, stage):
                 local_shape = av["shape"]
                 # Three shapes: referrals-only, full (referral file + the period's workbook) and
                 # workbook-only (the period's workbook alone; its 'Accounts Opened via Invitation
-                # Checking System' row counts referrals — Aaron, 2026-10-13, 1195 KEMBA CU).
+                # Checking System' row counts referrals — Aaron, 2026-10-13, 1195).
                 msg = (f"ICS section built from LOCAL files, not VIP ({local_shape}): "
                        + (f"referrals {os.path.basename(av['referrals'])}" if av.get("referrals")
                           else "referrals from the workbook's Monthly Detail (no referral file)")
@@ -453,7 +452,7 @@ def build_client(cid, name, mmsm, progs, period, stage):
         # --ars only when there is one: assemble_combined has not needed it since 2026-09-01
         # (the first program present supplies the shell), but this line still indexed
         # made["ARS"] and would have raised KeyError for an ICS + MRPC client such as 1439
-        # Horizon Bank NA (2026-10-07).
+        # Client 1439 (2026-10-07).
         cmd = [PY, os.path.join(REPO, "build/assemble_combined.py")]
         for U in ("ARS", "ICS", "MRPC", "CP"):
             if U in made:

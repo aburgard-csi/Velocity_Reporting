@@ -1,4 +1,4 @@
-"""Three headline faults found reviewing 1776 CoastHills CU's 2026.10 deck (2026-10-26).
+"""Three headline faults found reviewing 1776's 2026.10 deck (2026-10-26).
 
 How the leakage builds summed payment-app (adjacency) categories into "of the $X that leaves",
 which counts leakage only; the ICS summary wrote a lower month-one activation as "-2 points

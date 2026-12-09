@@ -1,4 +1,4 @@
-"""Transaction Intelligence formatting: the overlaps found on the 1075 Austin Bank deck (2026-10-27).
+"""Transaction Intelligence formatting: the overlaps found on the 1075 deck (2026-10-27).
 
 Titles that wrapped to three lines over their subtitle; treemap and block labels that ran into the
 block beside them; bubble names stacked on bubbles and on each other; two dollar signs in one string

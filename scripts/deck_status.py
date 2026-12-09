@@ -247,7 +247,7 @@ def watch_landing(cid, period):
 
     The inventory (`source_watch.json`) is what the share said at the watch's last scan. A
     file the data team has since taken back off the share was still this period's extract
-    when the watch copied it: 1539 Marine's 2026.10 extract landed on 2026-10-06, was copied,
+    when the watch copied it: 1539's 2026.10 extract landed on 2026-10-06, was copied,
     and had gone from the share by 2026-10-13, which read as "previous month; no 2026.10
     extract at source" against a copy that was October's (Aaron, 2026-10-13). The record
     carries the size, which is what identifies an extract (see `_same_file`).
@@ -442,7 +442,7 @@ def built_deck(cid, period, outputs_dir):
     """The finished deck for this client+period, if one is in Outputs/.
 
     Matched on the `<id>-<period>-` prefix only. The program tag and the client
-    name both vary — and the name CHANGES (1537 became Brooks Bank on
+    name both vary — and the name CHANGES (1537 became client 1537 on
     2026-08-31) — so the id and period are the only stable parts of the filename.
 
     Decks are filed in a folder per CSM (2026-09-14), so every `Outputs/<CSM>/` is

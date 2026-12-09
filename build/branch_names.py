@@ -14,7 +14,7 @@ this returns nothing and the deck keeps the numbers rather than risk mislabellin
 
 Usage:
     from branch_names import load_map, find_charts_file, apply_to_metrics
-    m = load_map(find_charts_file(inputs_dir, "Austin Bank"))
+    m = load_map(find_charts_file(inputs_dir, "Client 1075"))
     apply_to_metrics(metrics, m)
 """
 from __future__ import annotations
@@ -49,7 +49,7 @@ def _strip_prefix(name: str) -> str:
 def find_charts_file(inputs_dir: str, client_name: str) -> str | None:
     """Locate `<something> Charts 2026.xlsx` for this client.
 
-    Names are inconsistent — "Austin ICS Charts 2026.xlsx", "Texas Bay Credit Union Charts
+    Names are inconsistent — "Client 1075 ICS Charts 2026.xlsx", "Client 1509 Charts
     2026.xlsx", "FNBT-First National Bank & Trust Co- Charts 2026.xlsx" — so match on the
     client's distinguishing words rather than expecting one pattern.
     """
@@ -117,8 +117,8 @@ def load_map(charts_path: str | None) -> dict:
         if not name:
             continue
         out.setdefault(num, name)
-        # The Charts file may zero-pad ("03") where the ODD does not ("3") — Texas Bay 1509
-        # pads, Austin 1075 does not. Register both so the lookup matches either way.
+        # The Charts file may zero-pad ("03") where the ODD does not ("3") — 1509
+        # pads, 1075 does not. Register both so the lookup matches either way.
         out.setdefault(str(int(num)), name)
     return out
 
@@ -174,7 +174,7 @@ DATASET_COLUMNS = ["client_id", "client_name", "branch_number", "branch_name", "
 SRC_CHARTS = "Charts workbook, Branch Results tab"
 SRC_REFERRALS = "ICS referrals pull (VIP branch table)"
 # A Charts file whose name does not identify one client (Charts names are informal: "CapEd CU"
-# for Capital Educators FCU) is matched by a person, one row per file: charts_file,client_id.
+# for client 1761) is matched by a person, one row per file: charts_file,client_id.
 CHARTS_INDEX_NAME = "charts_files.csv"
 _TYPE_RX = [(re.compile(r"\bfederal\s+credit\s+union\b"), " fcu "),
             (re.compile(r"\bfederal\s+cu\b"), " fcu "),
@@ -194,7 +194,7 @@ def match_charts_client(filename, clients):
     """(client_id, client_name) whose whole name fits this Charts filename, or None.
 
     Every word of the client's name must appear in the filename ("federal credit union" and
-    "credit union" are read as FCU and CU, so Marine FCU and Marine Credit Union stay apart),
+    "credit union" are read as FCU and CU, so client 1539 and client 1657 stay apart),
     and exactly one client may fit with the most words. A tie is ambiguous and returns None.
     """
     base = os.path.splitext(os.path.basename(filename))[0]

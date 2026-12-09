@@ -346,7 +346,7 @@ class Loaded:
 def infer_snapshot(za, zaccounts_path=None):
     """The data as-of date: the data's own maximum `lastupdate` first, then the file stamp.
 
-    CHANGED from the analysis team's code, which took the file name first. Achieva's pull is
+    CHANGED from the analysis team's code, which took the file name first. Client 1544's pull is
     stamped 2026-09-11 but its slides say "Data as of: 2026-09-10", which is the data maximum;
     windows measured from the file stamp are a day off. The file stamp is kept as `file_date`
     and goes in the speaker-note sources.

@@ -128,8 +128,8 @@ def _status_map(S):
 
 
 def _status_codes(s):
-    """ZAccounts' odstatuscode as the matrix's STATUS_CODE spells it: whole numbers for numeric codes (Achieva's
-    1, 2, ...), text as written for text codes (Northwest Bank's ACTIVE, CUST OUT, ...), "" for a blank."""
+    """ZAccounts' odstatuscode as the matrix's STATUS_CODE spells it: whole numbers for numeric codes (Client 1544's
+    1, 2, ...), text as written for text codes (Client 1245's ACTIVE, CUST OUT, ...), "" for a blank."""
     def one(v):
         if pd.isna(v) or not str(v).strip():
             return ""
@@ -143,7 +143,7 @@ def _lookup(smap, c):
     if c in smap:
         return smap[c]
     up = {k.upper(): v for k, v in smap.items()}
-    # a blank code the mapping does not list read "Status " on Dannemora FCU's slide; name it for what it is
+    # a blank code the mapping does not list read "Status " on client 1781's slide; name it for what it is
     return up.get(str(c).upper(), ("No status code" if not str(c).strip() else f"Status {c}", False))
 
 
@@ -188,7 +188,7 @@ def add_calculating(dk, cfg, fr, S, *, section, progress=None):
                        ylab="Share of eligible accounts", fmt=lambda v: f"{v:.0f}%", hi=int(np.argmax(ns)))
         top = int(np.argmax(ns))
         sh = ns[top] / max(1, sum(ns)) * 100
-        # "Most" only for a majority (Dannemora's largest band held 45%)
+        # "Most" only for a majority (Client 1781's largest band held 45%)
         head = (f"Most eligible accounts sit at {LIMIT_BANDS[top][0]}: {sh:.0f}% of them" if sh > 50 else
                 f"The largest group of eligible accounts sits at {LIMIT_BANDS[top][0]}: {sh:.0f}% of them")
         s2 = _slide(dk, cfg, fr, head,
@@ -229,7 +229,7 @@ def add_performing(dk, cfg, fr, S, *, section, progress=None):
     if cf is None:
         return ["Performing slides skipped: no ZTrend file."]
     w, lo, hi = cf
-    # A cure rate needs the extract to see CURE_DAYS past each notice. Northwest Bank's ZTrend fills
+    # A cure rate needs the extract to see CURE_DAYS past each notice. Client 1245's ZTrend fills
     # Next_Positive_Date for nearly every notice and never more than ~46 days out, so every band read 100%.
     reach = w["days_to_positive"].max()
     if pd.isna(reach) or reach < CURE_DAYS:

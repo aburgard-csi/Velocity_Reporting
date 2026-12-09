@@ -54,7 +54,7 @@ def test_the_art_carries_literal_colours_not_theme_colours():
 
 def test_the_cover_starts_with_a_plain_fullbleed_rectangle_and_the_chips_sit_above_the_band():
     prs = _prs(); s = _slide(prs)
-    CD.draw_cover(s, [CD.PRODUCT_ARS, CD.PRODUCT_ICS], "Marine FCU", "September 2026")
+    CD.draw_cover(s, [CD.PRODUCT_ARS, CD.PRODUCT_ICS], "Client 1539", "September 2026")
     first = s.shapes[0]
     assert first.name == CD.TAG_COVER and first.shape_type == MSO_SHAPE_TYPE.AUTO_SHAPE
     assert Emu(first.width).inches > 12.5 and Emu(first.height).inches > 6.5
@@ -65,7 +65,7 @@ def test_the_cover_starts_with_a_plain_fullbleed_rectangle_and_the_chips_sit_abo
 def test_the_combiner_putting_the_chips_back_keeps_them_above_the_band():
     """The bug the first render showed: chips re-inserted right after the background were hidden behind the band."""
     prs = _prs(); s = _slide(prs)
-    CD.draw_cover(s, [CD.PRODUCT_ARS], "Marine FCU", "September 2026")
+    CD.draw_cover(s, [CD.PRODUCT_ARS], "Client 1539", "September 2026")
     assert CD.set_cover_products(s, [CD.PRODUCT_ARS, CD.PRODUCT_ICS, CD.PRODUCT_MRPC])
     order = _order(s)
     chips = [i for i, n in enumerate(order) if n == CD.TAG_COVER_CHIP]
@@ -83,7 +83,7 @@ def test_the_divider_background_is_a_gradient_rectangle():
     assert CD.is_new_divider(s) and CD.slide_title(s) == CD.PRODUCT_ARS
 
 
-def _shell_closing(prs, line="Marine FCU  •  September 2026"):
+def _shell_closing(prs, line="Client 1539  •  September 2026"):
     s = _slide(prs)
     for i, text in enumerate(("Questions & Discussion", line) if line else ("Questions & Discussion",)):
         box = s.shapes.add_textbox(Inches(1), Inches(2 + i), Inches(8), Inches(1))
@@ -95,7 +95,7 @@ def test_the_closing_slide_keeps_its_title_and_the_clients_line():
     prs = _prs(); s = _shell_closing(prs)
     assert CD.redraw_closing_in_place(s)
     texts = [p.text for sh in s.shapes if sh.has_text_frame for p in sh.text_frame.paragraphs if p.text.strip()]
-    assert texts[0] == "Questions & Discussion" and "Marine FCU  •  September 2026" in texts
+    assert texts[0] == "Questions & Discussion" and "Client 1539  •  September 2026" in texts
     assert CD.slide_title(s) == "Questions & Discussion"
     first = s.shapes[0]
     assert first.name == CD.TAG_CLOSING and Emu(first.width).inches > 12.5
@@ -117,7 +117,7 @@ def test_the_closing_redraw_runs_once_and_guesses_nothing():
 def test_nothing_on_the_new_slides_is_below_the_floor_or_shadowed():
     prs = _prs()
     cover, div, close = _slide(prs), _slide(prs), _shell_closing(prs)
-    CD.draw_cover(cover, [CD.PRODUCT_ARS, CD.PRODUCT_ICS, CD.PRODUCT_MRPC, CD.PRODUCT_CP], "Marine FCU", "September 2026")
+    CD.draw_cover(cover, [CD.PRODUCT_ARS, CD.PRODUCT_ICS, CD.PRODUCT_MRPC, CD.PRODUCT_CP], "Client 1539", "September 2026")
     CD.draw_divider(div, CD.PRODUCT_ICS, "Referrals", stats=[("47,324", "referrals")],
                     programs=[CD.PRODUCT_ARS, CD.PRODUCT_ICS], current=CD.PRODUCT_ICS)
     CD.redraw_closing_in_place(close)
@@ -131,6 +131,6 @@ def test_nothing_on_the_new_slides_is_below_the_floor_or_shadowed():
 
 
 def test_a_long_client_name_steps_the_cover_title_down_to_fit_two_lines():
-    assert CD._cover_pt("Marine FCU") == 60
-    long_name = "Altamaha Bank and Trust Company of the Greater Southeastern Region"
+    assert CD._cover_pt("Client 1539") == 60
+    long_name = "Client 1734 of the Greater Southeastern Region"
     assert 36 <= CD._cover_pt(long_name) < 60

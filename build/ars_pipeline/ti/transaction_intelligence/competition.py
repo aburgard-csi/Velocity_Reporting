@@ -348,7 +348,7 @@ def compute(df: pd.DataFrame, lenses: Lenses | None, spec: dict, fin_rows: pd.Da
     # Growth is the last three months against the three before, in dollars.
     recent_from = anchor_end - pd.DateOffset(months=3)
     prior_from = anchor_end - pd.DateOffset(months=6)
-    # Growth needs both quarters in the data (RPE matching fixes, 2026-11-05). 1075 Austin Bank
+    # Growth needs both quarters in the data (RPE matching fixes, 2026-11-05). 1075
     # had three months on hand: the "prior" quarter was empty, so every institution grew 100%
     # and nothing could fall. Short data states the gap instead of drawing it.
     first_day = pd.to_datetime(df["transaction_date"]).min()

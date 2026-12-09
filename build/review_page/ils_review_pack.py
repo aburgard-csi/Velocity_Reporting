@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ils_review_pack.py — read a client's finished ILS Program Analysis review (the PDF) into a data pack.
 
-Live Review's ILS section (Aaron, 2026-11-06: "build a LR page for Marine FCU using their last ILS analysis
+Live Review's ILS section (Aaron, 2026-11-06: "build a LR page for client 1539 using their last ILS analysis
 review") presents the figures the consultant's review already carries. The review is a deck, so its tables
 are text on the page and its charts are pictures. This reads the TEXT tables only and says which ones it found:
 
@@ -78,7 +78,7 @@ def _spaced(phrase):
 
 
 # The covers say it in four ways (all read from the text layer, whatever the page's case or spacing):
-#   "Partnering for Success <client> <Month d, yyyy>"                      the original layout (Marine FCU)
+#   "Partnering for Success <client> <Month d, yyyy>"                      the original layout (Client 1539)
 #   "PARTNERING FOR SUCCESS · ANNUAL REVIEW ILS® Program Analysis <client> <date> Prepared by ..."   (2026)
 #   "ILS Program Analysis <client> <date>"                                 the 2018 layout
 #   a cover with no client or date at all (the legal notice first, or "INTELLIGENT LIMIT SYSTEM® Program Performance Analysis")
@@ -94,7 +94,7 @@ _LEADING_MARKER_RX = re.compile(
 
 
 def _name_from_file(source_file):
-    """`1204-2026.09-ILS-FSB Michigan ILS Review.pdf` -> `FSB Michigan`."""
+    """`1204-2026.09-ILS-Client 1204 ILS Review.pdf` -> `Client 1204`."""
     stem = re.sub(r"\.pdf$", "", Path(source_file).name, flags=re.IGNORECASE)
     m = re.match(r"^\d{3,5}-\d{4}\.\d{2}-ILS-(.+?)(?:\s+ILS Review)?$", stem, re.IGNORECASE)
     return m.group(1).strip() if m else None
@@ -363,7 +363,7 @@ REVIEW_NAME_RX = re.compile(r"^(\d{3,5})-(\d{4})\.(\d{2})-ILS-.*ILS Review\.pdf$
 
 
 def review_period(name):
-    """('2026', '07') for `1539-2026.07-ILS-Marine FCU ILS Review.pdf`, or None when the name is not a review's."""
+    """('2026', '07') for `1539-2026.07-ILS-Client 1539 ILS Review.pdf`, or None when the name is not a review's."""
     m = REVIEW_NAME_RX.match(Path(name).name)
     return (m.group(2), m.group(3)) if m else None
 

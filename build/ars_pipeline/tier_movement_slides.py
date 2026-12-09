@@ -4,7 +4,7 @@ tier_movement_slides.py — swipe-tier MOVEMENT for the ARS-eligible product bas
 
 The existing "Debit Usage Segmentation by Swipe Tier" slide is cross-sectional:
 it shows where accounts sit in one trailing quarter. It cannot answer the
-question CoastLife asked — do accounts MOVE between tiers, and in which
+question client 1705 asked — do accounts MOVE between tiers, and in which
 direction. That needs the same account measured in two windows.
 
 Basis (matches ticket_calc.py / the workbook Segmentation Legend):

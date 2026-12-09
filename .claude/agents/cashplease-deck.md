@@ -85,7 +85,7 @@ CashPlease tabs across every CSM. A tab proves a client is LIVE on CashPlease an
 nothing about whether a deck is wanted — an early run built 71 decks and 63 were other
 CSMs' clients. A client absent from the table is not built even with 11,000 loans in their
 tab. A `no` row is skipped WITH its reason, so a cancelled client cannot return just
-because their tab keeps arriving (1658 Truliant, every week, 8,296 loans).
+because their tab keeps arriving (1658, every week, 8,296 loans).
 
 **Never claim a share of accounts.** The workbook's `Percentage of Active Accounts with
 Loans` (L8) is never rendered. An account can take more than one CashPlease loan, so a
@@ -110,9 +110,9 @@ charge-off comparison only, and the slide says how many.
 
 **Excel caps the workbook's sheet names at 30 characters**, and B4 says "All Clients
 Rollup" on every tab, so a client's name can only come from the sheet name. Length alone
-cannot tell a cut name from a complete one — `Coosa Valley Credit Union` fits exactly — so
-every 30-char name needs a `NAME_OVERRIDES` entry and the extractor flags any that lacks
-one.
+cannot tell a cut name from a complete one — some complete names fit exactly — so
+every 30-char name needs an entry in `cashplease_sheet_names` of `<RPE_DATA_ROOT>/client_names.json`
+(on the share, never in git) and the extractor flags any that lacks one.
 
 **Verbs are derived from the figures** (the ±2% band in `templates/STYLE.md`), and the
 partial month follows the house treatment — hatched steel with its through-date, never

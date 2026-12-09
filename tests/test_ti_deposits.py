@@ -156,7 +156,7 @@ def test_a_run_without_the_file_still_reports_the_deposit_conditions_as_skipped(
     assert "Deposits slowing" in labels
     # "No recurring deposit" is deliberately NOT a scoring condition: payroll
     # lands in one account per member, so at account grain it flagged 97.3% of
-    # RALLY's book. Same objection as "only one product relationship".
+    # Client 1100's book. Same objection as "only one product relationship".
     assert "No recurring deposit" not in labels
 
 
@@ -182,8 +182,8 @@ def test_the_txn_loader_refuses_a_deposits_file_in_its_folder(tmp_path):
     assert any("deposits" in s for s in rpt.skipped), "the skip must be reported"
 
 
-def test_the_real_rally_header_shape_loads(tmp_path):
-    """The extract RALLY actually sends:
+def test_the_real_client_1100_header_shape_loads(tmp_path):
+    """The extract client 1100 actually sends:
 
         hashed_account,DEPOSIT_AMOUNT,DEPOSIT_DATE
 
@@ -192,7 +192,7 @@ def test_the_real_rally_header_shape_loads(tmp_path):
     every column unmapped, so the file parsed to 0 rows and 'No recurring
     deposit' fired on all 81,081 accounts of a real book.
     """
-    path = tmp_path / "Rally_8-1-25to7-31-26_Deposits.csv"
+    path = tmp_path / "Client1100_8-1-25to7-31-26_Deposits.csv"
     path.write_text(
         "hashed_account,DEPOSIT_AMOUNT,DEPOSIT_DATE\n"
         "042263353EB53C9EC1BE8263EABB9BD2F7F89738,500.00,2025-08-12 00:00:00.000\n"
@@ -208,8 +208,8 @@ def test_the_real_rally_header_shape_loads(tmp_path):
 
 
 def test_the_txn_loader_reads_rallys_unbracketed_file_dates(tmp_path):
-    """RALLY sends `1100_507_combined transaction_9-8-25.txt`. The bracketed
-    [YYYY.MM.DD] form is the core's own; twelve of RALLY's files were skipped
+    """Client 1100 sends `1100_507_combined transaction_9-8-25.txt`. The bracketed
+    [YYYY.MM.DD] form is the core's own; twelve of client 1100's files were skipped
     as undated, which emptied the entire transaction chapter."""
     from ti.transaction_intelligence import loader
 
@@ -233,7 +233,7 @@ def test_a_file_with_no_date_at_all_is_still_undated(tmp_path):
 
 def test_a_weekly_payroll_is_recognised():
     """Hourly staff are commonly paid weekly. Omitting a 7-day cadence made
-    98.2% of RALLY's book read as having no recurring deposit -- a rule that
+    98.2% of client 1100's book read as having no recurring deposit -- a rule that
     could not see a whole class of payroll, not a fact about the credit union."""
     frame = _frame(_rows("WEEKLY", "2026-01-02", 40, 7, 900.0, jitter=0.03))
     assert bool(D.cadence(frame).iloc[0]["probable_direct_deposit"])
@@ -249,7 +249,7 @@ def test_pay_that_varies_with_hours_is_still_recognised():
 
 
 def test_the_join_reports_its_match_rate_and_ignores_case():
-    """RALLY's file joined almost nothing and the only visible symptom was
+    """Client 1100's file joined almost nothing and the only visible symptom was
     'no recurring deposit' on 97% of accounts -- indistinguishable from a
     finding. The match rate is now recorded, and both sides are upper-cased so
     a hash spelled in a different case still joins."""
@@ -305,7 +305,7 @@ def test_a_chunk_multiple_test_would_have_missed_them():
 
 
 def test_a_healthy_cache_is_not_flagged():
-    """The three good RALLY files, and the banner-line gap on the 1441 book."""
+    """The three good client 1100 files, and the banner-line gap on the 1441 book."""
     for cached, lines in ((5_108_088, 5_108_089), (5_151_002, 5_151_002),
                           (5_254_788, 5_254_788), (23_668, 23_669),
                           (19_926, 19_927)):

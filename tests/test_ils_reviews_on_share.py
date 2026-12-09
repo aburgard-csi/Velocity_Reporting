@@ -54,8 +54,8 @@ def test_it_is_a_kind_nothing_scans(root):
 
 
 def test_a_review_is_known_by_its_name_and_the_newest_by_its_period():
-    assert R.review_period(name("1539", "2026.07", "Marine FCU")) == ("2026", "07")
-    assert R.review_period("1539-2026.07-ILS-Marine FCU ILS Review.pptm") is None      # the deck is not the review
+    assert R.review_period(name("1539", "2026.07", "Client 1539")) == ("2026", "07")
+    assert R.review_period("1539-2026.07-ILS-Client 1539 ILS Review.pptm") is None      # the deck is not the review
     assert R.review_period("notes.pdf") is None
     assert R.newest([name("9001", "2023.10"), name("9001", "2025.12"), name("9001", "2024.08")]) == name("9001", "2025.12")
     assert R.newest(["a.pdf"]) is None
