@@ -55,6 +55,12 @@ and do not start from an existing combined deck.
 disk (a cancelled client's leftover data kept producing a section). Check it before building; update it
 when a program starts or stops (the `add-client-to-roster` skill).
 
+**Client names live in CSM_Reporting only, never in git (Aaron, 2026-12-09; the repo is public).** The
+roster is `<RPE_DATA_ROOT>/clients.md`, read only through `rpe_env.roster_file()`; there is no copy in the
+repo and no fallback to one. The unit suite reads `tests/fixtures/clients_roster.md`, the same tables with
+"Client <id>" for every name. In code, tests, docs, CHANGELOG entries and commit messages, name a client
+by its id.
+
 ## File locations
 
 Detail: `docs/PIPELINE-NOTES.md`, File locations (the full Inputs table, VIP Data, logos, archive history).
@@ -447,8 +453,8 @@ Detail: `docs/FILE-MAP.md` (`ars_launcher.py`, `ars_launcher_web.py`, `sheila_hu
   never per client, and a program's slide list is read from the build, never from a deck.
 - **Live Review** (`scripts/live_review.py`, `build/review_page/`) is run by hand or from Sheila; it is never
   in Outputs or `deliveries.json`, and its traceability audit is a hard refusal.
-- **The launcher runs the released copy: re-run `release_launcher.ps1` after any change, `clients.md`
-  included. A release ships origin/main and nothing else (Aaron, 2026-10-07).** Nothing merges or releases
+- **The launcher runs the released copy: re-run `release_launcher.ps1` after any code change (a roster
+  edit needs none: every copy reads `<RPE_DATA_ROOT>/clients.md`). A release ships origin/main and nothing else (Aaron, 2026-10-07).** Nothing merges or releases
   without Aaron's word (the `merge-and-release` skill). Bump `VERSION` by hand in the commit that adds a
   major feature.
 - **RPE Decks and ILS Decks** (Aaron, 2026-11-25): Sheila's sidebar lists RPE clients (any RPE program) under RPE
@@ -468,7 +474,7 @@ Detail: `docs/FILE-MAP.md`, Root and `.github/`; `docs/COLLABORATORS.md`.
 - **ILS databases:** Claude cannot reach them (nor VIP or MRDB). Read `docs/ILS-schema.md` before writing any
   ILS query; SQL in `sql/` is run by a person. Customer lists and results never go in the repo.
 - **`.github/`:** CI runs the unit suite on every PR and push to `main` against an empty `RPE_DATA_ROOT`;
-  `CODEOWNERS` requests Aaron's review for `build/`, `validation/`, `templates/`, `clients.md`, `CLAUDE.md`,
+  `CODEOWNERS` requests Aaron's review for `build/`, `validation/`, `templates/`, `CLAUDE.md`,
   `.github/` and the release and task scripts.
 
 ## Project map (short — the full index is `docs/FILE-MAP.md`; keep it current there)

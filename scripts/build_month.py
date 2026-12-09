@@ -33,7 +33,8 @@ import ics_local_sheet as LOCAL_ICS                            # noqa: E402
 PY = sys.executable
 ARSP = os.path.join(REPO, "build", "ars_pipeline")
 TPL = os.path.join(REPO, "templates")
-ROSTER_FILE = os.path.join(REPO, "clients.md")
+# The roster is <RPE_DATA_ROOT>/clients.md, never a file in this repo (Aaron, 2026-12-09):
+# resolved per call by rpe_env.roster_file(), so RPE_ROSTER set after import still applies.
 # Clients built at once by main() (2026-09-25). Three, not the 22 cores: every build reads its ODD
 # extract from the share, which delivers about 3 MB/s, so the big extracts compete for it.
 JOBS = 3
@@ -68,7 +69,20 @@ _SECTION_PATTERNS = [
 ]
 
 
-def read_roster(path=ROSTER_FILE):
+def _roster_lines(path=None):
+    """The roster's lines: `path`, else `rpe_env.roster_file()` (<RPE_DATA_ROOT>/clients.md).
+
+    A missing roster is an error, never an empty build list: off VPN the share is
+    unreachable, and an empty roster would read as "nothing to build"."""
+    p = path or R.roster_file()
+    if not os.path.isfile(p):
+        raise FileNotFoundError(
+            f"client roster not found at {p}. It lives in CSM_Reporting (<RPE_DATA_ROOT>/clients.md), "
+            "never in the repo: check the VPN and RPE_DATA_ROOT.")
+    return open(p, encoding="utf-8").read().splitlines()
+
+
+def read_roster(path=None):
     """[(id, name, MM|SM|None, [programs])] from clients.md.
 
     Rows are interpreted by the SECTION they sit under, not by column count.
@@ -79,7 +93,7 @@ def read_roster(path=ROSTER_FILE):
     """
     section = None
     out, skipped, unparsed = [], [], []
-    for line in open(path, encoding="utf-8").read().splitlines():
+    for line in _roster_lines(path):
         for rx, tag in _SECTION_PATTERNS:
             if rx.search(line):
                 section = tag
@@ -157,9 +171,9 @@ def read_roster(path=ROSTER_FILE):
 CASHPLEASE_HEADING = re.compile(r"^#{2,4}\s+CashPlease roster", re.I)
 
 
-def read_ils_roster(path=ROSTER_FILE):
+def read_ils_roster(path=None):
     """[{client_id, client_name, csm, other}] from the `## ILS roster` table (tracked, never built)."""
-    lines = open(path, encoding="utf-8").read().splitlines()
+    lines = _roster_lines(path)
     start = next((i for i, ln in enumerate(lines)
                   if re.match(r"##\s*ILS roster", ln.strip(), re.I)), None)
     if start is None:
@@ -184,7 +198,7 @@ def read_ils_roster(path=ROSTER_FILE):
     return out
 
 
-def read_cashplease_roster(path=ROSTER_FILE):
+def read_cashplease_roster(path=None):
     """[{client_id, client_name, build, ships_as, csm, note}] from the CashPlease table.
 
     Lives here, beside `read_roster`, because two parsers over one `clients.md` diverge
@@ -197,7 +211,7 @@ def read_cashplease_roster(path=ROSTER_FILE):
     on 2026-09-01 and a fixed index silently read the wrong cell, blanking every skip
     reason — which is the one thing a skipped row exists to carry.
     """
-    lines = open(path, encoding="utf-8").read().splitlines()
+    lines = _roster_lines(path)
     start = next((i for i, ln in enumerate(lines)
                   if CASHPLEASE_HEADING.match(ln.strip())), None)
     if start is None:

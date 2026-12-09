@@ -71,3 +71,6 @@ oddcsv_*/
 Thumbs.db
 desktop.ini
 build/ars_pipeline/charts/
+
+# The client roster lives at <RPE_DATA_ROOT>/clients.md, never in git (Aaron, 2026-12-09).
+/clients.md

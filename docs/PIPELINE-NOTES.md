@@ -24,6 +24,17 @@ set per machine in `.env`. Never hardcode a path in code — if a build's inputs
 aren't where `RPE_DATA_ROOT` says, ask Aaron to point at the specific file rather than
 guessing, but do not re-ask the whole walk-through each session.
 
+**The client roster is `<RPE_DATA_ROOT>/clients.md`, and client names are stored nowhere else (Aaron,
+2026-12-09: "make sure client names are only stored in CSM_Reporting, not in github").** The GitHub repo
+is public, and `clients.md` had sat at the repo root since 2026-08-28, shipped with every release and
+named every client. It moved to the root of the share beside `Client CSM List.csv` and `CSM Contacts.csv`;
+`rpe_env.roster_file()` is the one resolver and `build_month`'s three parsers read through it. There is no
+repo copy and no fallback: off VPN the roster is unreachable and the parsers raise, which is right, since an
+empty roster would read as "nothing to build". A roster edit needs no release (every copy of Sheila reads
+the share). The unit suite and CI read `tests/fixtures/clients_roster.md`, the same tables and ids with
+"Client <id>" for every name, set by `tests/conftest.py` through `RPE_ROSTER`. In code, tests, docs,
+CHANGELOG entries and commit messages, a client is named by its id.
+
 **The pipeline root is `\\PADMIS105\Velocity_company\CSM_Reporting\` on the CSI share,
 and it is the ONE copy (Aaron, 2026-09-14)** — one place for every CSM's imports, exports
 and project files, now that the pipeline covers all five CSMs' books. Point

@@ -433,7 +433,7 @@ def test_page_lists_current_clients_beyond_the_roster_but_not_stopped_ones(tmp_p
     monkeypatch.setattr(P, "roster_clients", lambda: {"1204": {
         "id": "1204", "name": "First State Bank - Michigan", "path": "MM", "programs": [],
         "roster_programs": ["ARS"]}})
-    monkeypatch.setattr(P, "read_roster", lambda path: ([], [("1437", "Canandaigua National Bank", "cancelled / ending")]))
+    monkeypatch.setattr(P, "read_roster", lambda path=None: ([], [("1437", "Client 1437", "cancelled / ending")]))
     monkeypatch.setattr(P, "reports_share", lambda: root)
 
     def no_sheet(cid, program):

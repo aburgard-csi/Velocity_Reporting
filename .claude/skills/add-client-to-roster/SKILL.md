@@ -1,13 +1,18 @@
 ---
 name: add-client-to-roster
-description: Add a client, or a program for a client, to clients.md so CSM Sheila lists it and can build its deck. Use when a CSM reports a client "missing" in Sheila, when Aaron says to add a client or start/stop a program (ARS, ICS, MRPC, CashPlease), or when a new client appears in Client CSM List.csv without a roster row. Reads the data side first, proposes the rows, then edits clients.md with a test and a CHANGELOG entry.
+description: Add a client, or a program for a client, to clients.md so CSM Sheila lists it and can build its deck. Use when a CSM reports a client "missing" in Sheila, when Aaron says to add a client or start/stop a program (ARS, ICS, MRPC, CashPlease), or when a new client appears in Client CSM List.csv without a roster row. Reads the data side first, proposes the rows, then edits <RPE_DATA_ROOT>/clients.md on the share after Aaron's yes.
 ---
 
 # Add a client to the roster
 
 `clients.md` decides what gets BUILT, not the presence of a file (CLAUDE.md). A client with no row there never appears in
-Sheila, whatever data has landed: James reported 1585 First Community Bank of the Heartland "missing" and that was the whole
-cause. Program membership is recorded here, never inferred from files.
+Sheila, whatever data has landed: James reported 1585 "missing" and that was the whole cause. Program membership is recorded
+here, never inferred from files.
+
+**The roster is `<RPE_DATA_ROOT>/clients.md` on the share, never a repo file (Aaron, 2026-12-09: client names live in CSM_Reporting
+only; the repo is public).** Edit it there. It has no git history and no pull request review, so show Aaron the exact rows before
+writing them, and quote his yes in the row's Note. Never put a client's name in the repo, a commit message or the CHANGELOG: name
+the client by its id.
 
 ## 1. See what is already known
 
@@ -38,25 +43,26 @@ proposed rows. It writes nothing. Reports of "missing" often turn out to be a cl
 
 ## 3. Edit, test, record
 
-1. Work in a scratch worktree from `origin/main` (never the main checkout). Add the row(s) in the right table, in client-id order:
+1. Show Aaron the rows, then edit `<RPE_DATA_ROOT>/clients.md` on the share (VPN on). Add the row(s) in the right table, in client-id order:
    main table `| ID | Client | Path | ARS | ICS | MRPC | Deck |`, CashPlease table `| ID | Client | CSM | Build | Loans | Ships as | Note |`.
    Put the date and who asked in the Note (`added 2026-10-28 (James: "1585 - ARS + CP + ILS - missing")`).
 2. If a CashPlease combined deck was added, fix the count in the prose line that says how many combined and standalone decks a run builds.
-3. Run `python scripts/roster_candidate.py <id>` again (it should now say "already in clients.md") and the tests:
-   `pytest tests -q -k "roster or clients or cashplease or changelog"` with an empty `RPE_DATA_ROOT` (see the merge-and-release skill).
-4. Add a CHANGELOG entry with a `Summary:` line saying the client now appears and what it builds. Commit, push, open a PR.
-5. **The roster reaches the CSMs only through a release** (`clients.md` ships with the code). After the PR merges, tell Aaron it needs a
-   release, and offer it (merge-and-release skill). Do not release unasked.
+3. Run `python scripts/roster_candidate.py <id>` again: it should now say "already in clients.md". Then check the file still parses:
+   `.venv/Scripts/python -c "import sys; sys.path[:0]=['build','scripts']; import build_month as B; a,s=B.read_roster(); print(len(a), len(s))"`
+   (an unparsed numbered row raises).
+4. No commit, PR or CHANGELOG entry: the roster is not in git. Record the date and who asked in the row's Note.
+5. **No release is needed.** Every copy of Sheila reads the share's `clients.md`; the client appears on the next list refresh.
 
 ## 4. Check it shows
 
-After a release (or in Aaron's own checkout), open Sheila's client list or run `ars_launcher.py status <id>`: the client should appear
+Open Sheila's client list or run `ars_launcher.py status <id>`: the client should appear
 with its programs and either "Ready to build" or the specific STOP that explains what data is missing.
 
 ## Gotchas
 
 - `read_roster` reads the main table BY POSITION and each section by its heading: never add a column to the main table, and put any
-  new table under its own `##` heading that the parser knows (see the `ILS roster` pattern in `scripts/build_month.py`).
+  new table under its own `##` heading that the parser knows (see the `ILS roster` pattern in `scripts/build_month.py`). A new heading
+  is a code change: add it to the parser AND to `tests/fixtures/clients_roster.md` in a PR, with ids only.
 - The CashPlease table is read by HEADER NAME; its column order is free.
 - Two files can disagree about a client's CSM: the Client CSM List wins (`rpe_env.client_csm`); the CashPlease roster's `CSM` column is the
   only place a CashPlease-only client's CSM is recorded.

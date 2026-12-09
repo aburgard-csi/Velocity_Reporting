@@ -198,7 +198,7 @@ def newest_deck_period(names, cid, period):
 # ------------------------------------------------------------------ roster
 def roster_clients():
     """{id: client record} for every roster client, CashPlease included."""
-    roster, _skipped = read_roster(str(REPO / "clients.md"))
+    roster, _skipped = read_roster()
     clients = {}
     for cid, name, mmsm, progs in roster:
         clients[cid] = {"id": cid, "name": name, "path": mmsm, "programs": [],
@@ -240,7 +240,7 @@ def page_clients(period, work, weekly, packs, log=print, workbook_names=None):
     clients = roster_clients()
     for c in clients.values():
         c["programs_from"] = "clients.md"
-    _active, skipped = read_roster(str(REPO / "clients.md"))
+    _active, skipped = read_roster()
     stopped = {row[0] for row in skipped} - set(clients)
     current, folder = PC.current_clients(period, work, reports_share(), log=log)
     cp_ids = {f.name.split("_")[0] for f in Path(packs).glob("*_cashplease.json")} if packs else set()
@@ -279,7 +279,7 @@ def cashplease_roster(path=None):
     from the page. A missing or empty table is no CashPlease clients, not a failed refresh.
     """
     try:
-        rows = read_cashplease_roster(str(path or REPO / "clients.md"))
+        rows = read_cashplease_roster(str(path) if path else None)
     except SystemExit:
         return {}
     return {r["client_id"]: {"name": r["client_name"], "csm": r.get("csm") or None}
