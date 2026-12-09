@@ -15,6 +15,14 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-09 — Transaction Intelligence: a reference number before a bank's name no longer hides the bank (`build/ars_pipeline/ti/transaction_intelligence/financial_services.py`)
+
+Summary: A payment printed with a reference number in front of the bank's name (POS 1234 CHASE BANK) counts again as a payment to that bank in the competition layers, as it already did in financial services.
+
+- The 2026-12-04 bank-matching change required the bank's name to open the description, after nothing but words that say how the money moved (POS, ACH, DEBIT). A number after such a word is a reference, as `house_number` already read it, but `opens_description` refused it, so the layers' matcher dropped these while financial services kept them.
+- A number that opens the description is still a house number (30575 HUNTINGTON RD), and a number after a shop's name is not a reference (EXXON 1234 ...): both are still refused.
+- **No figure moves on 1100 (2026.11):** none of its 354,517 distinct card descriptions has this shape. Other clients' card files may hold some. Tests: `tests/test_ti_bank_name_places.py`.
+
 ## 2026-12-04 — Transaction Intelligence: the mailing cohorts summed faster, and the tests keep out of the PC's cache
 
 Summary: The Campaign chapter's mailing cohorts are worked out faster, with the same figures, and running the test suite no longer leaves a file in the PC's Transaction Intelligence cache. No figure, slide or chart changes.

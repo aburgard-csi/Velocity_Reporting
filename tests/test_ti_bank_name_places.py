@@ -117,3 +117,17 @@ def test_the_app_keeps_the_payment_the_bank_loses(named):
 def test_a_reference_number_is_not_a_house_number():
     assert not F.in_address("POS 1234 CHASE AUTOPAY TX".split(), 2, 3)
     assert F.in_address("QT 4025 7501 HUNTINGTON RD".split(), 3, 4)
+
+
+@pytest.mark.parametrize("text, bank", [("POS 1234 FROST BANK", "Frost Bank"), ("CHECKCARD 0412 FROST BANK", "Frost Bank"),
+                                        ("DEBIT 1234 CAPITAL BANK PMT", "Capital Bank")])
+def test_a_reference_number_before_the_name_still_matches(layers, text, bank):
+    """2026-12-09: the layers refused these while financial services took them; a number after a word that only says how
+    the money moved is a reference (`house_number`), so both matchers read it the same."""
+    assert layers.match(text)[0] == bank
+
+
+@pytest.mark.parametrize("before, opens", [(["POS", "1234"], True), (["ACH", "WD", "5678"], True), (["30575"], False),
+                                           (["EXXON", "1234"], False), (["1234", "POS"], False)])
+def test_only_a_money_word_makes_a_number_a_reference(before, opens):
+    assert F.opens_description(before) is opens
