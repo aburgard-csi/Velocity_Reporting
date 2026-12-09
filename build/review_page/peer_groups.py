@@ -55,7 +55,7 @@ def _csm_rows():
     try:
         import rpe_env
         p = rpe_env.csm_list_file()
-    except Exception:                                           # noqa: BLE001 - no data root: no groups, never a crash
+    except (Exception, SystemExit):                             # noqa: BLE001 - no data root: no groups, never a crash
         return {}
     if p is None or not os.path.isfile(str(p)):
         return {}
@@ -109,7 +109,7 @@ def profiles(ids, csm=None, load=None):
         if load is not None and cid:
             try:
                 row = load(cid)[0]
-            except Exception:                                   # noqa: BLE001
+            except (Exception, SystemExit):                     # noqa: BLE001 - rpe_env exits on an unset data root: no groups, never a stopped page
                 row = None
         reg = _regulator((row or {}).get("primary_regulator"))
         if reg is None and fi_type.lower().startswith("credit union"):

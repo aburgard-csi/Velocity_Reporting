@@ -103,6 +103,13 @@ def test_profiles_read_region_from_state_and_never_match_a_bank_by_name():
     assert got["7002"] == {"fed": None, "regulator": None, "region": None}              # a bank with no profile row has no regulator
 
 
+def test_an_unset_data_root_means_no_groups_never_a_stopped_page():
+    def exits(cid):
+        raise SystemExit("RPE_DATA_ROOT is not set.")                                  # what rpe_env does with no .env (CI)
+    got = PG.profiles(["9999"], csm={"9999": ("KS", "Bank")}, load=exits)
+    assert got["9999"] == {"fed": None, "regulator": None, "region": "Midwest"}
+
+
 def test_regions_cover_every_state_once():
     states = [s for v in PG.CENSUS_REGIONS.values() for s in v.split()]
     assert len(states) == len(set(states)) == 51                                       # fifty states and DC
