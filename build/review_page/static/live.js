@@ -33,7 +33,7 @@
   var col = function (n) { return COLORS[n] || COLORS.navy; };
 
   /* ---------- state ---------- */
-  var S = {prog: "", screen: 0, v: {}, m: {}, bs: {}, sort: {}, q: {}, drill: null, panel: null, tableId: null, present: false, plain: false};
+  var S = {prog: "", screen: 0, v: {}, m: {}, bs: {}, sort: {}, q: {}, drill: null, panel: null, tableId: null, present: false, plain: false, pg: "all"};
   var T = {};
   try { T.theme = localStorage.getItem("lr-theme") || ""; } catch (e) { T.theme = ""; }
   try { var qp = new URLSearchParams(location.search); if (/^(light|dark)$/.test(qp.get("theme") || "")) T.theme = qp.get("theme"); T.present = qp.get("present") === "1"; T.drill = qp.get("drill") || ""; T.panel = qp.get("panel") || ""; } catch (e) {}
@@ -235,8 +235,14 @@
     if (b.t === "drill") return drillHTML(b);
     if (b.t === "cards") return cardsHTML(b);
     if (b.t === "statement") return b.lead ? '<p class="lede blk">' + esc(b.text) + "</p>" : '<div class="card blk"><h3>' + esc(b.title) + "</h3><p>" + esc(b.text) + "</p></div>";
-    if (b.t === "peerstrip") return '<div class="card blk"><div class="head"><div class="hgrow"><h3>' + esc(b.title) + (b.month ? " · " + esc(b.month) : "") + '</h3></div></div>' + (b.sentence ? '<p class="psent">' + esc(b.sentence) + "</p>" : "") + '<div class="cbox" data-strip="' + b.id + '"></div>' +
+    if (b.t === "peerstrip") {
+      var g = stripView(b), gctl = b.groups ? '<div class="pgroups"><span class="hint">Compare with</span><div class="seg" role="group" aria-label="Compare with">' +
+        b.groups.map(function (x) { return '<button data-pgroup="' + esc(x.key) + '" aria-pressed="' + (x.key === g.key) + '"' + (x.unavailable ? ' class="na"' : "") + ">" + esc(x.label) + "</button>"; }).join("") + "</div></div>" : "";
+      var head = '<div class="card blk"><div class="head"><div class="hgrow"><h3>' + esc(b.title) + (g.month ? " · " + esc(g.month) : "") + '</h3></div></div>' + gctl;
+      if (g.unavailable) return head + '<p class="psent">' + esc(g.unavailable) + "</p></div>";
+      return head + (g.sentence ? '<p class="psent">' + esc(g.sentence) + "</p>" : "") + '<div class="cbox" data-strip="' + b.id + '"></div>' + (g.note ? '<p class="hint">' + esc(g.note) + "</p>" : "") +
       '<div class="legend"><span><i style="background:var(--orange)"></i>' + esc(cname()) + '</span><span><i style="background:var(--c-steel)"></i>Another client (hover for its number)</span><span><i style="background:var(--line);border:1px solid var(--axis)"></i>Middle half of peers</span><span><i style="background:var(--c-navy)"></i>Peer median</span></div></div>';
+    }
     if (b.t === "needs") return '<div class="card blk needs"><h3>Not on this client yet</h3><p>' + esc(b.what) + '</p><p class="hint">What to run first</p><code>' + esc(b.fix) + "</code></div>";
     return "";
   }
@@ -536,6 +542,13 @@
 
   /* One metric against the peers: every other client is a dot (its value; the hover gives its client number, nothing else), the middle half is a band,
      the median a tick, and this client is the large orange dot. Nothing here carries a name or an id: the model has none. */
+  /* The strip as the page-wide "Compare with" choice shows it: the chosen group's figures over the block's own, which are
+     all clients. Each group's figures are worked out in Python (review_page/peers.py) and traced; none is computed here. */
+  function stripView(b) {
+    if (!b.groups) return Object.assign({key: "all"}, b);
+    var g = b.groups.filter(function (x) { return x.key === S.pg; })[0] || b.groups[0];
+    return Object.assign({}, b, g);
+  }
   function stripSVG(b, W) {
     var pad = {l: 16, r: 16, t: 34, b: 34}, H = 170, vals = b.dots.concat([b.client]);
     var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), span = (hi - lo) || Math.abs(hi) || 1, f = b.fmt || "";
@@ -700,7 +713,8 @@
     var all = {};
     var strips = {};
     (function walk(bs) { bs.forEach(function (b) { if (b.t === "peerstrip") strips[b.id] = b; if (b.t === "bars" || b.t === "line" || b.t === "donut" || b.t === "waterfall" || b.t === "scatter") all[b.id] = b; if (b.t === "drill") all[b.chart.id] = b.chart; if (b.t === "variants") { var cur = S.v[b.id] || b.options[0].key; var o = b.options.filter(function (x) { return x.key === cur; })[0]; if (o) walk(o.blocks); } }); })((curScreen() || {blocks: []}).blocks);
-    $$("[data-strip]").forEach(function (el) { var b = strips[el.getAttribute("data-strip")]; if (b) el.innerHTML = stripSVG(b, Math.max(280, Math.floor(el.clientWidth))); });
+    $$("[data-strip]").forEach(function (el) { var b = strips[el.getAttribute("data-strip")]; if (b) el.innerHTML = stripSVG(stripView(b), Math.max(280, Math.floor(el.clientWidth))); });
+    $$(".pgroups").forEach(function (el, i) { if (i) el.style.display = "none"; });   // one "Compare with" per screen: it moves every strip at once
     $$(".cbox").forEach(function (el) {
       var b = all[el.getAttribute("data-chart")]; if (!b) return;
       var W = Math.max(280, Math.floor(el.clientWidth));
@@ -855,6 +869,7 @@
     if ((el = g("[data-go]"))) { var p = el.getAttribute("data-go").split(":"); return go(p[0], p[1]); }
     if ((el = g("[data-bsort]"))) { S.bs[el.getAttribute("data-bsort")] = el.getAttribute("data-how"); S.plain = true; var yy = window.scrollY; render(); window.scrollTo({top: yy}); return; }
     if ((el = g("[data-metric]"))) { S.m[el.getAttribute("data-metric")] = el.getAttribute("data-key"); S.plain = true; return render(); }
+    if ((el = g("[data-pgroup]"))) { S.pg = el.getAttribute("data-pgroup"); return render(); }   // one choice for every strip on the page
     if ((el = g("[data-variant]"))) { S.v[el.getAttribute("data-variant")] = el.getAttribute("data-key"); S.drill = null; S.plain = true; return render(); }
     if ((el = g("[data-open-table]"))) return openPanel("table", el.getAttribute("data-open-table"));
     if ((el = g("[data-sort]"))) {

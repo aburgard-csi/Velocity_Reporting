@@ -121,4 +121,4 @@ def _peers(ctx):
         coll = peer_pool.collect_rems(ctx)
     except Exception:
         return None
-    return peers.peers_screen(ctx.tracer, "REMS", "REMS", coll, peer_pool.REMS_METRICS, trend="pct_opt_in", pull_dates=coll["pull"])
+    return peers.peers_screen(ctx.tracer, "REMS", "REMS", coll, peer_pool.REMS_METRICS, trend="pct_opt_in", client_id=ctx.client, pull_dates=coll["pull"])

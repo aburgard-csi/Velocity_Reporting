@@ -15,6 +15,18 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-09 — Live Review: "Compare with" on the peer strips (all clients, Fed district, regulator, region) (`build/review_page/peer_groups.py`, `peers.py`, `programs/*.py`, `static/live.js`, `live.css`)
+
+Summary: Every "How you compare" strip in Live Review now has a Compare with switch: all clients, the client's Fed district, its regulator or its Census region. One click moves every strip on the screen. A group with fewer than five peers is stated, not shown. Fed district, and the regulator of a bank, show as "not on file" until the FedFis institution profile is saved to the share. The decks are unchanged.
+
+Aaron, 2026-12-09: "add a slider on peer slides where you can switch between all clients, Fed region, regulator, and geographic region."
+
+- **Where each group comes from** (`peer_groups.py`). Region is the state in `Client CSM List.csv`, placed in one of the four Census Bureau regions. Regulator and Fed district are `primary_regulator` and `fed_district` from the FedFis institution profile (`sql/ils_fi_profile_all_clients.sql`, saved by a person as `Inputs/ILS FI Profile/fi_profile <date>.csv`), read by client number with the ILS deck's own reader. A client with no profile row that the CSM list types as a credit union is NCUA. Nothing is matched by name: an exact-name match to the FDIC table placed only 46 of the 66 RPE banks, and 5 of those had two candidates. No district is taken from a state, because a state can be split between two districts. As of today no profile file is on the share, so Fed district is "not on file" for every client and regulator only for banks.
+- **The arithmetic is the all-clients one.** `peers.group_comparisons` runs `peer_compare.evaluate` on the peers in the client's group and registers every figure with the tracer, as the all-clients strip does. The sentence names the group ("9th of 13 ARS clients in the South (Census region)"). A group under five peers with current data says how many there are and that none is shown. Peers whose group is not on file are counted and said to be in no group. Only the subset's values and client numbers reach the model, as on the all-clients strip. No peer's state, regulator or district is in it.
+- **The page.** The strip block carries `groups` (all clients first). One page-wide choice (`S.pg`) draws every strip, and the switch shows once per screen. The trend line and the histogram stay all clients and say so. `peer_compare` and `peer_pool` are unchanged; `peers_screen` takes the client's number (`client_id`) from its five callers, and without it a strip is all clients only.
+- **Counts behind the design** (roster, not current data). A typical ARS client has about 17 others in its Census region but about 8 in its Fed district, and only 26 ARS peers have current data. So many Fed-district groups will be under five, and will say so.
+- Tests: `tests/test_live_review_peer_groups.py` (9, synthetic clients 9999 and 7001 to 7012). Seen on client 1539, 2026.11: Regulator NCUA (10th of 18), Region South (9th of 13), Fed district not on file. On the combined How you compare screen, all 26 strips follow one click.
+
 ## 2026-12-09 — Live Review: charts easier to read on a shared screen (`build/review_page/static/live.js`, `live.css`, `blocks.py`, `programs/cashplease.py`, `programs/mrpc.py`)
 
 Summary: Live Review's charts are easier to read when shared in a call. Presenting draws chart text at 15 px. The peer strip's axis stops at 100% for a share and falls on round numbers. The branch quadrant names only the branches low on both measures. A donut never has more than five parts. No figure changes, and the decks are not touched.

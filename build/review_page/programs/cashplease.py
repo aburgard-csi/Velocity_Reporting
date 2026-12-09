@@ -135,4 +135,4 @@ def _peers(ctx):
         coll = peer_pool.collect_cashplease(ctx)
     except Exception:
         return None
-    return peers.peers_screen(ctx.tracer, "CashPlease", "CashPlease", coll, peer_pool.CP_METRICS, trend="per_1k_month", pull_dates=coll["pull"])
+    return peers.peers_screen(ctx.tracer, "CashPlease", "CashPlease", coll, peer_pool.CP_METRICS, trend="per_1k_month", client_id=ctx.client, pull_dates=coll["pull"])
