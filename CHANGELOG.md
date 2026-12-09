@@ -15,6 +15,19 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-09 — Live Review: charts easier to read on a shared screen (`build/review_page/static/live.js`, `live.css`, `blocks.py`, `programs/cashplease.py`, `programs/mrpc.py`)
+
+Summary: Live Review's charts are easier to read when shared in a call. Presenting draws chart text at 15 px. The peer strip's axis stops at 100% for a share and falls on round numbers. The branch quadrant names only the branches low on both measures. A donut never has more than five parts. No figure changes, and the decks are not touched.
+
+Items 2, 3, 4, 8 and the axis part of item 6 from `docs/LIVE-REVIEW-CHART-STYLES.md` section 7. These are Live Review only: `build/brand.py`, `templates/STYLE.md` and the decks are unchanged.
+
+- **Donut guard (item 2).** `blocks.DONUT_MAX_PARTS` = 5 and `blocks.donut_fits(values)`. CashPlease's Loans by status shows ranked bars (largest first) when the weekly has more than five statuses. MRPC's Bars / Share toggle is offered only when the mix fits a ring, so it never shows bars twice. The page applies the same limit itself (`DONUT_MAX` in `live.js`), drawing the same parts as ranked bars. Nothing is summed into an "Other" row, because a figure the page adds up is not traced.
+- **Chart colours (item 3).** Gold is out of the categorical palette (`PAL`): it sat too close to orange, and five colours cover five parts with no repeat. The light theme's steel is now `#7595B3` (3:1 on white; it was 2.8:1). This is `live.css` only, not `brand.STEEL`. Donut slices are parted by a 1.5 px surface-coloured border.
+- **Present-mode type floor (item 4).** While presenting, chart text and legends are 15 px (they were 12 to 13) and value labels 16 px. Every label is measured at the size it is drawn (`tk()` in `live.js`), so rotation, label spacing and the quadrant's name collisions follow the larger text. The inline 11 and 11.5 px sizes are gone.
+- **Peer strip axis (item 6, axis only).** The ticks are round numbers (`niceTicks`), not the range split in four. A measure that is never negative starts at zero, and a share whose values stay at or under 100% stops at 100%. Client 1539's Reg E strip ran to 120% before.
+- **Quadrant (item 8).** With the shaded corner on, only the branches below both medians are coloured and named. The rest are grey and unnamed, and each one's name stays in its tooltip.
+- Tests: `tests/test_live_review_charts.py` (6 new: the donut limit in Python and the page, CashPlease's ranked bars past five statuses, the palette and steel contrast, the 15 px floor and the measuring size, the strip axis, the quadrant labels). Seen on client 1539, 2026.11, at 1280x720 presenting, in light and dark.
+
 ## 2026-12-09 — Transaction Intelligence: a reference number before a bank's name no longer hides the bank (`build/ars_pipeline/ti/transaction_intelligence/financial_services.py`)
 
 Summary: A payment printed with a reference number in front of the bank's name (POS 1234 CHASE BANK) counts again as a payment to that bank in the competition layers, as it already did in financial services.

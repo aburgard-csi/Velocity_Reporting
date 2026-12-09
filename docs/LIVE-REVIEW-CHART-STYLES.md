@@ -410,6 +410,8 @@ Conditions for keeping the donut (it was added at Aaron's request on 2026-11-03,
 
 Effort: **S** is up to half a day, **M** one to two days, **L** three or more. Every change that shows a figure the pack does not already hold needs the figure computed in Python with `Tracer.derive` (so `audit` can trace it), a test, and a CHANGELOG entry; those are counted in the estimate. Browser-computed values (a share in a tooltip, as the donut does today) are not traced and I would not add more.
 
+Done 2026-12-09 (CHANGELOG): items 2, 3, 4, 8 and the axis fix in item 6.
+
 | # | Change | Evidence | Where | Effort |
 |---|---|---|---|---|
 | 1 | **Open decision charts on the end the decision is about**, say so ("Lowest 6 of 16"), and add the book or median as a reference line on branch bar charts (take, Reg E, attrition, value per account). Today present mode opens on the largest. | J1A, J2A, J2D | `sortOf`, `barsSVG` in `live.js`; a `sort` and `ref` option on `blocks.bars`; the program modules that build those charts | M (1 day) |

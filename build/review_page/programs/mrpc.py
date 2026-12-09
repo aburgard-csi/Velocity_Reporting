@@ -83,6 +83,8 @@ def build(ctx, p):
     headline = (f"{B.f_int(F.get('active_cardholders'))} of the {B.f_int(F.get('cardholders'))} MyRewards Premium cardholders "
                 f"ever enrolled are active, {B.f_pct1(F.get('still_active_pct'))}.")
     def _view(id, bars, cats, vals, center):          # a mix can be read as bars or as shares of the whole
+        if not B.donut_fits(vals):                     # too many parts (or one) for a ring: the bars alone, never bars twice
+            return bars
         d = B.donut(id + "-donut", bars["title"], cats, vals, "int", center=center)
         return B.variants(id + "-view", "View", [{"key": "bars", "label": "Bars", "blocks": [bars]}, {"key": "share", "label": "Share", "blocks": [d]}])
     s1 = B.screen("status", "Program status", "MRPC · From the weekly", headline,

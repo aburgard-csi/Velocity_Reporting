@@ -11,7 +11,7 @@
   --ground:#EEF2F7; --surface:#FFFFFF; --fill:#EEF2F7; --line:#E4EAF1; --axis:#B8C0CA;
   --ink:#0B1A2B; --navy:#00274C; --text2:#5A6670; --on-navy:#CFDBE8;
   --orange:#0E6FB0; --orange-ink:#0A5A92; --blue:#0E6FB0; --good:#0D7A6F; --warn:#9A5B00;
-  --c-navy:#0E6FB0; --c-steel:#7B9BB8; --c-orange:#D08A1A; --c-teal:#0D9488; --c-tick:#5A6670; --c-gold:#E7A93B;
+  --c-navy:#0E6FB0; --c-steel:#7595B3; --c-orange:#D08A1A; --c-teal:#0D9488; --c-tick:#5A6670; --c-gold:#E7A93B;
   --shadow:0 1px 2px rgba(0,39,76,.06),0 8px 24px rgba(0,39,76,.08);
   --shadow-lift:0 2px 4px rgba(0,39,76,.08),0 16px 40px rgba(0,39,76,.14);
   --glass:rgba(255,255,255,.72); --scrim:rgba(11,26,43,.36);
@@ -159,6 +159,8 @@ button.tile:hover .go{opacity:1;transform:none}
 .chart .slice,.chart .pt{transition:opacity .15s}.chart .slice:hover,.chart .pt:hover{opacity:.82}
 .chart .quad{fill:var(--fill);opacity:.7}
 .chart .pt{fill-opacity:.82;stroke:var(--surface);stroke-width:1.5}
+.chart .pt.rest{fill-opacity:.38}
+.chart .slice{stroke:var(--surface);stroke-width:1.5}
 .chart .med{stroke:var(--axis);stroke-width:1.5;stroke-dasharray:5 4}
 .mini button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,39,76,.18)}
 .drillbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
@@ -392,8 +394,9 @@ html.present .stamp{display:none}
 html.present .blocks{gap:14px}
 html.present .storybar{margin-bottom:10px}
 html.present .note{font-size:1rem}
-html.present .chart text{font-size:13px}
-html.present .chart text.v{font-size:15px}
+html.present .chart text{font-size:15px}   /* the floor for a shared screen (LIVE-REVIEW-CHART-STYLES.md item 4); live.js tk() measures at this size */
+html.present .chart text.v{font-size:16px}
+html.present .legend{font-size:15px}
 html.present main{padding-top:26px}
 html.present .tile{min-height:104px;padding:14px 18px}
 html.present .tile .s{font-size:.95rem}
