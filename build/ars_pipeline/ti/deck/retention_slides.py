@@ -152,11 +152,13 @@ def closures_by_month(h, t):
                f"{_months(out['months'])}. A month like that can be a clean-up rather than accounts leaving: worth confirming")
     else:
         head = f"{c['closed']:,} of {c['accounts']:,} accounts closed in the last {t['anr_scope']['split_months']} months, {c['closed_pct']:.1f}% of the book"
-        sub = f"Accounts open on {first} that closed by {last}, by the month they closed"
+        sub = f"Accounts not yet closed on {first} that closed by {last}, by the month they closed"
     s, top = h["slide"]((head, sub), TITLES["closures_by_month"])
     labels = axis_months([r[0] for r in full])
     rows = [[lab, round(r[1] * r[2] / 100), r[1] - round(r[1] * r[2] / 100)] for lab, r in zip(labels, full)]
-    items = [("Accounts compared", f"{c['accounts']:,}", f"open on {first}"), ("Closed since", f"{c['closed']:,}", f"{c['closed_pct']:.1f}% of them")]
+    # "open" read as the status Open (Daniel Wood on 1100, 2026.11: "closer to ~150k"): the count is every
+    # account with no close date by then, Inactive, Dormant and $0 accounts included, and says so.
+    items = [("Accounts compared", f"{c['accounts']:,}", f"not closed on {first}"), ("Closed since", f"{c['closed']:,}", f"{c['closed_pct']:.1f}% of them")]
     if out:
         items.append((f"Without {_months(out['months'])}", f"{out['closed_pct_without']:.1f}%", f"{c['closed'] - out['closed']:,} closed"))
     quiet = sum(r[2] for r in rows)
@@ -167,7 +169,7 @@ def closures_by_month(h, t):
     if path:
         h["chart_left"](s, path, top, right, max_h=NOTE_Y - 0.08 - top)
     edge = c["closed"] - sum(r[1] for r in full)
-    _note(h, s, f"Card use is read in the {t['anr_scope']['split_months']} months before {first}."
+    _note(h, s, f"Every account not closed counts, whatever its status or balance. Card use is read in the {t['anr_scope']['split_months']} months before {first}."
                 + (f" {edge:,} more closed on the first day or just after {last}; they are in the total, not the chart." if edge else ""))
     return None
 
