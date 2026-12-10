@@ -919,7 +919,7 @@
   window.addEventListener("hashchange", function () { var h = location.hash; readHash(); render(); });
 
   function theme() {
-    var root = document.documentElement, dark = root.getAttribute("data-theme") === "dark" || (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+    var root = document.documentElement, dark = root.getAttribute("data-theme") === "dark";   // light unless dark was chosen (Aaron, 2026-12-10)
     var next = dark ? "light" : "dark"; root.setAttribute("data-theme", next);
     try { localStorage.setItem("lr-theme", next); } catch (e) {}
     S.plain = true; render();
