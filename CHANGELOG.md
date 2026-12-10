@@ -23,6 +23,19 @@ Summary: The two "Percent of NSF/OD items not repaid" slides in the ILS analysis
 - The chart's window stays in the subtitle, because the chart does not state it. The table's months are in its own rows. The speaker notes still say the table covers the last 12 complete months.
 - No other ILS slide carries a "Chart:" or "Table:" caption.
 
+## 2026-12-10 — Live Review is light by default, in the CSI web style (`build/review_page/static/live.css`, `live.js`)
+
+Summary: Live Review now opens light whatever the PC's own setting: a light grey page, white cards, a white top bar and side list, and navy for the selected item. The dark theme is still there on the moon button (or D). No figure, chart colour or chart moved.
+
+Aaron, 2026-12-10: "the live review site is too dark. Let's lighten the mood. Use the standard CSI style guide."
+
+- **What was dark.** Three things, even in the light theme: a navy-to-teal gradient behind everything, a frosted sheet over it, and a dark glass top bar, side rail and presenter footer (the 2026-11-04 "liquid glass" look). And a PC set to dark mode got the dark theme with no choice made.
+- **Light now follows the CSI web page** (`.claude/skills/velocity-artifact-design/assets/velocity-page.css`): a flat `#F5F7FA` ground with no gradient and no frosted sheet. Cards are white with a `#E4EAF1` hairline and the house's soft shadow. The bar, rail and footer are translucent white with navy text. The selected item (program, screen, the small switches) is navy `#00274C` with white text.
+- **Light is the default.** The `prefers-color-scheme` rules are gone from the stylesheet and the theme button. Dark is only what the moon button, D or `?theme=dark` picks, and the choice is still remembered.
+- **Dark keeps the glass look.** The bar, rail and selected-state colours are now theme tokens (`--ch-*`, `--sel-*`, `--bar-solid`, `--stage-shadow`) instead of fixed dark values. The one change in dark: the selected item's gradient ends at `#2A8FD0`, not `#1F86C9`, because its dark text was 4.24:1 on the old end, under 4.5:1.
+- **Not changed:** the highlight stays the finance dashboard's blue (Aaron, 2026-11-06: "i don't like the orange highlight"), so CSI orange is still not used. Also unchanged: the chart palette, the product colours on each screen's eyebrow, every figure and the decks.
+- Tests: `tests/test_live_review_glass.py` (10). Both themes define every surface token. Nothing follows the OS setting. Light carries the CSI web values. Text keeps 4.5:1 on the page, on cards, on the bar (including over a navy tile scrolling under it) and on the selected item, in both themes. The no-blur and less-transparency fallbacks are solid.
+- Checked on client 1539, 2026.11: the summary, a branch chart in present mode with its footer, the peers screen in dark, and the phone layout.
 ## 2026-12-10 — Transaction Intelligence: branches are named for clients with a hand-built config entry (`build/ars_pipeline/ti/config.py`)
 
 Summary: Transaction Intelligence and Attrition & Retention slides name a client's branches, rather than "Branch 180", whenever the branch-name dataset knows them. Until now a client with an entry in `ti_clients_config.json` got names only if that entry carried its own, and 12 of its 317 entries did.
@@ -31,16 +44,6 @@ Summary: Transaction Intelligence and Attrition & Retention slides name a client
 - **Now.** An entry with no `BranchMapping` takes the dataset's names and is marked `_branch_source: branch_names.csv`. A `BranchMapping` the entry carries is kept as stored. A branch the dataset does not name still reads "Branch <n>".
 - **What moves.** Branch labels on every branch slide. Branch tables group by display name (`subsets.branch_names`), so where the dataset gives two of a client's codes one name they now read as one branch, as they already did on the derived path. Client 1100's 25 names are all different, so none of its figures moves.
 - Eligibility codes are NOT filled the same way: that moves figures for most clients and is the open decision in `ti/PORTING.md` rule 3. Tests: `tests/test_ti_config.py`.
-
-## 2026-12-10 — ILS Scoring Summary: Default Rate in place of % Fatal Notices (`build/ils_analysis/ils_review/scoring_summary.py`)
-
-Summary: The Scoring Summary slides in the ILS analysis deck show a Default Rate again, in place of % Fatal Notices, as Tim Barrett asked. A default is any notice a charged-off account had on or after its last positive balance, so the rates are four to ten times higher than the fatal notice rates. The not-repaid slides still show the fatal notice rate.
-
-- Aaron, 2026-12-10: "Update the risk slides to show default rate instead of the fatal notice rate, per Tim". This reverses the 2026-11-30 entry below.
-- **The measure:** on the default basis (`notebook`), every notice of a charged-off account on or after the account's last positive date counts as a default. This is the analysis notebook's `CURE` flag, which reproduces Tim's 1245 tables band for band. Example from 1174: the 2,000+ personal band reads 4.98% against 0.44% fatal, and all personal notices read 7.43% against 1.17%.
-- **The labels:** the table column, the chart title and axis, the speaker notes, the source line and the Data Notes slide all say "Default Rate".
-- **Unchanged:** the window (425 to 60 days before the newest notice), the population (limit at or under the matrix maximum) and the losses (the account's charge-off amount, once, on its fatal notice). The not-repaid slides (`r_fees.not_repaid`) keep `FATAL2`.
-- Tests: `tests/test_ils_analysis.py` (two defaulted notices of four read 50%, labelled Default Rate; losses still counted once).
 
 ## 2026-12-10 — ILS Scoring Summary: Default Rate in place of % Fatal Notices (`build/ils_analysis/ils_review/scoring_summary.py`)
 
