@@ -52,7 +52,7 @@ Write the loop to a `.ps1` file in the scratchpad with the Write tool and start 
 `run_in_background`. It appends one line per client to a progress file:
 
 ```
-$py = 'C:\Projects\RPE-Tasks\.venv\Scripts\python.exe'
+$py = Join-Path $env:LOCALAPPDATA 'RPE\Python\python.exe'    # the runtime Sheila ships, not the repo .venv
 $launcher = 'C:\Projects\RPE-Tasks\scripts\ars_launcher.py'
 $period = '<yyyy.mm>'
 $dir = '<scratchpad>\rebuild-<yyyy.mm>'
@@ -67,7 +67,7 @@ foreach ($c in $todo) {
 'DONE' | Add-Content (Join-Path $dir 'progress.txt')
 ```
 
-(`$a`, not `$args`: `$args` is a PowerShell automatic variable.) Exit codes: 0 = in Outputs, 1 = not built or not put in
+(`$a`, not `$args`: `$args` is a PowerShell automatic variable.) Build with the runtime Sheila ships (`%LOCALAPPDATA%\RPE\Python`), the same Python her Build button uses: on 2026-12-09 the repo `.venv` lacked xlrd and 1100's TI build stopped on its ICS referral `.xls`. Pass several ids to a script started with `-File` as separate arguments or split them inside it: `-File x.ps1 -Ids 1038,1156` hands the script ONE string, and the launcher refuses it (exit 2). Exit codes: 0 = in Outputs, 1 = not built or not put in
 Outputs, 2 = bad arguments, 3 = a deck is already there and `--rebuild` was missing (`ASKED_EXIT`). The launcher's own
 record of each build is `Build Artifacts/launcher/<period>/<id>/_launcher_result.json` (`result`, `delivered`).
 

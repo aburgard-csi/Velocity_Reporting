@@ -167,6 +167,13 @@ if ($Runtime) {
     if ($LASTEXITCODE -ge 8) { throw "robocopy failed for the Python runtime ($LASTEXITCODE)" }
     robocopy (Join-Path $VenvRepo '.venv\Lib\site-packages') (Join-Path $py 'Lib\site-packages') /E /NFL /NDL /NJH /NJS /NP /R:2 /W:2 /XD __pycache__ | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "robocopy failed for site-packages ($LASTEXITCODE)" }
+    # Every library requirements.txt pins, at its version, or nothing reaches the share: a library the .venv lacks would
+    # be missing on every PC (2026-12-09: the .venv had no xlrd, and a TI build reading an ICS referral .xls stopped).
+    & (Join-Path $py 'python.exe') (Join-Path $code 'scripts\check_runtime.py') --requirements (Join-Path $code 'requirements.txt')
+    if ($LASTEXITCODE) {
+        Remove-Item $stage -Recurse -Force
+        throw 'The staged runtime does not match requirements.txt (listed above). Run pip install -r requirements.txt in the .venv, then release again.'
+    }
     $zip = Join-Path $stage 'rpe-runtime.zip'
     Push-Location $stage
     try { tar -a -c -f $zip Python; if ($LASTEXITCODE) { throw "tar failed ($LASTEXITCODE)" } } finally { Pop-Location }
