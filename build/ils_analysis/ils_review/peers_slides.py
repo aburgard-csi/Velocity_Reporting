@@ -237,6 +237,11 @@ def _rank_text(c):
     return f"{PC.ordinal(r)} highest of {n} clients"
 
 
+def tile_text(c, f):
+    """'6,577 against a peer median of 3,216': the client's figure and the median, formatted as the chart prints them."""
+    return f"{f(c['client'])} against a peer median of {f(c['median'])}"
+
+
 # ═════════════════════════════ the slides ═══════════════════════════════════════
 def add_peers(dk, cfg, fr, S, *, section, progress=None):
     notes = []
@@ -290,12 +295,12 @@ def add_peers(dk, cfg, fr, S, *, section, progress=None):
             if not items:
                 continue
             drew += 1
-            n_have = max(int(it["c"]["n"]) for it in items)
-            # the title names what the slide shows: one measure left out (no data) leaves its partner's name, not the pair's
+            # the title names what the slide shows: one measure left out (no data) leaves its partner's name, not the pair's.
+            # No peer count in the title or subtitle (client 1750, 2026-12-10): the title's count was the larger measure's
+            # and read 67 beside the subtitle's 68; each rank tile carries its own measure's count.
             topic = glabel if len(items) == len(keys) else " and ".join(it["spec"]["short"] for it in items)
-            s = dk.content(f"{t} accounts: {topic} against {n_have} {group}",
-                           f"Open {t.lower()} accounts per client, 365 days to each client's own data date; {len(ids)} other clients "
-                           f"are in the group, {len(peer_vals)} have current data.", section=section,
+            s = dk.content(f"{t} accounts: {topic} against {group}",
+                           f"Open {t.lower()} accounts, trailing 365 days.", section=section,
                            source=CS._src(cfg, fr, "za", extra=f"Peers: {group}; {len(peer_vals)} of {len(ids)} with an extract pulled within "
                                           f"{PEER_MAX_AGE_MONTHS} months ({min(stamps) if stamps else 'n/a'} to {max(stamps) if stamps else 'n/a'}); "
                                           f"each client's own ZAccounts extract, read the same way for this client and its peers "
@@ -310,14 +315,18 @@ def add_peers(dk, cfg, fr, S, *, section, progress=None):
                 f = PC.formatter(it["spec"]["fmt"])
                 y = CS.BODY_T + 0.05 + k * row_h + 0.25
                 shapes.textbox(s, 8.7, y, 4.1, 0.4, _rank_text(c), 18, T.ORANGE, True, PP_ALIGN.LEFT, T.BODY, MSO_ANCHOR.TOP)
-                rel = PC.relation_phrase(c, f)
-                shapes.textbox(s, 8.7, y + 0.4, 4.1, 0.9, rel[0].upper() + rel[1:] + ".", 15, T.SUBTLE, False, PP_ALIGN.LEFT, T.BODY, MSO_ANCHOR.TOP)
-            CS.caption(s, f"each dot is one other client in the group; the shaded band is the middle half of peers and the tick is their median. "
-                          f"A measure needs {MIN_PEERS} peers with current data.", T0=6.45, size=12)
+                # The client's figure beside the median, both as the chart prints them, not a computed gap: "0.4 points
+                # above" (from unrounded values) sat beside 12.6% and 12.1% on the chart (client 1750, 2026-12-10).
+                shapes.textbox(s, 8.7, y + 0.4, 4.1, 0.9, tile_text(c, f), 15, T.SUBTLE, False, PP_ALIGN.LEFT, T.BODY, MSO_ANCHOR.TOP)
+            # No "How to read it" caption (Aaron, 2026-12-10: remove text where the slide is obvious to a banker); the chart's
+            # legend names the dots, the band, the median and the client, and the method is in the notes.
             CS.say_first(s, f"This is where {t.lower()} sits against similar ILS clients on {topic}.")
-            lines_ = [f"Peer group: {group}. Very large = assets of ${VERY_LARGE_ASSETS_M / 1000:.0f}B or more, or in the top {VERY_LARGE_TOP_SHARE:.0%} of ILS clients by DDA count; "
-                      f"other clients are compared within their Census region. Peers need an extract pulled within {PEER_MAX_AGE_MONTHS} months; a peer whose "
-                      "extract does not carry a measure is left out of that measure only."]
+            lines_ = [f"Peer group: {group}; {len(ids)} other clients are in the group, {len(peer_vals)} have current data. "
+                      f"Very large = assets of ${VERY_LARGE_ASSETS_M / 1000:.0f}B or more, or in the top {VERY_LARGE_TOP_SHARE:.0%} of ILS clients by DDA count; "
+                      f"other clients are compared within their Census region. Peers need an extract pulled within {PEER_MAX_AGE_MONTHS} months, and a "
+                      f"measure needs {MIN_PEERS} of them; a peer whose extract does not carry a measure is left out of that measure only. Every figure "
+                      "is the 365 days to that client's own data date. On the chart each dot is one peer, the shaded band is the middle half of "
+                      "peers and the tick is their median."]
             for it in items:
                 c = it["c"]
                 f = PC.formatter(it["spec"]["fmt"])

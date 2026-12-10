@@ -278,7 +278,7 @@ def _slide_overview(dk, cfg, loaded, accttype, summary, intensity, od, vol, grow
                     year, *, section):
     br = loaded.branches
     held = sorted(str(br.names.get(c, c)) for c in br.back_office) if br is not None else []
-    held_txt = (f"; held out as back-office: {', '.join(held[:3])}{' and others' if len(held) > 3 else ''}" if held else "")
+    held_txt = ""                # the back-office codes are named in the notes' source line
     s = dk.content(f"{accttype} branch behaviour — executive overview",
                    f"Open {accttype.lower()} accounts ({count(summary['n_open'])}) across {summary['n_branches']} "
                    f"{'branches and digital channels' if cfg.include_digital else 'retail branches'}{held_txt}.",

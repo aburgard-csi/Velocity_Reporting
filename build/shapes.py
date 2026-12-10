@@ -351,7 +351,9 @@ def renumber(prs):
 # lives here so the shell's slide and the slides the ICS, MRPC and ARS builders draw cannot drift apart.
 CONTACT_TITLE = "Contact Us"
 CONTACT_FILL = "closing_fill.xml"        # the closing slide's gradient: build/assets/csi_brand/, nowhere else
-CONTACT_LOGO_W, CONTACT_LOGO_TOP = 3.6, 0.75
+# The logo's picture box (transparent padding included) ends above the title's box (2026-12-10: at 3.6 in from 0.75 in
+# it ran 0.3 in into "Contact Us" and the gate flagged the collision on every Contact slide).
+CONTACT_LOGO_W, CONTACT_LOGO_TOP = 3.4, 0.55
 CONTACT_TITLE_TOP, CONTACT_TITLE_PT = 2.55, 44
 CONTACT_COL_W, CONTACT_COL_GAP = 5.2, 0.6
 CONTACT_TOPS = {"name": 3.75, "role": 4.35, "phone": 5.0, "email": 5.42}     # the phone and email sit together

@@ -536,7 +536,14 @@ def test_peers_are_client_numbers_only_and_need_five(tmp_path):
     s = sh.prs.slides[0]
     note = s.notes_slide.notes_text_frame.text
     assert "Peers by client number" in note and "2000" in note and "Demo" not in note.split("Source:")[0]
-    assert any("against 6 ILS clients in the South region" in shp.text_frame.text for shp in s.shapes if shp.has_text_frame)
+    texts = [shp.text_frame.text for shp in s.shapes if shp.has_text_frame]
+    assert any(t.endswith("against ILS clients in the South region") for t in texts)
+    # 2026-12-10: no "How to read it" caption, no peer count in the title, and each tile prints the client's figure
+    # beside the median rather than a computed gap that can disagree with the two rounded figures
+    assert not any(t.startswith("How to read it") for t in texts)
+    assert any(" against a peer median of " in t for t in texts)
+    assert not any("points above the peer median" in t or "% above the peer median" in t for t in texts)
+    assert "have current data" in note and "middle half of peers" in note           # the method moved to the notes
     sh2, dk2 = _deck(tmp_path)
     notes2 = P.add_peers(dk2, _cfg(tmp_path, peer_pool=_pool(4)), R.Frame(_loaded()), None, section="peers")
     t2 = " ".join(shp.text_frame.text for shp in sh2.prs.slides[0].shapes if shp.has_text_frame)
@@ -918,3 +925,20 @@ def test_a_table_is_never_set_shorter_than_its_rows_need():
     rows = list(slide.shapes)[-1].table.rows
     assert min(r.height for r in list(rows)[1:]) / 914400 >= CS.min_row_h(10) - 1e-6
     assert bottom - 1.7 >= 24 * CS.min_row_h(10)
+
+
+def test_no_how_to_read_it_text_on_the_default_slides():
+    """Aaron, 2026-12-10: "remove extra descriptions and text where the slide is obvious to a banker". A line that only says
+    how to read a chart goes to the speaker notes (client_slides.add_note). The one caption left on a slide states a data gap
+    (charge-offs read n/a), which a slide must say on its face."""
+    import re
+    from ils_review import story_slides as SS
+    src_dir = REPO / "build" / "ils_analysis" / "ils_review"
+    calls = []
+    for fn in ("client_slides.py", "analysis_slides.py", "story_slides.py", "peers_slides.py", "matrix_slides.py"):
+        src = (src_dir / fn).read_text(encoding="utf-8")
+        calls += [(fn, m.group(0)) for m in re.finditer(r"(?<![\w.])(?:CS\.)?caption\(\w+, [^\n]{0,80}", src)
+                  if not src[max(0, m.start() - 4):m.start()] == "def "]
+        assert '"HOW TO READ IT"' not in src, fn
+    assert len(calls) == 1 and "Charge-offs and loss rate" in calls[0][1], calls
+    assert SS._read.__defaults__[-1] == "WHAT THE DATA SHOWS"
