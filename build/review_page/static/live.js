@@ -33,7 +33,7 @@
   var col = function (n) { return COLORS[n] || COLORS.navy; };
 
   /* ---------- state ---------- */
-  var S = {prog: "", screen: 0, v: {}, m: {}, bs: {}, sort: {}, q: {}, drill: null, panel: null, tableId: null, present: false, plain: false};
+  var S = {prog: "", screen: 0, v: {}, m: {}, bs: {}, sort: {}, q: {}, drill: null, panel: null, tableId: null, present: false, plain: false, pg: "all"};
   var T = {};
   try { T.theme = localStorage.getItem("lr-theme") || ""; } catch (e) { T.theme = ""; }
   try { var qp = new URLSearchParams(location.search); if (/^(light|dark)$/.test(qp.get("theme") || "")) T.theme = qp.get("theme"); T.present = qp.get("present") === "1"; T.drill = qp.get("drill") || ""; T.panel = qp.get("panel") || ""; } catch (e) {}
@@ -235,8 +235,14 @@
     if (b.t === "drill") return drillHTML(b);
     if (b.t === "cards") return cardsHTML(b);
     if (b.t === "statement") return b.lead ? '<p class="lede blk">' + esc(b.text) + "</p>" : '<div class="card blk"><h3>' + esc(b.title) + "</h3><p>" + esc(b.text) + "</p></div>";
-    if (b.t === "peerstrip") return '<div class="card blk"><div class="head"><div class="hgrow"><h3>' + esc(b.title) + (b.month ? " · " + esc(b.month) : "") + '</h3></div></div>' + (b.sentence ? '<p class="psent">' + esc(b.sentence) + "</p>" : "") + '<div class="cbox" data-strip="' + b.id + '"></div>' +
+    if (b.t === "peerstrip") {
+      var g = stripView(b), gctl = b.groups ? '<div class="pgroups"><span class="hint">Compare with</span><div class="seg" role="group" aria-label="Compare with">' +
+        b.groups.map(function (x) { return '<button data-pgroup="' + esc(x.key) + '" aria-pressed="' + (x.key === g.key) + '"' + (x.unavailable ? ' class="na"' : "") + ">" + esc(x.label) + "</button>"; }).join("") + "</div></div>" : "";
+      var head = '<div class="card blk"><div class="head"><div class="hgrow"><h3>' + esc(b.title) + (g.month ? " · " + esc(g.month) : "") + '</h3></div></div>' + gctl;
+      if (g.unavailable) return head + '<p class="psent">' + esc(g.unavailable) + "</p></div>";
+      return head + (g.sentence ? '<p class="psent">' + esc(g.sentence) + "</p>" : "") + '<div class="cbox" data-strip="' + b.id + '"></div>' + (g.note ? '<p class="hint">' + esc(g.note) + "</p>" : "") +
       '<div class="legend"><span><i style="background:var(--orange)"></i>' + esc(cname()) + '</span><span><i style="background:var(--c-steel)"></i>Another client (hover for its number)</span><span><i style="background:var(--line);border:1px solid var(--axis)"></i>Middle half of peers</span><span><i style="background:var(--c-navy)"></i>Peer median</span></div></div>';
+    }
     if (b.t === "needs") return '<div class="card blk needs"><h3>Not on this client yet</h3><p>' + esc(b.what) + '</p><p class="hint">What to run first</p><code>' + esc(b.fix) + "</code></div>";
     return "";
   }
@@ -402,6 +408,9 @@
   /* ---------- charts (SVG, drawn at the box's real width) ---------- */
   var cv = document.createElement("canvas").getContext("2d");
   function textW(s, px) { cv.font = (px || 12) + "px Carlito, Calibri, sans-serif"; return cv.measureText(s).width; }
+  /* Chart text size: 12 px at a desk, 15 px presenting (shared in a call and read from across a room; LIVE-REVIEW-CHART-STYLES.md item 4).
+     Every label is MEASURED at this size, so a label that fits at 12 px is never assumed to fit at 15. Mirrors html.present .chart text in live.css. */
+  function tk() { return S.present ? 15 : 12; }
   /* A scale whose top is a round number and whose ticks fall on round numbers (never 37.5 or 113). */
   function scaleFor(v, f) {
     var cap = f === "frac1" ? 1 : 100, isPct = /^pct|^frac/.test(f || "");
@@ -444,7 +453,7 @@
     var clickable = !!b.drill;
     var h = [];
     if (b.horizontal) {
-      var rowH = ser.length > 1 ? 14 * ser.length + 12 : rowH1, pad = {l: 0, r: 56, t: 6, b: 24};
+      var rowH = ser.length > 1 ? 14 * ser.length + 12 : rowH1, pad = {l: 0, r: 56, t: capped ? tk() + 10 : 6, b: 24};   // a capped chart's note gets its own line
       var lw = Math.min(W * 0.4, Math.max.apply(null, cats.map(function (c) { return textW(c, fs); })) + 14);
       pad.l = lw;
       var H = pad.t + n * rowH + pad.b, pw = W - pad.l - pad.r;
@@ -464,11 +473,11 @@
           if (ser.length === 1 || k === 0) h.push('<text class="v" x="' + (pad.l + w + 6) + '" y="' + (yy + bh - 3) + '">' + esc(fmt(v, f)) + "</text>");
         });
       });
-      if (capped) h.push('<text x="' + (W - 8) + '" y="' + (pad.t + 2) + '" text-anchor="end">' + {desc: "Largest ", asc: "Smallest ", az: "First ", list: "First "}[how] + n + ' of ' + capped + " · T for the table</text>");
+      if (capped) h.push('<text x="' + (W - 8) + '" y="' + (tk() + 2) + '" text-anchor="end">' + {desc: "Largest ", asc: "Smallest ", az: "First ", list: "First "}[how] + n + ' of ' + capped + " · T for the table</text>");
       h.push("</svg>");
     } else {
       var rot = false, groupW0 = (W - 64) / n;
-      var longest = Math.max.apply(null, cats.map(function (c) { return textW(c, 12); }));
+      var longest = Math.max.apply(null, cats.map(function (c) { return textW(c, tk()); }));
       rot = longest > groupW0 - 4;
       var pad2 = {l: 56, r: 8, t: 22, b: rot ? Math.min(78, longest * 0.72 + 14) : 28}, H2 = S.present ? 250 : 300;
       var ph = H2 - pad2.t - pad2.b, pw2 = W - pad2.l - pad2.r, gw = pw2 / n;
@@ -477,7 +486,7 @@
         var y = pad2.t + ph * (1 - tv / top);
         h.push('<line class="' + (tv === 0 ? "ax" : "gl") + '" x1="' + pad2.l + '" x2="' + (W - pad2.r) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (pad2.l - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + esc(axisLabel(tv, f)) + "</text>");
       });
-      var every = Math.ceil((rot ? 13 : longest + 8) / gw);
+      var every = Math.ceil((rot ? tk() + 1 : longest + 8) / gw);
       var sw = Math.max(6, Math.min(54, (gw * 0.72) / (stacked ? 1 : ser.length)));
       var showVals = n * (stacked ? 1 : ser.length) <= 16 && sw >= 18;
       cats.forEach(function (c, i) {
@@ -516,14 +525,14 @@
       var y = pad.t + ph * (1 - tv / top);
       h.push('<line class="' + (tv === 0 ? "ax" : "gl") + '" x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (pad.l - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + esc(axisLabel(tv, f)) + "</text>");
     });
-    var every = Math.ceil(46 / (pw / Math.max(1, n - 1)));
+    var every = Math.ceil((Math.max.apply(null, cats.map(function (c) { return textW(String(c), tk()); })) + 10) / (pw / Math.max(1, n - 1)));
     cats.forEach(function (c, i) { if (i % every === 0 || i === n - 1) h.push('<text x="' + X(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(c) + "</text>"); });
     ser.forEach(function (s) {
       var d = "", pen = false;
       s.values.forEach(function (v, i) { if (typeof v !== "number") { pen = false; return; } d += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1); pen = true; });
       h.push('<path d="' + d + '" fill="none" style="stroke:' + col(s.color) + ';stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"/>');
       s.values.forEach(function (v, i) {
-        if (typeof v !== "number") { h.push('<line x1="' + X(i) + '" x2="' + X(i) + '" y1="' + pad.t + '" y2="' + (H - pad.b) + '" style="stroke:var(--axis);stroke-dasharray:3 4"/><text x="' + X(i) + '" y="' + (pad.t + 10) + '" text-anchor="middle" style="fill:var(--warn);font-size:11px">left out</text>'); return; }
+        if (typeof v !== "number") { h.push('<line x1="' + X(i) + '" x2="' + X(i) + '" y1="' + pad.t + '" y2="' + (H - pad.b) + '" style="stroke:var(--axis);stroke-dasharray:3 4"/><text x="' + X(i) + '" y="' + (pad.t + 10) + '" text-anchor="middle" style="fill:var(--warn)">left out</text>'); return; }
         h.push('<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="' + (n > 28 ? 2.5 : 3.6) + '" style="fill:var(--surface);stroke:' + col(s.color) + ';stroke-width:2"' + tipAttr("<b>" + esc(cats[i]) + "</b><br>" + esc(s.name) + ": " + esc(tipVal(s, i, v, f))) + "/>");
       });
     });
@@ -533,15 +542,27 @@
 
   /* One metric against the peers: every other client is a dot (its value; the hover gives its client number, nothing else), the middle half is a band,
      the median a tick, and this client is the large orange dot. Nothing here carries a name or an id: the model has none. */
+  /* The strip as the page-wide "Compare with" choice shows it: the chosen group's figures over the block's own, which are
+     all clients. Each group's figures are worked out in Python (review_page/peers.py) and traced; none is computed here. */
+  function stripView(b) {
+    if (!b.groups) return Object.assign({key: "all"}, b);
+    var g = b.groups.filter(function (x) { return x.key === S.pg; })[0] || b.groups[0];
+    return Object.assign({}, b, g);
+  }
   function stripSVG(b, W) {
     var pad = {l: 16, r: 16, t: 34, b: 34}, H = 170, vals = b.dots.concat([b.client]);
-    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), span = (hi - lo) || 1;
-    lo -= span * 0.06; hi += span * 0.06;
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), span = (hi - lo) || Math.abs(hi) || 1, f = b.fmt || "";
+    lo = lo >= 0 ? Math.max(0, lo - span * 0.06) : lo - span * 0.06;
+    var cap = /^pct/.test(f) ? 100 : f === "frac1" ? 1 : null, top0 = hi;   // a share that never passes 100% gets no axis past it
+    hi = hi + span * 0.06; if (cap !== null && top0 <= cap) hi = Math.min(cap, hi);
+    var st = niceTicks(lo, hi, 4); if (cap !== null && top0 <= cap) st = st.filter(function (t) { return t <= cap + 1e-9; });
+    if (cap !== null && top0 <= cap && st[st.length - 1] < hi - 1e-9) st.push(cap);
+    lo = st[0]; hi = st[st.length - 1];
     var X = function (v) { return pad.l + (W - pad.l - pad.r) * (v - lo) / (hi - lo); }, base = H - pad.b, mid = pad.t + (base - pad.t) / 2;
     var h = ['<svg class="chart" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(b.title) + ': ' + esc(cname()) + ' against ' + b.n + ' anonymous peers">'];
     h.push('<rect x="' + X(b.q1) + '" y="' + (pad.t + 6) + '" width="' + Math.max(2, X(b.q3) - X(b.q1)) + '" height="' + (base - pad.t - 12) + '" rx="8" style="fill:var(--line);stroke:var(--axis);stroke-width:1"' + tipAttr("Middle half of peers: " + fmt(b.q1, b.fmt) + " to " + fmt(b.q3, b.fmt)) + "/>");
     h.push('<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + base + '" y2="' + base + '" class="ax"/>');
-    for (var k = 0; k <= 4; k++) { var v = lo + (hi - lo) * k / 4; h.push('<text x="' + X(v) + '" y="' + (H - 10) + '" text-anchor="' + (k === 0 ? "start" : k === 4 ? "end" : "middle") + '">' + esc(fmt(v, b.fmt)) + "</text>"); }
+    st.forEach(function (v, k) { h.push('<text x="' + X(v) + '" y="' + (H - 10) + '" text-anchor="' + (k === 0 ? "start" : k === st.length - 1 ? "end" : "middle") + '">' + esc(/^(usd|pct|frac)/.test(f) ? axisLabel(v, f) : fmt(v, f)) + "</text>"); });
     h.push('<line x1="' + X(b.median) + '" x2="' + X(b.median) + '" y1="' + (pad.t + 2) + '" y2="' + (base) + '" style="stroke:var(--c-navy);stroke-width:2.5"' + tipAttr("Peer median: " + fmt(b.median, b.fmt)) + "/>");
     h.push('<text x="' + X(b.median) + '" y="' + (pad.t - 4) + '" text-anchor="middle" style="font-weight:700;fill:var(--ink)">Median ' + esc(fmt(b.median, b.fmt)) + "</text>");
     b.dots.forEach(function (v, i) {   // a fixed spread of heights so dots do not hide each other; the order carries nothing
@@ -549,14 +570,16 @@
       h.push('<circle cx="' + X(v) + '" cy="' + y + '" r="6" class="peerdot grow-y" style="fill:var(--c-steel);fill-opacity:.82;stroke:var(--surface);stroke-width:1.5;animation-delay:' + Math.min(i * 12, 360) + 'ms"' + tipAttr((b.dot_ids && b.dot_ids[i] ? "Client " + b.dot_ids[i] : "Another client") + ": " + fmt(v, b.fmt)) + "/>");
     });
     h.push('<circle cx="' + X(b.client) + '" cy="' + mid + '" r="11" style="fill:var(--orange);stroke:var(--surface);stroke-width:3"' + tipAttr(cname() + ": " + fmt(b.client, b.fmt)) + "/>");
-    var me = cname() + " " + fmt(b.client, b.fmt), meW = textW(me, 13) / 2 + 6;
+    var me = cname() + " " + fmt(b.client, b.fmt), meW = textW(me, tk() + 1) / 2 + 6;
     h.push('<text x="' + X(b.client) + '" y="' + (mid - 20) + '" text-anchor="' + (X(b.client) + meW > W ? "end" : X(b.client) - meW < 0 ? "start" : "middle") + '" style="font-weight:700;fill:var(--orange-ink)">' + esc(me) + "</text>");
     h.push("</svg>");
     return h.join("");
   }
 
   /* ---------- more chart types (Aaron, 2026-11-03: "I'd like to see more chart types in LR too") ---------- */
-  var PAL = ["navy", "orange", "steel", "teal", "gold", "tick"];
+  /* Categorical order for parts of a whole. No gold: it sits too close to orange (LIVE-REVIEW-CHART-STYLES.md item 3). Five colours, and
+     DONUT_MAX parts at most, so no two slices share one. Mirrors blocks.DONUT_MAX_PARTS. */
+  var PAL = ["navy", "orange", "steel", "teal", "tick"], DONUT_MAX = 5;
   function emptyBox(b) { return '<div class="empty">' + esc(b.empty || "Nothing to chart.") + "</div>"; }
   function arcPath(cx, cy, r0, r1, a0, a1) {
     var big = a1 - a0 > Math.PI ? 1 : 0;
@@ -569,6 +592,11 @@
     var f = b.fmt, items = b.cats.map(function (c, i) { return {c: c, v: b.values[i]}; }).filter(function (d) { return typeof d.v === "number" && d.v > 0; });
     var tot = items.reduce(function (a, d) { return a + d.v; }, 0);
     if (!(tot > 0)) return emptyBox(b);
+    if (items.length > DONUT_MAX) {   // past five parts a ring cannot be read: the same parts as ranked bars, largest first (item 2); no "Other" is summed here
+      items.sort(function (x, y) { return y.v - x.v; });
+      return barsSVG({id: b.id, title: b.title, horizontal: true, fmt: f, cats: items.map(function (d) { return d.c; }),
+                      series: [{name: b.center || "Total", color: "navy", values: items.map(function (d) { return d.v; })}]}, W);
+    }
     var fs = S.present ? 16 : 14, row = S.present ? 32 : 28, side = W >= 480;
     var D = side ? Math.min(250, W * 0.4) : Math.min(230, W - 20), R = D / 2, r = R * 0.62;
     var legH = items.length * row, H = side ? Math.max(D + 16, legH + 16) : D + 24 + legH;
@@ -605,7 +633,7 @@
     });
     var mx = Math.max.apply(null, bars.map(function (x) { return x.hi; })), mn = Math.min.apply(null, bars.map(function (x) { return x.lo; })), neg = mn < 0;
     var sc = scaleFor(Math.max(mx, neg ? -mn : 0, 1), f), top = sc.top, lo0 = neg ? -top : 0;
-    var longest = Math.max.apply(null, bars.map(function (x) { return textW(x.s.label, 12); }));
+    var longest = Math.max.apply(null, bars.map(function (x) { return textW(x.s.label, tk()); }));
     var pw0 = W - 64, gw0 = pw0 / bars.length, rot = longest > gw0 - 6;
     var pad = {l: 56, r: 8, t: 24, b: rot ? Math.min(80, longest * 0.62 + 16) : 30}, H = S.present ? 260 : 300;
     var ph = H - pad.t - pad.b, pw = W - pad.l - pad.r, gw = pw / bars.length, bw = Math.max(14, Math.min(72, gw * 0.62));
@@ -661,20 +689,21 @@
     xt.forEach(function (v) { var x = px(v); h.push('<line class="gl" x1="' + x + '" x2="' + x + '" y1="' + pad.t + '" y2="' + (pad.t + ph) + '"/><text x="' + x + '" y="' + (H - 28) + '" text-anchor="middle">' + esc(axisLabel(v, b.xfmt)) + "</text>"); });
     yt.forEach(function (v) { var y = py(v); h.push('<line class="gl" x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (pad.l - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + esc(axisLabel(v, b.yfmt)) + "</text>"); });
     h.push('<line class="med" x1="' + px(mx) + '" x2="' + px(mx) + '" y1="' + pad.t + '" y2="' + (pad.t + ph) + '"/><line class="med" x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + py(my) + '" y2="' + py(my) + '"/>');
-    h.push('<text x="' + (px(mx) + 4) + '" y="' + (pad.t + 11) + '" style="font-size:11.5px">median ' + esc(fmt(mx, b.xfmt)) + '</text><text x="' + (pad.l + 4) + '" y="' + (py(my) - 5) + '" style="font-size:11.5px">median ' + esc(fmt(my, b.yfmt)) + "</text>");
+    h.push('<text x="' + (px(mx) + 4) + '" y="' + (pad.t + tk()) + '">median ' + esc(fmt(mx, b.xfmt)) + '</text><text x="' + (pad.l + 4) + '" y="' + (py(my) - 5) + '">median ' + esc(fmt(my, b.yfmt)) + "</text>");
     h.push('<text x="' + (pad.l + pw / 2) + '" y="' + (H - 8) + '" text-anchor="middle" class="v">' + esc(b.xlabel) + '</text><text x="' + pad.l + '" y="' + (pad.t - 10) + '" class="v">\u2191 ' + esc(b.ylabel) + "</text>");
     var order = pts.slice().sort(function (p, q) { return (q.size || 0) - (p.size || 0); }), placed = [];
     order.forEach(function (p) {
       var low = p.x < mx && p.y < my, r = rad(p);
       var tip = tipAttr(p.name + " \u00b7 " + b.xlabel + " " + fmt(p.x, b.xfmt) + " \u00b7 " + b.ylabel + " " + fmt(p.y, b.yfmt) + (p.size ? " \u00b7 " + fmt(p.size, b.sfmt) + " " + b.slabel : ""));
-      h.push('<circle class="pt" cx="' + px(p.x) + '" cy="' + py(p.y) + '" r="' + r + '" style="fill:' + (low && b.quad ? "var(--c-orange)" : "var(--c-navy)") + '"' + tip + "/>");
+      h.push('<circle class="pt' + (b.quad && !low ? " rest" : "") + '" cx="' + px(p.x) + '" cy="' + py(p.y) + '" r="' + r + '" style="fill:' + (!b.quad ? "var(--c-navy)" : low ? "var(--c-orange)" : "var(--c-tick)") + '"' + tip + "/>");
     });
-    order.slice(0, 16).forEach(function (p) {   // the larger points are named; a name that would sit on another is left to its tooltip
-      var r = rad(p), w = textW(p.name, 12), right = px(p.x) + r + 4 + w < W - pad.r, x = right ? px(p.x) + r + 4 : px(p.x) - r - 4 - w, y = py(p.y) + 4;
-      var box = {x: x, y: y - 11, w: w, h: 13};
+    var named = b.quad ? order.filter(function (p) { return p.x < mx && p.y < my; }) : order.slice(0, 16);
+    named.forEach(function (p) {   // with the quadrant, only the branches low on both are named (item 8); else the larger points. A name that would sit on another is left to its tooltip
+      var r = rad(p), w = textW(p.name, tk()), right = px(p.x) + r + 4 + w < W - pad.r, x = right ? px(p.x) + r + 4 : px(p.x) - r - 4 - w, y = py(p.y) + 4;
+      var box = {x: x, y: y - tk() + 1, w: w, h: tk() + 1};
       if (placed.some(function (q) { return box.x < q.x + q.w && q.x < box.x + box.w && box.y < q.y + q.h && q.y < box.y + box.h; })) return;
       placed.push(box);
-      h.push('<text x="' + x + '" y="' + y + '" style="font-size:12px">' + esc(p.name) + "</text>");
+      h.push('<text x="' + x + '" y="' + y + '"' + (b.quad ? ' style="fill:var(--ink);font-weight:700"' : "") + ">" + esc(p.name) + "</text>");
     });
     h.push("</svg>");
     return h.join("");
@@ -684,7 +713,8 @@
     var all = {};
     var strips = {};
     (function walk(bs) { bs.forEach(function (b) { if (b.t === "peerstrip") strips[b.id] = b; if (b.t === "bars" || b.t === "line" || b.t === "donut" || b.t === "waterfall" || b.t === "scatter") all[b.id] = b; if (b.t === "drill") all[b.chart.id] = b.chart; if (b.t === "variants") { var cur = S.v[b.id] || b.options[0].key; var o = b.options.filter(function (x) { return x.key === cur; })[0]; if (o) walk(o.blocks); } }); })((curScreen() || {blocks: []}).blocks);
-    $$("[data-strip]").forEach(function (el) { var b = strips[el.getAttribute("data-strip")]; if (b) el.innerHTML = stripSVG(b, Math.max(280, Math.floor(el.clientWidth))); });
+    $$("[data-strip]").forEach(function (el) { var b = strips[el.getAttribute("data-strip")]; if (b) el.innerHTML = stripSVG(stripView(b), Math.max(280, Math.floor(el.clientWidth))); });
+    $$(".pgroups").forEach(function (el, i) { if (i) el.style.display = "none"; });   // one "Compare with" per screen: it moves every strip at once
     $$(".cbox").forEach(function (el) {
       var b = all[el.getAttribute("data-chart")]; if (!b) return;
       var W = Math.max(280, Math.floor(el.clientWidth));
@@ -839,6 +869,7 @@
     if ((el = g("[data-go]"))) { var p = el.getAttribute("data-go").split(":"); return go(p[0], p[1]); }
     if ((el = g("[data-bsort]"))) { S.bs[el.getAttribute("data-bsort")] = el.getAttribute("data-how"); S.plain = true; var yy = window.scrollY; render(); window.scrollTo({top: yy}); return; }
     if ((el = g("[data-metric]"))) { S.m[el.getAttribute("data-metric")] = el.getAttribute("data-key"); S.plain = true; return render(); }
+    if ((el = g("[data-pgroup]"))) { S.pg = el.getAttribute("data-pgroup"); return render(); }   // one choice for every strip on the page
     if ((el = g("[data-variant]"))) { S.v[el.getAttribute("data-variant")] = el.getAttribute("data-key"); S.drill = null; S.plain = true; return render(); }
     if ((el = g("[data-open-table]"))) return openPanel("table", el.getAttribute("data-open-table"));
     if ((el = g("[data-sort]"))) {

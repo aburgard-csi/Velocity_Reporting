@@ -20,7 +20,7 @@ from perf_actions import lift_matrix_flag  # noqa: E402
 S = work_dir()
 d = json.load(open(S / "gaps.json", encoding="utf-8"))
 C = {c["id"]: c for c in d["clients"]}
-LIST = {r["client_id"]: r for r in csv.DictReader(open(R.data_root() / R.CSM_LIST_NAME, encoding="utf-8-sig"))}
+LIST = {r["client_id"]: r for r in csv.DictReader(open(R.csm_list_file(), encoding="utf-8-sig"))}
 PERIOD = d["summary"]["period"]
 MONTH_NAME = datetime.datetime.strptime(PERIOD, "%Y.%m").strftime("%B")
 _trial_p = trial_dir(PERIOD) / "_trial_results.json"

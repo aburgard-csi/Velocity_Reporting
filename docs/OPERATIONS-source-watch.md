@@ -483,6 +483,42 @@ It copies nothing: `scripts/land_ils_analysis.py --apply` does, as its own task 
 Landing", 08:20, `register_ils_landing_task.ps1`). The analysis server is not in `reachable()`; it
 being down is reported and the last listing kept, never a failed watch.
 
+**The ILS analysis landing's watchdog (2026-12-10).** Every 08:20 fire of "RPE ILS Analysis Landing"
+from 2026-12-05 to 12-09 ended with result 267014 (0x41306, ended at the 50-minute limit) and never
+reached `main()`: `Build Artifacts/ils_analysis/landing_latest.md`, which `--apply` truncates first
+thing, and `Inputs/ILS Analysis/_schedule/pulls.json` stayed dated 2026-12-04, while the same script by
+hand did a full dry run in 30 s and a one-client `--apply` in under two minutes. CSM Sheila read the
+stale `pulls.json` and showed client 1607's ILS Review card as waiting for ILS data with the analysts'
+2026-12-02 pull on their share (1191, 1587 and 1832 also had current pulls unlanded); nothing noticed
+for five days. The same class as the 08:00 watch's suspended fires, so the same answer: health checked
+from OUTSIDE, by a second task. (The 2026-12-10 fire ran normally, result 0, report written 08:20-08:32.)
+
+```
+powershell -ExecutionPolicy Bypass -File C:\Projects\RPE-Tasks\scripts\register_ils_landing_watchdog_task.ps1 -Repo C:\Projects\RPE-Tasks [-Time 08:35] [-Unregister]
+```
+
+`scripts/ils_landing_watchdog.ps1` runs as **"RPE ILS Analysis Landing Watchdog"**, one fire a day at
+**08:35**. A sibling of `watch_task_watchdog.ps1`, not an extension of it: that one fires at 08:10,
+before the landing has fired. Each fire:
+- **Healthy is "the report was written since the task's own LastRunTime"**, with two minutes' slack
+  for the share's clock, not "the report is dated today": a hand `--apply` earlier in the day (1607's,
+  2026-12-09) would otherwise hide a fire that never ran. A healthy morning exits 0 and logs nothing.
+- **A live `land_ils_analysis.py` process** (CPU or handles) with the report not moved is logged for a
+  human look and left alone: a second copier is never started beside one.
+- **A suspended one** (under 0.05 s of CPU and 10 handles, at least four minutes old, any age above
+  that) is killed from its roots, and the task is started **once**. The same one retry is made when
+  today's fire has already ended without writing its report and left no process. The task is
+  `MultipleInstances IgnoreNew`, so the watchdog waits up to a minute for it to leave Running and
+  otherwise ends that instance with `Stop-ScheduledTask` before the start.
+- **The retry is checked once**, 200 s later: report written is "recovered"; a suspended retry is
+  killed and the watchdog gives up for a human. There is never a second start (the file-get rule: one
+  sanctioned retry). A live retry that has not written yet is left to run.
+- **The task has not fired today** and nothing is stuck: logged, needs a human look, no start.
+- **The data root unreachable** (off the VPN): exit 2, nothing touched, nothing logged on the share.
+Every line goes to `Build Artifacts/ils_analysis/landing_watchdog.log`. A hand run of the watchdog on a
+stale morning IS a landing run: not beside one already going. `tests/test_ils_landing_watchdog.py`
+runs the real functions with the scheduler stubbed. Registering it is Aaron's decision.
+
 Because the copy happens before the 08:30 dashboard refresh, a new month's workbooks reaching
 `Inputs/` roll the performance artifact forward the same morning. `--notify` raises a toast only
 when there is news or the shares were unreachable.

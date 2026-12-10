@@ -408,7 +408,9 @@ powershell -ExecutionPolicy Bypass -File scripts\register_watch_task.ps1 \
   with a timeout anywhere here.** Each sender may supply only their own kinds; an attachment whose name
   does not match is parked and reported, never guessed at.
 - `--issues` runs here because `gh` is authenticated on this machine only. `--ils-analysis` lists, never
-  copies; `land_ils_analysis.py --apply` is its own 08:20 task, registered by Aaron (never run for him).
+  copies; `land_ils_analysis.py --apply` is its own 08:20 task, registered by Aaron (never run for him),
+  watched from outside by "RPE ILS Analysis Landing Watchdog" (08:35, `ils_landing_watchdog.ps1`): it kills a suspended
+  fire and starts the task ONCE, never beside a live landing process (2026-12-10).
   Transaction files are landed by hand (`land_txn_files.py`), never by the watch.
 
 ### The performance dashboard artifact
