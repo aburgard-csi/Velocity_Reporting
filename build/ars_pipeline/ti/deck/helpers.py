@@ -447,8 +447,11 @@ class Deck:
 
     def _note(self, slide, title, computed="the analysis ported from the ARS v5 engine (ti/PORTING.md)"):
         p = self.ctx.pack
+        from ti import book
+        counted = book.note((p.get("metrics") or {}).get("book"))
         frame.notes(slide, f"Source: {self.source} for client {p['client_id']} {p['client_name']} "
-                           f"({p['sources']['odd']}). {self.ctx.lens.label}. Slide: {title}. "
+                           f"({p['sources']['odd']}). {self.ctx.lens.label}. "
+                           + (f"{counted} " if counted else "") + f"Slide: {title}. "
                            f"Computed by {computed}.")
 
     def new(self, *_layout):

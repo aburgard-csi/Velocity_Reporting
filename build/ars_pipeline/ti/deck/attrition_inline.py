@@ -152,7 +152,7 @@ def attrition_branch_and_group(h, m) -> str | None:
     # Retention deck's six-month one: 1100 (2026.11) read 202,367 here against 186,639 on the slide
     # before, and the reviewer asked why. Say which accounts it is.
     h["text"](s, h["MARGIN_L"] + 0.02, FOOT_Y, h["CONTENT_W"], 0.3,
-              f"At risk: every account open at some point {_window_words(m)}. Bars: 12-month closure "
+              f"At risk: every {'counted ' if m.get('book') else ''}account open at some point {_window_words(m)}. Bars: 12-month closure "
               "rate, branches with 150+ at risk. Groups overlap, so they do not sum to the book.",
               size=FOOT_PT, color=h["GREY"])
     return None

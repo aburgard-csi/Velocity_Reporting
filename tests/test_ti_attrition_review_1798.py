@@ -337,3 +337,15 @@ def test_the_group_table_states_its_12_month_base():
     I.attrition_branch_and_group(h, m)
     notes = " ".join(t for t, _ in h.texts)
     assert "At risk: every account open at some point from Nov 2025 to Oct 2026" in notes
+
+
+def test_with_a_book_rule_the_group_base_says_counted():
+    h = _Harness()
+    m = dict(M1798, attrition_window=["2025-11", "2026-10"], book={"rule": {"BookActiveMonths": 12}},
+             attrition_by_branch=M1798.get("attrition_by_branch") or [["180", 8.6, 2000, 172]],
+             attrition_by_lens=M1798.get("attrition_by_lens") or [
+                 ["all", "All accounts", 202367, 11048, 5.5, 186314.3, 5.9],
+                 ["responders", "Responders", 21002, 1045, 5.0, 20434.2, 5.1],
+                 ["not_mailed", "Not mailed", 154585, 7747, 5.0, 141182.0, 5.5]])
+    I.attrition_branch_and_group(h, m)
+    assert "At risk: every counted account open at some point" in " ".join(t for t, _ in h.texts)
