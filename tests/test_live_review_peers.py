@@ -22,6 +22,15 @@ PEER_IDS = [str(7000 + i) for i in range(1, 10)]
 PEER_NAMES = [f"Zephyrville Peer {i} Credit Union" for i in range(1, 10)]
 
 
+@pytest.fixture(autouse=True)
+def _no_share_ics_workbooks(monkeypatch):
+    """collect_ics also reads every client's ICS workbook (peer_tables.ics_revenue_rows, folder None -> the share). On a
+    machine with RPE_DATA_ROOT set that pulled real clients into these synthetic pools; a test that wants revenue rows
+    stubs them itself."""
+    import peer_tables
+    monkeypatch.setattr(peer_tables, "ics_revenue_rows", lambda *a, **k: {})
+
+
 # ----------------------------------------------------------------- the arithmetic
 def test_ordinals():
     got = [peers.ordinal(n) for n in (1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111, 112)]
@@ -254,6 +263,7 @@ def test_ics_per_1k_uses_every_client_in_the_all_clients_referrals_file(monkeypa
 
     class Ctx:
         client = CID
+        period = PERIOD
         root = tmp_path
     coll = peer_pool.collect_ics(Ctx)
     ids = sorted(p["id"] for p in coll["peers"])
@@ -268,8 +278,31 @@ def test_the_ics_comparison_falls_back_to_the_vip_sheets_without_the_referrals_f
 
     class Ctx:
         client = CID
+        period = PERIOD
         root = tmp_path
     assert peer_pool.collect_ics(Ctx)["n_pool"] == len(ids) - 1
+
+
+def test_ics_revenue_rows_follow_the_period_rule(monkeypatch, tmp_path):
+    import peer_tables
+    monkeypatch.setattr(peer_pool, "referrals_by_month", lambda: ({}, None))
+    monkeypatch.setattr(peer_pool, "_vip_ids", lambda program: [])
+    monkeypatch.setattr(peer_pool, "_dda", lambda ctx: {})
+
+    def row(period):
+        return {"period": period, "month": period.replace(".", "-"), "vals": {"rev_total": 5.0, "accounts": 100}}
+    table = {CID: row("2026.10"), PEER_IDS[0]: row("2026.07"), PEER_IDS[1]: row("2026.06")}
+    monkeypatch.setattr(peer_tables, "ics_revenue_rows", lambda *a, **k: table)
+
+    class Ctx:
+        client = CID
+        period = PERIOD
+        root = tmp_path
+    coll = peer_pool.collect_ics(Ctx)
+    assert coll["me"]["point"] == {"rev_total": 5.0}                                         # only rev_* values are carried
+    assert [p["id"] for p in coll["peers"]] == [PEER_IDS[0]]                                  # 2026.06 is more than 3 months old
+    table[CID] = row("2026.09")                                                              # the client's own workbook is not for the period
+    assert not peer_pool.collect_ics(Ctx)["me"].get("point")
 
 
 def test_the_combined_view_gets_a_how_you_compare_screen_and_the_story_gets_two_optional_sections(monkeypatch, tmp_path):
