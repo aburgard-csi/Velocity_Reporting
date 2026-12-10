@@ -15,6 +15,15 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-10 — Transaction Intelligence: running out of memory is said as that, not as a bad file (`build/ars_pipeline/ti/odd.py`, `build/ars_pipeline/ti_build.py`)
+
+Summary: When a PC runs short of memory during a Transaction Intelligence build, Sheila now says the PC ran out of memory and to close other programs and build again. It used to show a CSV parsing error that read as a fault in the client's files.
+
+- **What was wrong.** On 1100 (2026.11), with about 4 GB free while a test run used the PC, reading the ODD from this PC's saved copy ran out of memory. `odd._cached_raw` took any error for "no usable copy" and parsed the 0.44 GB csv instead, which needs several times the memory; that failed as `pandas.errors.ParserError: Error tokenizing data. C error: out of memory`, and that line was the reason Sheila showed.
+- **Now.** `_cached_raw` lets a `MemoryError` (pyarrow's included) through; a copy that cannot be read for any other reason still means reading the zip. `ti_build.run` ends the log on one plain line (`OUT OF MEMORY: ...`) for a `MemoryError` or the csv reader's own out-of-memory `ParserError`; the launcher shows the log's last line as the reason. Any other error stops the build as before.
+- No figure moves: a build that has the memory reads exactly what it read before.
+- Tests: `tests/test_ti_out_of_memory.py` (the two reader tests fail on the old code).
+
 ## 2026-12-10 — ILS not-repaid slides: no "Chart: … Table: …" caption (`build/ils_analysis/ils_review/client_slides.py`)
 
 Summary: The two "Percent of NSF/OD items not repaid" slides in the ILS analysis deck lose the "Chart: … Table: the last 12 complete months." wording under the title. The subtitle now reads "Personal accounts, notices <from> to <to>." No figures change.

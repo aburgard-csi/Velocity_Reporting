@@ -420,7 +420,32 @@ def main(argv=None):
     return 0
 
 
+OUT_OF_MEMORY = ("OUT OF MEMORY: this PC ran out of memory during the build ({what}). The client's files are not at "
+                 "fault. Close other programs, or wait for another build or test run on this PC to finish, and build "
+                 "again.")
+
+
+def out_of_memory(exc) -> bool:
+    """True when `exc` says the PC ran out of memory: a MemoryError (pyarrow's included), or the pandas csv
+    reader's own wording for it, which it raises as a ParserError ("Error tokenizing data. C error: out of memory")."""
+    if isinstance(exc, MemoryError):
+        return True
+    return type(exc).__name__ == "ParserError" and "out of memory" in str(exc).lower()
+
+
+def run(argv=None) -> int:
+    """main(), with running out of memory said in plain words as the log's last line (the launcher shows that
+    line as the reason the build stopped). Any other error is raised as before."""
+    try:
+        return main(argv)
+    except Exception as exc:
+        if not out_of_memory(exc):
+            raise
+        print(OUT_OF_MEMORY.format(what=f"{type(exc).__name__}: {exc}"), flush=True)
+        return 1
+
+
 if __name__ == "__main__":
     from ti.compat import legacy_strings
     with legacy_strings():          # v5's pandas-2 string semantics, this process only
-        sys.exit(main())
+        sys.exit(run())

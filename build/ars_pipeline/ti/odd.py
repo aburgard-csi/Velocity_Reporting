@@ -123,6 +123,10 @@ def _cached_raw(client_id, z: Path):
         folder, stem = _odd_cache(client_id, z)
         meta = json.loads((folder / f"{stem}.json").read_text(encoding="utf-8"))
         raw = _restore(pd.read_parquet(folder / f"{stem}.parquet"))
+    except MemoryError:
+        # The PC is short of memory, not the copy wrong: parsing the csv instead needs several times as much, and
+        # failed as "Error tokenizing data. C error: out of memory", which reads as a bad file (1100, 2026-12-10).
+        raise
     except Exception:                      # no copy, or one that cannot be read: read the zip
         return None, None
     import local_cache
