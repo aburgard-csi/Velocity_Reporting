@@ -88,7 +88,7 @@ _MONTH_RE = re.compile(r"^([A-Z][a-z]{2})(\d{2})\s+(.*)$")
 # as open: on 1204 that put 90 CHARGE-OFF accounts inside a total labelled
 # "Total Accounts - Excl. Closed" (the shared classifier reads "charge" as closed,
 # so they no longer land there), and it would miss every closed account at a
-# client whose core leaves Stat Desc blank and fills Stat Code (1549 Wellworth
+# client whose core leaves Stat Desc blank and fills Stat Code (1549
 # leaves it blank on 18,274 of 50,218 rows). Dormant and Inactive are still
 # counted here — they are not closed — which is the remaining, deliberate
 # difference against the Excluded Accounts slide's strictly-OPEN population.

@@ -47,9 +47,9 @@ Off VPN the period cannot be confirmed and is reported as unknown, not current.
 **The watch's landing record also counts as the source saying so** (2026-10-13): when the
 share no longer holds this period's file but `source_watch.json` recorded an ODDD landing
 for this client and period whose size matches the copy, `deck_status.watch_landing` vouches
-for it (1539 Marine's October extract was taken back off the share a week after the watch
+for it (1539's October extract was taken back off the share a week after the watch
 copied it, and Sheila called the copy "previous month"). **So does the extract's own pull stamp**
-(2026-10-13, 1509 Texas Bay: an extract that came by email and was copied into Inputs by hand):
+(2026-10-13, 1509: an extract that came by email and was copied into Inputs by hand):
 `deck_status.odd_stamp_period` reads the member file's `(MMDDYY_HHMMSS)` stamp, and a pull in the
 cycle's month is that cycle's extract. A stamp naming another month is stale and says which; no
 share copy, no watch record and no stamp is the stale case it always was.

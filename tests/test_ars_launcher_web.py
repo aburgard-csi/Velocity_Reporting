@@ -17,7 +17,7 @@ CLIENTS_DOC = W.clients_doc   # the real one, before the server fixture replaces
 
 @pytest.fixture
 def server(monkeypatch):
-    monkeypatch.setattr(W, "clients_doc", lambda: {"period": "2026.09", "clients": [{"id": "1441", "name": "FNB Alaska"}]})
+    monkeypatch.setattr(W, "clients_doc", lambda: {"period": "2026.09", "clients": [{"id": "1441", "name": "Client 1441"}]})
     monkeypatch.setattr(W, "compute_status", lambda cid: {"client": cid, "state": "ready", "checks": []})
     W._jobs.clear()
     W._queue.clear()
@@ -85,7 +85,7 @@ def test_a_bad_client_number_is_rejected(server):
 
 
 def test_a_build_job_streams_its_lines_and_names_the_deck(server, monkeypatch):
-    deck = r"\\srv\CSM_Reporting\Outputs\James Gilmore\1441-2026.09-ARS-FNB Alaska ARS Results.pptx"
+    deck = r"\\srv\CSM_Reporting\Outputs\James Gilmore\1441-2026.09-ARS-Client 1441 ARS Results.pptx"
     script = ("import time\n"
               "print('  [..]   Reading the ODD extract  (0 min)', flush=True)\n"
               "time.sleep(0.3)\n"
@@ -135,7 +135,7 @@ def test_the_error_pill_follows_the_last_build(tmp_path, monkeypatch):
     rec.parent.mkdir(parents=True)
     rec.write_text(json.dumps({"result": "stopped at metrics_gen", "delivered": False}), encoding="utf-8")
     assert W.last_build_failed("1121", "2026.09")
-    deck = tmp_path / "1121-2026.09-ARS-Timberland Bank ARS Results.pptx"
+    deck = tmp_path / "1121-2026.09-ARS-Client 1121 ARS Results.pptx"
     deck.write_bytes(b"x")
     os.utime(deck, (rec.stat().st_mtime + 60,) * 2)
     assert not W.last_build_failed("1121", "2026.09", [deck]), "a deck that reached Outputs later clears it"
@@ -171,7 +171,7 @@ def test_a_status_is_served_from_the_cache_until_fresh_is_asked_or_a_build_finis
 def test_reveal_only_opens_a_deck_under_outputs(tmp_path, monkeypatch):
     out = tmp_path / "Outputs"
     (out / "James Gilmore").mkdir(parents=True)
-    deck = out / "James Gilmore" / "1441-2026.09-ARS-FNB Alaska ARS Results.pptx"
+    deck = out / "James Gilmore" / "1441-2026.09-ARS-Client 1441 ARS Results.pptx"
     deck.write_bytes(b"x")
     outside = tmp_path / "secret.txt"
     outside.write_bytes(b"x")
@@ -260,7 +260,7 @@ def clean_state():
 
 def listing(period="2026.09", decks=(), error=False):
     return {"period": period, "lift_pending": False, "clients": [
-        {"id": "1441", "name": "FNB Alaska", "csm": "James Gilmore", "programs": ["ARS"], "path": "MM",
+        {"id": "1441", "name": "Client 1441", "csm": "James Gilmore", "programs": ["ARS"], "path": "MM",
          "decks": list(decks), "lift_expired": False, "error": error, "result_written": None}]}
 
 
@@ -280,7 +280,7 @@ def test_the_list_names_what_blocks_a_client_in_a_few_words():
     """Aaron, 2026-10-13: "we could add more status options". The Blocked chip carries the subject of the
     first stop, from the same stored status that makes the Ready chip."""
     S = W.L.STOP
-    assert W.stop_label([{"level": "ok", "text": "1539 Marine FCU"},
+    assert W.stop_label([{"level": "ok", "text": "1539 Client 1539"},
                          {"level": S, "text": "ODD extract: previous month (2026-10-06); no 2026.10 extract at source. Data team: ..."}]) == "ODD extract"
     assert W.stop_label([(S, "ARS workbook: not copied. Data team: land this month's ARS workbook")]) == "ARS workbook"
     assert W.stop_label([(S, "Lift Matrix: expired (window Aug 2025 – Jul 2026, data Sep 2026)")]) == "Lift Matrix"
@@ -307,7 +307,7 @@ def test_the_builds_on_offer_for_a_client_with_no_ars_are_one_deck_of_everything
 
 def test_the_list_is_served_from_memory_and_rebuilt_behind_the_page(clean_state, monkeypatch):
     gate = threading.Event()
-    docs = [listing(), listing(decks=["1441-2026.09-ARS-FNB Alaska ARS Results.pptx"])]
+    docs = [listing(), listing(decks=["1441-2026.09-ARS-Client 1441 ARS Results.pptx"])]
     calls = []
 
     def compute():
@@ -330,7 +330,7 @@ def test_the_list_is_served_from_memory_and_rebuilt_behind_the_page(clean_state,
     assert wait_for(lambda: W._clients["busy"] is None)
     assert len(calls) == 2
     monkeypatch.setattr(W, "CLIENTS_TTL", 600)
-    assert W.clients_doc()["clients"][0]["decks"] == ["1441-2026.09-ARS-FNB Alaska ARS Results.pptx"]
+    assert W.clients_doc()["clients"][0]["decks"] == ["1441-2026.09-ARS-Client 1441 ARS Results.pptx"]
 
 
 def test_the_list_marks_a_client_ready_only_from_a_current_ready_status(clean_state, monkeypatch):
@@ -357,7 +357,7 @@ def test_the_list_knows_whether_a_client_has_been_checked_and_what_blocks_it(cle
     c = W.clients_doc()["clients"][0]
     assert c["checked"] is False and c["blocked"] is None
     W._status_cache["1441"] = (now, {"client": "1441", "state": "stop", "period": "2026.09",
-                                      "checks": [{"level": "ok", "text": "1441 FNB Alaska"},
+                                      "checks": [{"level": "ok", "text": "1441 Client 1441"},
                                                  {"level": W.L.STOP, "text": "ARS workbook: not copied. Data team: land it"}]})
     c = W.clients_doc()["clients"][0]
     assert c["checked"] is True and c["blocked"] == "ARS workbook" and c["ready"] is False
@@ -374,10 +374,10 @@ def test_a_finished_build_shows_in_the_list_before_the_refresh(clean_state, monk
     job = W.Job("1441", False)
     W._jobs["1441"] = job
     assert W.clients_doc()["clients"][0]["error"] is False, "queued or running is not an error"
-    job.lines = [r"  [ok]   In Outputs: \\srv\Outputs\James Gilmore\1441-2026.09-ARS-FNB Alaska ARS Results.pptx"]
+    job.lines = [r"  [ok]   In Outputs: \\srv\Outputs\James Gilmore\1441-2026.09-ARS-Client 1441 ARS Results.pptx"]
     job.done, job.code = True, 0
     row = W.clients_doc()["clients"][0]
-    assert row["error"] is False and row["decks"] == ["1441-2026.09-ARS-FNB Alaska ARS Results.pptx"]
+    assert row["error"] is False and row["decks"] == ["1441-2026.09-ARS-Client 1441 ARS Results.pptx"]
     W.invalidate_clients()
     assert wait_for(lambda: len(calls) == 2), "a finished build rebuilds the stored list"
     job.code = 1
@@ -388,7 +388,7 @@ def test_a_finished_build_shows_in_the_list_before_the_refresh(clean_state, monk
 
 def test_a_changed_list_row_drops_that_clients_cached_status(clean_state, monkeypatch):
     """A deck built from anywhere else is re-checked on the client's next view."""
-    docs = iter([listing(), listing(decks=["1441-2026.09-ARS-FNB Alaska ARS Results.pptx"])])
+    docs = iter([listing(), listing(decks=["1441-2026.09-ARS-Client 1441 ARS Results.pptx"])])
     monkeypatch.setattr(W, "compute_clients", lambda: next(docs))
     W.refresh_clients()
     W._status_cache["1441"] = (time.time(), {"client": "1441", "state": "ready", "checks": []})
@@ -631,10 +631,10 @@ def test_the_menu_offers_this_month_and_the_cycles_with_something_behind_them(mo
     """Months with no deck and no workbook are left out: offering a cycle that cannot be read
     or built is an invitation to a blank page."""
     monkeypatch.setattr(W.L, "cycle_period", lambda *a: "2026.10")
-    decks = [tmp_path / "1038-2026.09-ARS-Sugar River Bank ARS Results.pptx",
-             tmp_path / "1075-2026.07-ARS-ICS-MRPC-Austin Bank Results.pptx"]
-    books = [tmp_path / "1038-2026.08-Sugar River-Workbook_v2_1_0.xlsx",
-             tmp_path / "1705-2026.09-CoastLife-Invitation Checking Workbook.xlsx"]
+    decks = [tmp_path / "1038-2026.09-ARS-Client 1038 ARS Results.pptx",
+             tmp_path / "1075-2026.07-ARS-ICS-MRPC-Client 1075 Results.pptx"]
+    books = [tmp_path / "1038-2026.08-Client 1038-Workbook_v2_1_0.xlsx",
+             tmp_path / "1705-2026.09-Client 1705-Invitation Checking Workbook.xlsx"]
     monkeypatch.setattr(W.R, "output_decks", lambda pat: decks)
     monkeypatch.setattr(W.R, "report_files", lambda pat: books)
     assert W.available_periods() == ["2026.10", "2026.09", "2026.08", "2026.07"]
@@ -748,7 +748,7 @@ def test_the_list_carries_the_menu_for_the_page(monkeypatch):
     class _BM:
         @staticmethod
         def read_roster():
-            return ([("1038", "Sugar River Bank", "SM", ["ARS"])], [])
+            return ([("1038", "Client 1038", "SM", ["ARS"])], [])
 
     monkeypatch.setitem(__import__("sys").modules, "build_month", _BM)
     doc = W.compute_clients()

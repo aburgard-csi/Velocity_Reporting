@@ -195,7 +195,7 @@ there cannot cause a spurious republish.
 date, so rebuilding the same inputs tomorrow reports `unchanged`.
 
 **2026-09-15 — a workbook a month behind is shown the same way for every client.** 1075
-Austin Bank (on the roster) showed its 2026.08 workbook, tagged, while seven clients not on
+Client 1075 (on the roster) showed its 2026.08 workbook, tagged, while seven clients not on
 the roster in the same state lost their ARS row, because their programs were inferred from
 this month's share files alone. An inferred client is now on ARS when Inputs holds its
 workbook from the last two months. MRPC rows are tagged when their VIP sheet is older than
@@ -222,7 +222,7 @@ itself is never copied or committed.
    structurally before publishing, but nothing renders it and looks. The preview
    pane will not drive a local file, and the published page needs a signed-in
    browser. A broken layout would reach the reader first.
-3. **1632 WesBanco and 1734 Altamaha** show two decks each — an ICS-only and an
+3. **1632 and 1734** show two decks each — an ICS-only and an
    ICS-CP combined. The page reports what is in `Outputs/`; the duplication is a
    delivery question, not a dashboard one, but it reads as an inconsistency here.
 4. **The refresh depends on the 08:00 watch having run.** If the watch fails, the

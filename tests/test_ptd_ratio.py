@@ -1,8 +1,8 @@
 """One program-to-date profitability ratio, printed one way (2026-10-12).
 
-True Sky's ARS divider read "2.1 : 1 revenue to fees, program to date" while its ARS Financial
+Client 1676's ARS divider read "2.1 : 1 revenue to fees, program to date" while its ARS Financial
 Performance P&L read "2.2 : 1" in the Program to date column — from the same $2,026,429 of
-revenue over $941,929 of fees (Aaron, 2026-10-12: "Profitability disagrees on True Sky between
+revenue over $941,929 of fees (Aaron, 2026-10-12: "Profitability disagrees on client 1676 between
 ARS Financial Performance and the ARS segment slide").
 
 The quotient is 2.1513. The extractor rounded it to 2.15 before storing it, and the divider then
@@ -123,7 +123,7 @@ def test_one_statement_is_nothing_to_compare():
 
 
 def test_the_month_and_ytd_columns_are_not_mistaken_for_program_to_date():
-    """The P&L's Sep 2026 column reads 3.3 : 1 and Year to date 3.1 : 1 on True Sky; only the
+    """The P&L's Sep 2026 column reads 3.3 : 1 and Year to date 3.1 : 1 on client 1676; only the
     last column is the program-to-date figure the other slides state."""
     got = [v for i, _, v in V._ptd_ratio_statements(_deck(with_divider=False, with_prose=False))]
     assert got == ["2.2 : 1"]

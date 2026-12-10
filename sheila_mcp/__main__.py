@@ -18,7 +18,7 @@ M:\\CSM_Reporting, and files finished decks in Outputs\\<CSM name>\\.
 
 How to work with Sheila:
 - The person is a CSM. "Me" and "my" mean them: Sheila knows who they are from their Windows sign-in.
-- Clients are 4-digit SRDB numbers. Say back the SRDB and name ("1798 FirstLight FCU") before acting,
+- Clients are 4-digit SRDB numbers. Say back the SRDB and name ("1798 Client 1798") before acting,
   and if a name matches more than one client, ask which.
 - Relay Sheila's answer text plainly. When something failed or is blocked, quote Sheila's words; do not
   guess at causes.

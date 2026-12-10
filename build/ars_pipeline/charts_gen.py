@@ -34,7 +34,7 @@ DIM={'image5':(1365,705),'image6':(1432,672),'image7':(1035,549),'image8':(1099,
  'image25':(1700,754),'image26':(1725,900),'image27':(1533,800),'image28':(1740,1007),
  'image29':(1740,1064),'image30':(2047,816),'image31':(3240,1003),'image32':(2050,790)}
 # image10 / image31 (the two before/after pairs) widened from 2639x1003 (Aaron, 2026-10-15,
-# Brooks Bank: "both charts could be wider on this slide"): the panels sat narrow inside a
+# Client 1537: "both charts could be wider on this slide"): the panels sat narrow inside a
 # letterboxed canvas. The slide_geometry rule gives their picture the full 12.3in width at this
 # aspect, so nothing stretches.
 
@@ -170,7 +170,7 @@ def c_before_after_split():
     # Drawn 1.3x wider than the canvas aspect at 3.8in tall: the legend above and the angled
     # month labels below make the tight crop taller than the panels alone, and a figure at the
     # bare canvas aspect still letterboxed a fifth of the width. This way the crop comes out at
-    # the canvas aspect and the panels fill it edge to edge (measured on Brooks 1537, 2026-10-15).
+    # the canvas aspect and the panels fill it edge to edge (measured on 1537, 2026-10-15).
     fig,axes=plt.subplots(1,2,figsize=(DIM[name][0]/DIM[name][1]*3.8*1.3,3.8))
     x=np.arange(len(cats)); w=0.4
     # ONE scale across both panels. With independent axes the NU panel topped at
@@ -184,16 +184,16 @@ def c_before_after_split():
         ns=[e[key]['n'] for e in sp]
         ax.bar(x-w/2,bb,w,color=STEEL,label="Before")
         ax.bar(x+w/2,aa,w,color=ORANGE,label="After")
-        # Label every Nth mailing only. Sugar River 1038 has FIFTEEN mailings and every
+        # Label every Nth mailing only. 1038 has FIFTEEN mailings and every
         # month plus an "(n=...)" second line was drawn, so the whole axis rendered as
-        # overlapping mush (Aaron, 2026-08-28). Wellworth has one mailing, which is why
+        # overlapping mush (Aaron, 2026-08-28). Client 1549 has one mailing, which is why
         # this never showed. The n counts move to the speaker notes rather than the axis.
         _step = max(1, -(-len(cats) // 8))          # at most 8 ticks
         _keep = list(range(0, len(cats), _step))
         if _keep[-1] != len(cats) - 1:
             # Always label the newest mailing — but appending it blindly put two
             # ticks side by side whenever the stride did not land on the last
-            # index. Austin 1075 has 10 mailings, stride 2, so ticks ran
+            # index. 1075 has 10 mailings, stride 2, so ticks ran
             # ... 8, 9 and "Nov25"/"Feb26" printed on top of each other
             # (Aaron, 2026-08-29). Drop the neighbour rather than crowd it.
             if len(cats) - 1 - _keep[-1] < _step:
@@ -208,7 +208,7 @@ def c_before_after_split():
         ax.set_ylim(0,_top)
         # Per-bar dollar labels only when they can be read. At 15 mailings that is 30
         # labels across ~5in and they collided into each other ($1,116/$1,111/$1,120 on
-        # Sugar River). Above 8 mailings the y-axis carries the scale and the headline
+        # Client 1038). Above 8 mailings the y-axis carries the scale and the headline
         # figures are in the slide caption.
         if len(cats) <= 8:
             for xi,(b_,a_) in enumerate(zip(bb,aa)):
@@ -467,7 +467,7 @@ def c_vintage():
         # these are opt-in RATES — a bare "27" beside a "27%" axis reads as a count
         # (Aaron, 2026-08-28)
         # the NSF/OD line on ax2 runs straight through these labels (it struck out
-        # "29%" at 2022 and "30%" at 2025 on Wellworth), so each sits on a white pad —
+        # "29%" at 2022 and "30%" at 2025 on client 1549), so each sits on a white pad —
         # the same treatment the bayes chart uses where a line crosses a label
         _lb=dict(boxstyle="round,pad=0.12",fc="white",ec="none")
         ax.text(i-w/2,allh[i]+0.5,f"{allh[i]}%",ha="center",va="bottom",color=NAVY,

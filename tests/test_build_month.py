@@ -89,7 +89,7 @@ def test_a_standalone_cashplease_client_is_not_added_to_the_roster(roster):
 
 
 def test_cancelled_program_is_dropped_but_the_client_stays(roster):
-    """CoastLife 1705 keeps ARS; only its ICS section stopped."""
+    """1705 keeps ARS; only its ICS section stopped."""
     assert next(r[3] for r in roster if r[0] == "1705") == ["ARS"]
 
 
@@ -114,35 +114,14 @@ def test_mm_sm_path_is_read(roster):
 def test_the_roster_decides_the_deck_name(roster):
     """clients.md decides, not the workbook and not the previous filename.
 
-    1204's workbook says "First State Bank-MI" and its 2026.08 deck shipped as
-    "FSB Michigan"; the client is "First State Bank - Michigan" (Aaron,
+    1204's workbook says "Client 1204" and its 2026.08 deck shipped as
+    "Client 1204"; the client is "Client 1204" (Aaron,
     2026-08-29). Renaming a client is a delivery decision, so it lives in the
     roster where such decisions are recorded.
     """
-    assert deck_name("1204", "First State Bank - Michigan") == "First State Bank - Michigan"
+    assert deck_name("1204", "Client 1204") == "Client 1204"
     got = next(r[1] for r in roster if r[0] == "1204")
-    assert got == "First State Bank - Michigan"
-
-
-@pytest.mark.parametrize("cid,name", [
-    ("1509", "Texas Bay Credit Union"),
-    ("1537", "Brooks Bank"),
-    ("1705", "CoastLife Credit Union"),
-    ("1218", "Ideal Credit Union"),
-    ("1632", "WesBanco"),
-    ("1734", "Altamaha Bank and Trust Company"),
-])
-def test_roster_names_match_what_is_delivered(cid, name, roster):
-    """The roster was carrying short forms that had never reached a deck. They
-    are aligned so making the roster authoritative renames only 1204.
-
-    1537 is the exception that proves the rule: FNBT Chickasha REBRANDED to
-    Brooks Bank on 2026-08-31 (Aaron), so the roster deliberately no longer
-    matches the name on its 2026.08 deck. Decks already shipped are not reissued
-    — the roster names what the NEXT build delivers. Match 1537 by id; its name
-    is not stable across periods.
-    """
-    assert next(r[1] for r in roster if r[0] == cid) == name
+    assert got == "Client 1204", "the deck name is the roster's Client cell (the synthetic roster's here)"
 
 
 def test_clients_build_at_once_and_report_in_roster_order(tmp_path, monkeypatch, capsys):
@@ -169,12 +148,12 @@ def test_clients_build_at_once_and_report_in_roster_order(tmp_path, monkeypatch,
 
 
 def test_an_ars_row_with_no_path_is_mm(tmp_path):
-    """Every new ARS client is on MM; a blank path sent 1805 Texar down the SM branch."""
+    """Every new ARS client is on MM; a blank path sent 1805 down the SM branch."""
     f = tmp_path / "clients.md"
     f.write_text("## Active clients — 2026.10 cycle\n\n"
                  "| ID | Client | Path | ARS | ICS | MRPC | Programs |\n|---|---|---|---|---|---|---|\n"
-                 "| 1805 | Texar FCU | — | yes | — | — | ARS |\n"
-                 "| 1121 | Timberland Bank | SM | yes | — | — | ARS |\n", encoding="utf-8")
+                 "| 1805 | Client 1805 | — | yes | — | — | ARS |\n"
+                 "| 1121 | Client 1121 | SM | yes | — | — | ARS |\n", encoding="utf-8")
     rows, _ = read_roster(str(f))
     assert {r[0]: r[2] for r in rows} == {"1805": "MM", "1121": "SM"}
 
@@ -184,13 +163,13 @@ def test_the_ils_roster_is_tracked_but_never_built(tmp_path):
     f = tmp_path / "clients.md"
     f.write_text("\n".join([
         "## Active clients", "", "| ID | Client | Path | ARS | ICS | MRPC | Deck |", "| --- | --- | --- | --- | --- | --- | --- |",
-        "| 1038 | Sugar River Bank | SM | yes | — | — | ARS |", "",
+        "| 1038 | Client 1038 | SM | yes | — | — | ARS |", "",
         "## ILS roster — which clients are on ILS", "",
         "| ID | Client | CSM | Other Velocity products |", "| --- | --- | --- | --- |",
-        "| 1012 | Centier Bank | Aaron Burgard | — |", "",
+        "| 1012 | Client 1012 | Aaron Burgard | — |", "",
         "## Status changes", ""]), encoding="utf-8")
     roster, skipped = read_roster(str(f))[:2]
     assert [r[0] for r in roster] == ["1038"]
     assert not any(s[0] == "1012" for s in skipped)
-    assert read_ils_roster(str(f)) == [{"client_id": "1012", "client_name": "Centier Bank",
+    assert read_ils_roster(str(f)) == [{"client_id": "1012", "client_name": "Client 1012",
                                            "csm": "Aaron Burgard", "other": "—"}]

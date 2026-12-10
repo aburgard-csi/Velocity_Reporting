@@ -60,7 +60,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workbook")
     # The reporting month is the generation month (templates/STYLE.md). This defaulted to a literal "2026.08", so
-    # Dannemora FCU's November 2026 module was filed as 1781-2026.08-CP-... with "November 2026" on its cover.
+    # Client 1781's November 2026 module was filed as 1781-2026.08-CP-... with "November 2026" on its cover.
     ap.add_argument("--period", default=None, help="yyyy.mm for the file name; default: this month")
     ap.add_argument("--only", help="comma-separated client ids")
     a = ap.parse_args()
@@ -104,7 +104,7 @@ def main():
 
     # The roster decides. The workbook carries every Velocity CashPlease client across
     # all CSMs, so a tab means the client is LIVE on the program, never that a deck is
-    # wanted (clients.md, and the CoastLife-ICS lesson it opens with).
+    # wanted (clients.md, and the client 1705-ICS lesson it opens with).
     roster = {r["client_id"]: r for r in read_cashplease_roster()}
     print(f"roster: clients.md — {sum(1 for r in roster.values() if r['build'])} to build")
 

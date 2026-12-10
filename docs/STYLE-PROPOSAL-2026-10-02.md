@@ -6,7 +6,7 @@ impact but is more appealing and flows better. This is that description. Nothing
 built; `templates/STYLE.md` is still the contract until a decision is made.*
 
 What was looked at: `templates/STYLE.md`, the Union Financial reference shell (79 slides)
-and the newest shipped combined deck (Marine FCU 2026.09, 73 slides), both rendered to PNG
+and the newest shipped combined deck (Client 1539 2026.09, 73 slides), both rendered to PNG
 with PowerPoint, plus the sources listed at the end.
 
 ---
@@ -200,7 +200,7 @@ always knows which section they are in. No decorative icons on data slides.
 ## 4. The deck, slide by slide (combined ARS + ICS + MRPC + CP)
 
 Target: about 40 body slides, down from 70+, with nothing lost; the difference is an appendix.
-Headline figures below are Marine FCU 2026.09 where that deck was rendered (ARS, the ICS
+Headline figures below are client 1539 2026.09 where that deck was rendered (ARS, the ICS
 referral slides, CashPlease, MRPC enrollments and program to date); the ICS branch, MRPC
 goal, retention and revenue headlines are illustrative of the pattern, not that deck's values.
 
@@ -286,7 +286,7 @@ along the bottom (ARS · ICS · MRPC · CP) with the current section in orange.
     with no legend (tier labels on the last bar), the tier cells to the right.
 27. *"Enrollments ran at 104% of goal over the last six months."* Performance vs goal.
 28. *"Retention: 94% of accounts enrolled a year ago are still active."* Retention.
-29. *"MRPC paid Marine FCU $X this year, on pace for $Y."* Revenue by month with the
+29. *"MRPC paid client 1539 $X this year, on pace for $Y."* Revenue by month with the
     projected year as a dotted extension.
 30. *What we recommend* (MRPC).
 

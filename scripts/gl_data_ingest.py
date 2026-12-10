@@ -13,13 +13,13 @@ to cover all clients. The original files can be archived." They are kept to vali
 second year's file is added beside the first. A spreadsheet is one of two shapes:
 
     monthly_gl     a sheet of dates down the side and a column per measure (IC, NSF, Total NII, Debit Card Spend, ...), as in
-                   "FSB Michigan GL.xlsx". Stored as `series`: the dates, and one list per measure.
+                   "Client 1204 GL.xlsx". Stored as `series`: the dates, and one list per measure.
     nsf_tracking   the ILS NSF/OD Performance Tracking workbook: a "General Ledger Data" header row of statement-cycle dates and
                    a line per item (Gross NSF income, Waivers, Refunds, ...), one sheet each for all, personal and business accounts.
                    Every line with a number is kept, with whether it was typed in or calculated, and the key lines are also
                    gathered under `standard` with one name each, so a validation does not have to know each client's wording.
 
-Which client: a leading client number in the file name, else a name in `aliases.json` beside the table ({"fsb michigan": "1204"}),
+Which client: a leading client number in the file name, else a name in `aliases.json` beside the table ({"<nickname>": "<id>"}),
 else the file stays where it is and the report says so. A file is archived (`_Archive/<id> <client>/`, never deleted) only after
 its figures are in the table and read back from it. A workbook that is the blank template (no client's own figures) is reported
 as one and left alone.

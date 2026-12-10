@@ -143,7 +143,7 @@ for cid, c in C.items():
 json.dump(_lcache, open(_LWC, "w", encoding="utf-8"), indent=1)
 
 # Names from the current Client CSM List: the gaps snapshot can predate a name fix (1780 read
-# "LM EXPIRED-USF CU / USF CU" until 2026-09-15).
+# "LM EXPIRED-Client 1780 / client 1780" until 2026-09-15).
 for x in items:
     x["name"] = LIST.get(x["id"], {}).get("client_name") or x["name"]
 
@@ -333,7 +333,7 @@ for csm in order:
                     f'<div class="tally">{pills}</div></div>{"".join(cats)}</section>')
 
 # A Missing Workbook client is listed in its CSM's section only (Aaron, 2026-09-15: "Jordan's missing
-# Texar workbook should be in his section"); the separate Missing Workbook table above the sections is gone.
+# Client 1805 workbook should be in his section"); the separate Missing Workbook table above the sections is gone.
 total_clients = len({x["id"] for x in items})
 # The charset must come first: opened from the share (file://) there is no server header,
 # and without it browsers read the UTF-8 quotes and dashes as Windows-1252 (“ -> â€œ).

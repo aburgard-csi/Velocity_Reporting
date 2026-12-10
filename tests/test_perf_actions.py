@@ -7,13 +7,13 @@ import perf_actions as A  # noqa: E402
 
 
 def test_lift_matrix_flag_reads_every_filename_form_the_data_team_uses():
-    assert A.lift_matrix_flag("1453-2026.09-Connex CU-Workbook_v2_1_0_LM EXPIRED.xlsx") == "LM EXPIRED"
-    assert A.lift_matrix_flag("1780-2026.09-LM EXPIRED-USF CU-Workbook_v2_1_0.xlsx") == "LM EXPIRED"
-    assert A.lift_matrix_flag("1487-2026.09-Orsa CU-Workbook_v2_1_0_NEEDS LIFT MATRIX.xlsx") == "NEEDS LIFT MATRIX"
-    assert A.lift_matrix_flag("1637-2026.09-Ouachita Valley FCU-Workbook_v2_1_0_NEW LIFT MATRIX NEEDED.xlsx") \
+    assert A.lift_matrix_flag("1453-2026.09-Client 1453-Workbook_v2_1_0_LM EXPIRED.xlsx") == "LM EXPIRED"
+    assert A.lift_matrix_flag("1780-2026.09-LM EXPIRED-Client 1780-Workbook_v2_1_0.xlsx") == "LM EXPIRED"
+    assert A.lift_matrix_flag("1487-2026.09-Client 1487-Workbook_v2_1_0_NEEDS LIFT MATRIX.xlsx") == "NEEDS LIFT MATRIX"
+    assert A.lift_matrix_flag("1637-2026.09-Client 1637-Workbook_v2_1_0_NEW LIFT MATRIX NEEDED.xlsx") \
         == "NEW LIFT MATRIX NEEDED"
-    assert A.lift_matrix_flag("1743-2026.08-Mid American CU-Workbook_v2_1_0_needs lift matrix.xlsx") == "needs lift matrix"
-    assert A.lift_matrix_flag("1204-2026.09-FSB Michigan-Workbook_v2_1_0.xlsx") is None
+    assert A.lift_matrix_flag("1743-2026.08-Client 1743-Workbook_v2_1_0_needs lift matrix.xlsx") == "needs lift matrix"
+    assert A.lift_matrix_flag("1204-2026.09-Client 1204-Workbook_v2_1_0.xlsx") is None
     assert A.lift_matrix_flag(None) is None
 
 

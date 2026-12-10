@@ -64,7 +64,7 @@ without the `matrix` section, merges the client's prep slides with `merge_review
 ## What replaces the pasted pictures
 
 See `Build Artifacts\ils_analysis\out\INVENTORY.md` for the slide-by-slide map, with the data file and columns behind each
-figure and how closely it matches the hand-built Achieva deck. In short: KPI rollup, fee trending, paid vs returned,
+figure and how closely it matches the hand-built client 1544 deck. In short: KPI rollup, fee trending, paid vs returned,
 exception items by channel (the DBIC's paid and returned items with ZTrend's median item amount, one slide; the treemaps when
 there is no DBIC channel table), eligibility, Reg E tables, debit-decline segmentation and the Scoring Summary tables
 (the Windfall Ratio predictor included, from ZTrend's 33-, 66-, 99- and 124-day deposit totals, since 2026-12-01)
@@ -81,7 +81,7 @@ fee slides need ILS-wide data and are labelled placeholders.
   notice, notices with a limit at or under the matrix maximum (the notebook's `risk_set`). Fatal notice rates run 2% or
   less at the highest limits and higher at the lower ones (Aaron). From 2026-11-13 to 2026-11-30 this basis showed a
   "Default Rate" from the notebook's `CURE` flag instead, every notice on or after the last positive date, which
-  reproduced Tim Barrett's Northwest Bank 1245 tables band for band but ran four to ten times the fatal rate (1174's
+  reproduced Tim Barrett's 1245 tables band for band but ran four to ten times the fatal rate (1174's
   2,000+ personal band: 4.98% against 0.44% fatal). The 40-day fit (`--default-basis deck`) and the README rule
   (`--default-basis readme`) remain as options and keep the "Default Rate" label.
 * **Not repaid (fatal notices).** The notebook's `FATAL2` (cells 30-34, `MasterQueryReordered2025.R` in R): a
@@ -92,16 +92,16 @@ fee slides need ILS-wide data and are labelled placeholders.
   over collected fees) above 100%, where programs run 4% to 12% and about 20% at the high end (Aaron, 2026-11-17).
   1781 fails both (99% flagged; a 303,433% loss rate). Charge-off dollars and loss rates read n/a; rates follow the
   flag as the notebook's do, and say so on the slide. The 1781 match with William proves the logic is ported, not
-  that its rates are right: rate validation rests on Northwest 1245 and Achieva 1544.
-* **Notice.** One account on one notice date (ZTrend has one row per item): Achieva's window holds 317,064 item rows and
+  that its rates are right: rate validation rests on 1245 and 1544.
+* **Notice.** One account on one notice date (ZTrend has one row per item): Client 1544's window holds 317,064 item rows and
   216,062 account-days, and the deck's bands sum to 216,034.
-* **Window.** 365 days ending 60 days before the data as-of date (Achieva 2025-07-12 to 2026-07-12), not "trailing 12 months from the snapshot".
+* **Window.** 365 days ending 60 days before the data as-of date (Client 1544 2025-07-12 to 2026-07-12), not "trailing 12 months from the snapshot".
 * **Days OD.** In the deck it is days since the account last had a positive balance (`noticedate` minus
   `Last_Positive_Date`; 157,932 notices, an exact count match), not days to repayment as the README says.
 * **Data as-of.** The data's maximum `lastupdate` (2026-09-10), not the file stamp (2026-09-11), which goes in the notes.
 * **Open active accounts.** Open, with more than $50 deposited or at least one NSF/OD item in 365 days: the notebook's
   `ACTIVITY` flag (cell 38), which reproduces the analyst decks' figure exactly. It replaced a 240-day deposit window fitted
-  on Achieva, which ran -3% to +9% on twelve other clients.
+  on client 1544, which ran -3% to +9% on twelve other clients.
 * **Bands.** `scoring_summary.DECK_BANDS` overrides the three predictors whose bands differ in the deck (Days OD, Windfall Ratio,
   ILS Limit); `predictors("readme")` is the analysis registry. The predictors run in the notebook's order (Days On Book,
   33 Day Deposits, 33 Day Deposit Count, ILS Limit, Days OD, Windfall Ratio), the deposit count in the notebook's bands
@@ -109,7 +109,7 @@ fee slides need ILS-wide data and are labelled placeholders.
 * **Notices by matrix position.** The predictor slides' window and population, sampled as the notebook samples them
   (10,000 / 20,000 / 50,000 / 100,000 notices by population, seed 9001), account age cut at 3,650 days.
 
-The 40-day default was fitted to one client (Achieva) and tested on a second (Affinity, built with no code change); it
+The 40-day default was fitted to one client (Client 1544) and tested on a second (Client 1568, built with no code change); it
 held to about 0.6 pt on mature accounts but not on accounts under 30 days old. Treat it as unconfirmed with the analysis
 team, not as their rule.
 
@@ -119,16 +119,16 @@ team, not as their rule.
 $env:RPE_DATA_ROOT = '\\PADMIS105\Velocity_company\CSM_Reporting'
 cd <checkout>\build\ils_analysis
 ..\..\.venv\Scripts\python.exe -m ils_review.cli --from-folder "<...>\DataPull_20260911" `
-    --client "Achieva Credit Union" --client-id 1544 `
+    --client "Client 1544" --client-id 1544 `
     --out-dir "$env:RPE_DATA_ROOT\Build Artifacts\ils_analysis\out"
 ```
 
 Run it from the checkout, never with a client's data folder (or the analysis share) as the working directory.
 `--as-of YYYY-MM-DD` builds as of an earlier date, to match a review already given: notices, debit declines and refunds after
-it are left out, while the ZAccounts fields and the DBIC stay as pulled ("About this data" says so). Dannemora 1781 is built
+it are left out, while the ZAccounts fields and the DBIC stay as pulled ("About this data" says so). 1781 is built
 `--as-of 2026-10-25`, William's data date, because the not-repaid table's newest month moves as data lands.
 The deck is named `<id>-<yyyy.mm>-ILS-<Client> ILS Analysis.pptx` (`ILS` is not an RPE program tag; `promote_month` never reads it
 as one), where `yyyy.mm` is the data pull's file stamp, never the clock. A `parity_reference.json` beside the charts
-(Achieva's hand-built figures, kept in the work folder, never in git) switches on the sidecars' comparison with the hand-built deck.
+(Client 1544's hand-built figures, kept in the work folder, never in git) switches on the sidecars' comparison with the hand-built deck.
 
 Tests: `tests/test_ils_analysis.py` (synthetic data only).

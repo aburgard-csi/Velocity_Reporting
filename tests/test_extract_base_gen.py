@@ -93,7 +93,7 @@ def test_a_populated_mm_workbook_still_extracts_with_its_dco(tmp_path):
     assert [s for _, s, _ in base["swipespend_36"]] == [12.9, 13.1, 13.0]
     assert base["key_trends_blank"] == [] and base["dco_eligible"] == 10309
     # Full precision, not two decimals: rounding here and again at print time put 2.1 : 1 on
-    # one True Sky slide and 2.2 : 1 on the next (2026-10-12).
+    # one client 1676 slide and 2.2 : 1 on the next (2026-10-12).
     assert abs(base["profitability"] - 1_000_000.0 / 300_000.0) < 1e-9
 
 

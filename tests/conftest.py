@@ -19,6 +19,13 @@ for p in (BUILD, ARS, ICS, MRPC, SCRIPTS):
 # (build_peer_reference.spawn_update); the tests of that function set it back themselves.
 os.environ["RPE_PEER_REFERENCE_UPDATE"] = "0"
 
+# The real client roster lives at <RPE_DATA_ROOT>/clients.md and never in git (Aaron, 2026-12-09).
+# Every test reads the synthetic copy instead: the same tables and ids, "Client <id>" for each name.
+# A test that needs another roster passes its own path or sets RPE_ROSTER itself.
+os.environ["RPE_ROSTER"] = os.path.join(FIXTURES, "clients_roster.md")
+# The names the code itself needs (rpe_env.client_names) come from a synthetic file the same way.
+os.environ["RPE_CLIENT_NAMES"] = os.path.join(FIXTURES, "client_names.json")
+
 # The TI build keeps the ODD extract and transaction months it reads in the PC's TI cache
 # (build/local_cache.py). A test build must keep them in a folder of its own, never in that
 # cache: the suite left a synthetic client 9999's extract there on every run (2026-12-04).

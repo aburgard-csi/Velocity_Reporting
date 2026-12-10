@@ -77,7 +77,7 @@ def test_take_rate_month_columns_cover_the_whole_window(metrics):
     """One column for every month the cohort was opened in, and each row's months add to its cards.
 
     The columns were the extract's last 11 activity months while the cohort is 12 opening months, so the first
-    month had no column on any ARS deck (Austin Bank 1075, 2026.11: 6,383 in the months against 6,755 cards).
+    month had no column on any ARS deck (1075, 2026.11: 6,383 in the months against 6,755 cards).
     """
     if not metrics.get("take_branch_monthly"):
         pytest.skip("fixture has no branch with 15+ new eligible accounts")
@@ -221,7 +221,7 @@ def test_a_mailing_in_the_last_month_is_listed_as_in_progress(odd_csv, tmp_path,
     """A mailing in the extract's own last month has offers and no response yet.
 
     `mature` rightly keeps it out of every rate, but the Mailing Response Summary used
-    to drop it without a word — 1549 Wellworth's Aug 2026 drop, 9,643 accounts mailed,
+    to drop it without a word — 1549's Aug 2026 drop, 9,643 accounts mailed,
     was on no slide (2026-09-14). Add a mailing to the fixture's last month and assert
     it is reported as in progress, and that the completed rows and their total do not
     move.
@@ -281,7 +281,7 @@ def _tier(s):
 def test_swipe_tiers_round_down_into_their_segment():
     """Aaron, 2026-09-22: "round swipes down into the nearest segment". The bands are
     inclusive integer ranges tested against a THREE-MONTH MEAN, so without the floor an
-    average of 5.5 matched no band and fell through to the '26+' catch-all: on 1539 Marine
+    average of 5.5 matched no band and fell through to the '26+' catch-all: on 1539
     that was 1,381 of the 15,676 accounts in '26+' averaging fewer than 26 swipes, with the
     middle tiers short by those same accounts."""
     assert _tier(5.5) == "1-5"
@@ -344,7 +344,7 @@ def _new_checking_rows(odd_rows_raw):
 
 
 def test_new_checking_debit_penetration_counts_open_accounts_only(metrics, odd_rows_raw):
-    """First State Bank 2026.10: slide 43 read 67.0% for new checking against 78.2% for the open book because
+    """Client 1204, 2026.10: slide 43 read 67.0% for new checking against 78.2% for the open book because
     119 closed or charged-off new accounts, which show no card, were in the new group but not in the book."""
     rows = _new_checking_rows(odd_rows_raw)
     opened = [(r, o) for r, o in rows if o.isopen(r)]

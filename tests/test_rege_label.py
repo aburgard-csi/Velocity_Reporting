@@ -1,7 +1,7 @@
 """Reg E wording has ONE reading, shared by the optimizer and the deck metrics (2026-09-16).
 
 metrics_gen carried its own copy that matched only "opt in", so extracts worded "Opted In" /
-"Opted Out" put every account in "no election": 1776 CoastHills and about a dozen other decks
+"Opted Out" put every account in "no election": 1776 and about a dozen other decks
 showed Reg E opt-in at 0.0% while oddd_optimize, reading the same files, found both.
 """
 import os

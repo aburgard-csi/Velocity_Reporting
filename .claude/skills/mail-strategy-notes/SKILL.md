@@ -76,7 +76,7 @@ on 2026-10-02 that saved the notes but wiped part of the 2026 month grid on five
 ## Gotchas
 
 - A script whose result contains the page URL or query string (for example `location.search`) is blocked by the tool; return other fields.
-- The Power BI table has two "First State Bank" rows (1204 and an old terminated one): tell them apart by the month grid and the note.
+- The Power BI table has two rows with the same name (1204 and an old terminated one): tell them apart by the month grid and the note.
 - The report is read-only; ticking columns in the field list only changes your view.
 - Recent Multi-Product Review Date and the other review dates are separate fields: change only what was asked.
 - Today's date goes in the `[MM/DD]` tag; the facts are as of the last complete month.

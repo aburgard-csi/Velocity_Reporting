@@ -166,8 +166,8 @@ def test_the_movement_wording_follows_the_band():
 def test_the_peer_screens_name_the_client_and_the_page_marks_each_product():
     from review_page import registry
     node = {"series": [{"name": "This client"}, {"name": "Peer median"}], "x": [{"name": "This client"}]}
-    registry._name_the_client(node, "Marine FCU")
-    assert [s["name"] for s in node["series"]] == ["Marine FCU", "Peer median"] and node["x"][0]["name"] == "Marine FCU"
+    registry._name_the_client(node, "Client 1539")
+    assert [s["name"] for s in node["series"]] == ["Client 1539", "Peer median"] and node["x"][0]["name"] == "Client 1539"
     js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "review_page", "static", "live.js"), encoding="utf-8").read()
     assert "This client" not in js.replace('"This client"', "")           # only the fallback when a client has no name
     assert "S.present) showProgramCard" in js                          # the title card shows only while presenting
@@ -567,11 +567,11 @@ def test_two_programs_make_a_combined_view(tmp_path, monkeypatch):
 
 # ----------------------------------------------------------------- against a real deck (needs the share; skipped without it)
 def test_the_page_states_what_the_deck_it_mirrors_states():
-    """Marine FCU 1539, 2026.10: the figures the deck's own sidecar records are the page's."""
+    """1539, 2026.10: the figures the deck's own sidecar records are the page's."""
     try:
         import rpe_env
         ba = rpe_env.build_artifacts()
-        sidecar = ba / "1539-2026.10-ARS-Marine FCU ARS Results.pptx.figures.json"
+        sidecar = ba / "1539-2026.10-ARS-Client 1539 ARS Results.pptx.figures.json"
         if not sidecar.is_file() or not (ba / "launcher" / "2026.10" / "1539" / "metrics.json").is_file():
             pytest.skip("no 1539 pack on this machine")
     except (SystemExit, Exception) as e:      # no data root (CI)

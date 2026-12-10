@@ -20,13 +20,13 @@ tab plus one tab per client, all on an identical layout:
          roll-up' footnote, not data.
 
 B4 says "All Clients Rollup" on every tab, so a client's identity comes from the
-SHEET NAME only, which Excel caps at 31 characters — '1539-Marine Federal Credit Uni'
-is truncated mid-word. Truncated names are resolved through NAME_OVERRIDES and
+SHEET NAME only, which Excel caps at 31 characters — '1539 Federal Credit Uni'
+is truncated mid-word. Truncated names are resolved through client_names.json (cashplease_sheet_names) and
 anything still truncated is flagged rather than printed onto a slide.
 
 The peer benchmark is the `All Clients Summary - Loans` tab: the all-accounts
 cohort across every CashPlease client (Aaron, 2026-09-01). The two percentages are
-taken as reported — neither is derivable from the tab's own totals (WesBanco's
+taken as reported — neither is derivable from the tab's own totals (Client 1632's
 charge-off 11.3721% is neither 736,572/7,398,045 nor 1,244/11,869) — and the money
 ratios are computed from the rollup totals.
 
@@ -48,37 +48,12 @@ STATUSES = ["Pending", "Processing", "Funded", "Paid Off",
             "Overdue", "Charged Off", "Closed"]
 
 # Sheet names are capped at 31 chars by Excel. Full delivery names, keyed by client
-# id, for every tab whose sheet name is truncated. Sourced from Aaron's client book
-# and the weekly ILS Program Review schedule.
-NAME_OVERRIDES = {
-    "1838": "American Eagle Financial Credit Union",
-    "1803": "First Source Federal Credit Union",
-    "1138": "Arizona Federal Credit Union",
-    "1790": "Jonestown Bank and Trust",
-    "1445": "First National Bank of Pennsylvania",
-    "1750": "All In Federal Credit Union",
-    "1472": "Springs Valley Bank & Trust",
-    "1734": "Altamaha Bank and Trust Company",
-    "1741": "Del-One Federal Credit Union",
-    "1164": "First Federal Savings Bank",
-    "1671": "Pasadena Federal Credit Union",
-    "1729": "First Family Federal Credit Union",
-    "1690": "United Heritage Credit Union",
-    "1585": "First Community Bank of Tennessee",
-    "1217": "Pioneer Federal Credit Union",
-    "1748": "Clearview Federal Credit Union",
-    "1539": "Marine Federal Credit Union",
-    "1049": "First National Bank and Trust",
-    "1776": "CoastHills Credit Union",
-    "1524": "Peninsula Community FCU",
-    "1632": "WesBanco Bank, Inc.",
-    "1825": "Mutual Savings Association",      # sheet name cut at 30 characters; name from its Product Settings record
-    # These three land exactly on the 30-char cap but are complete names, not cuts.
-    # They are listed so the truncation check has an answer rather than a warning.
-    "1711": "Coosa Valley Credit Union",
-    "1526": "Clark County Credit Union",
-    "1512": "Citizens National Bank TN",
-}
+# id, for every tab whose sheet name is truncated, are kept in the share's
+# client_names.json ("cashplease_sheet_names"), never in git (Aaron, 2026-12-09).
+def name_overrides():
+    """{client id: full delivery name} for the CashPlease tabs whose sheet name is cut."""
+    import rpe_env
+    return rpe_env.client_names().get("cashplease_sheet_names", {})
 
 # Tabs that are not deliverable clients.
 SKIP_IDS = {
@@ -105,17 +80,18 @@ def _num(v):
 
 
 def split_sheet_name(name):
-    """'1632-WesBanco Bank, Inc.' -> ('1632', 'WesBanco Bank, Inc.', truncated?)."""
+    """'1632, Inc.' -> ('1632', 'client 1632, Inc.', truncated?)."""
     m = re.match(r"^(\d+)-(.*)$", name.strip())
     if not m:
         return None, name.strip(), False
     cid, raw = m.group(1), m.group(2).strip()
     # The generator caps sheet names at 30 characters. A name landing exactly on the
-    # cap is USUALLY cut mid-word, but not always — 'Coosa Valley Credit Union' and
-    # 'Clark County Credit Union' fit exactly. Length alone cannot tell them apart, so
-    # every 30-char name needs a NAME_OVERRIDES entry; the flag is what forces one.
-    truncated = len(name) == 30 and cid not in NAME_OVERRIDES
-    return cid, NAME_OVERRIDES.get(cid, raw), truncated
+    # cap is USUALLY cut mid-word, but not always: a few complete names fit
+    # exactly. Length alone cannot tell them apart, so
+    # every 30-char name needs an entry in client_names.json (cashplease_sheet_names); the flag is what forces one.
+    over = name_overrides()
+    truncated = len(name) == 30 and cid not in over
+    return cid, over.get(cid, raw), truncated
 
 
 def read_sheet(ws):
@@ -281,7 +257,7 @@ def client_metrics(pack, dda_rec):
     m["dda_accounts"] = dda_rec["dda_accounts"]
     m["dda_last_updated"] = dda_rec.get("last_updated")
     # How far the denominator trails the numerator. The DDA report carries a per-client
-    # import date and some run months behind — 1044 Trustmark was still 2026-04-09 in
+    # import date and some run months behind — 1044 was still 2026-04-09 in
     # the 2026-08-27 send. A rate built on a stale base is not wrong, but the deck has
     # to be able to say how stale.
     try:
@@ -339,7 +315,7 @@ def main():
             continue
         if truncated:
             flags.append(f"{cid}: sheet name {name!r} is truncated and has no "
-                         f"NAME_OVERRIDES entry — add one before delivering")
+                         f"entry in client_names.json (cashplease_sheet_names) — add one before delivering")
         rec = {
             "client_id": cid,
             "client_name": client,

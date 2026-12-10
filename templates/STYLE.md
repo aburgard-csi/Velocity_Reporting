@@ -238,7 +238,7 @@ branch number over its name). Calibri cells. The ARS Debit Usage Segmentation ta
 - **Value labels on bars are full figures unless they would collide** (Aaron, 2026-10-26).
   `brand.bar_labels` measures each label with the chart face (`textfit`) against the room
   between bar centres (`ics_charts_gen.slot_in`); when any label is too wide, every label on
-  that chart switches to the compact form (`$12.3K`, `$1.2M`), never a mix. KEMBA CU's 2026.10
+  that chart switches to the compact form (`$12.3K`, `$1.2M`), never a mix. Client 1195's 2026.10
   composition chart ran "$12,260 $12,118 $12,558" together across twelve cohorts (Cindy's
   review). The gate cannot see text inside a chart image, so the renderer proves the fit; the
   ICS cohort and composition charts go through it.
@@ -271,7 +271,7 @@ branch number over its name). Calibri cells. The ARS Debit Usage Segmentation ta
   gap between the line and the bars, which closes exactly where a branch is both large
   and typical. A rate drawn
   without its denominator is not readable — a branch with 15 accounts stood as tall as
-  one with 900 — and it hid the finding that matters most often: True Sky's largest
+  one with 900 — and it hid the finding that matters most often: Client 1676's largest
   branch is also its worst on Reg E opt-in. **No program-average line**: that figure is
   the donut (Reg E) or the tile (take rate) beside the chart, so a dashed rule was a
   third rendering of a number already twice on the slide, and the four captions no

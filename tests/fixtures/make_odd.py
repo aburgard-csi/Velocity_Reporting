@@ -10,7 +10,7 @@ invented values, so it can live in git and run anywhere.
 
 Rows are laid out to cover the cases that have actually broken:
   * blank `Business?` (the ticket_calc/metrics_gen denominator divergence)
-  * blank `Stat Desc` with a populated `Stat Code` (the 1549 Wellworth bug)
+  * blank `Stat Desc` with a populated `Stat Code` (the 1549 bug)
   * every lifecycle wording variant classify_status has to disambiguate
   * Reg E wording from two different cores
   * accounts at every swipe tier, including 0 and 26+
@@ -19,7 +19,7 @@ Rows are laid out to cover the cases that have actually broken:
 Regenerate with:  python3 tests/fixtures/make_odd.py tests/fixtures/synthetic_odd.csv
 
 Partial final month (2026-09-17). `--partial-nsf` keeps the NSF/OD items of only one
-row in 40 in the latest month — the shape of Marine FCU 1539's 2026.09 extract, whose
+row in 40 in the latest month — the shape of 1539's 2026.09 extract, whose
 August held 390 NSF/OD items against 19,451 in July while its swipes were whole.
 `--partial-activity` does the same to that month's swipes and spend. Both are applied
 AFTER every random draw, so the default fixture stays byte-identical.

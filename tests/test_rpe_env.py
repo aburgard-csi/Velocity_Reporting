@@ -38,7 +38,7 @@ def test_every_manifest_row_resolves():
 
 @pytest.mark.parametrize("arg,expected", [
     ("1705", "1705"), ("1705_ics.json", "1705"),
-    ("1705-CoastLife Credit Union", "1705"), ("nonsense", ""),
+    ("1705-Client 1705", "1705"), ("nonsense", ""),
 ])
 def test_client_id_is_read_from_any_form(arg, expected):
     assert rpe_env._client_id_of(arg) == expected
@@ -73,7 +73,7 @@ def test_absent_vip_store_says_how_to_fix_it(monkeypatch):
 
 def test_vip_store_resolves_by_glob(tmp_path, monkeypatch):
     store = tmp_path / "VIP Data"
-    d = store / "ICS" / "1705-CoastLife Credit Union"; d.mkdir(parents=True)
+    d = store / "ICS" / "1705-Client 1705"; d.mkdir(parents=True)
     (d / "1705_ics.json").write_text("{}")
     monkeypatch.setattr(rpe_env, "vip_data", lambda: store)
     monkeypatch.setattr(rpe_env, "vip_manifest", lambda: None)
@@ -82,12 +82,12 @@ def test_vip_store_resolves_by_glob(tmp_path, monkeypatch):
 
 def test_manifest_is_preferred_over_the_glob(tmp_path, monkeypatch):
     store = tmp_path / "VIP Data"
-    d = store / "ICS" / "1705-CoastLife Credit Union"; d.mkdir(parents=True)
+    d = store / "ICS" / "1705-Client 1705"; d.mkdir(parents=True)
     (d / "1705_ics.json").write_text("{}")
     monkeypatch.setattr(rpe_env, "vip_data", lambda: store)
     monkeypatch.setattr(rpe_env, "vip_manifest", lambda: [
         {"program": "ICS", "client_id": "1705",
-         "file": "ICS/1705-CoastLife Credit Union/1705_ics.json"}])
+         "file": "ICS/1705-Client 1705/1705_ics.json"}])
     assert rpe_env.resolve_client_json("1705", "ics") == d / "1705_ics.json"
 
 

@@ -74,8 +74,8 @@ fewer than five other clients it says so in a sentence. `build/peer_compare.py` 
 | --- | --- |
 | 2026-07-24 v7 | One canonical divider layout on all three shells; ICS title slide canonized; ICS builder stops with a clear message on null workbook sections; `fit_layout` strips numbers from all dividers and covers; single MRPC template. |
 | 2026-07-24 v6 | Reference deck re-materialized from the three demo shells (79 slides, Union Financial throughout); Cancellations by Reason as ranked bars. |
-| 2026-07-24 v5 | ARS shell re-baked as a self-consistent demo from neutralized Sugar River data (47 slides); builder find-strings rewritten to its literals, equivalence proven text-identical on all slides; MRPC Tier Mix and Contact baked in. |
+| 2026-07-24 v5 | ARS shell re-baked as a self-consistent demo from neutralized client 1038 data (47 slides); builder find-strings rewritten to its literals, equivalence proven text-identical on all slides; MRPC Tier Mix and Contact baked in. |
 | 2026-07-24 v4 | ICS shell became a full 28-slide demo deck; static slides selected by title. |
 | 2026-07-24 v3 | Transaction Increase chart centered; MRPC Card Portfolio donut enlarged; placeholder prompt boxes stripped. |
 | 2026-07-24 v2 | Per-slide geometry contract; caption breathing room and collision validation; Union Financial neutralization. |
-| ≤ 2026-07-17 v1 | Marine-derived originals, pre-QA. |
+| ≤ 2026-07-17 v1 | Client 1539-derived originals, pre-QA. |

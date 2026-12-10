@@ -7,12 +7,12 @@ the MRPC deck's "Program to Date" and "Current Program Status" slides. It used t
 the dashboard script; it moved here so the deck and the page cannot read it two ways.
 
 Why the deck reads it (Aaron, 2026-10-02: "go ahead with the two new MRPC slides using the
-weekly"). The deck's Key Metrics used VIP's `active_enrollments` (4,396 for Marine FCU 1539)
+weekly"). The deck's Key Metrics used VIP's `active_enrollments` (4,396 for 1539)
 and Card Portfolio's "Total Cards Billed" (6,729). Neither was current: the active count had
 no date or source and had been carried forward unreconciled, and 6,729 is VIP's "Total Fees by
 Fee Charged" — accounts per fee amount over an unknown window, more than double every current
 active count. The weekly's own figures reconcile with each other and with VIP's aging summary
-(Marine, 9/27/2026: 2,755 active accounts, 2,825 active cardholders, 7,942 cardholders and
+(Client 1539, 9/27/2026: 2,755 active accounts, 2,825 active cardholders, 7,942 cardholders and
 7,408 accounts enrolled to date). This replaces the 2026-07-25 decision to show VIP's Active
 Enrollments as-is.
 

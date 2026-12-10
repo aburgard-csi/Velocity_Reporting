@@ -64,7 +64,7 @@ def ranked_with_panel(dk, slide, df, col, top_n, *, series_name, fmt, fmtv, port
         C.bar(slide, CHART_X, CHART_Y, CHART_W, CHART_H, sel["branchname"].tolist(), sel[col].tolist(),
               series_name=series_name, color=T.NAVY, number_format=number_format)
         return sel
-    # Small institutions (Dannemora FCU, four branches): three highest and three lowest overlapped, so the table
+    # Small institutions (Client 1781, four branches): three highest and three lowest overlapped, so the table
     # listed branches twice and every bar was coloured both ways. Highlight at most half of the branches each way.
     k = min(3, len(sel) // 2)
     hi_c, lo_c = (T.ORANGE, T.NAVY) if higher_is_worse else (T.NAVY, T.ORANGE)
@@ -261,7 +261,7 @@ def add_branch_section(dk, cfg, loaded, accttype, *, section, cv=None, divider=F
     # ── repayment-trend segment ────────────────────────────────────────────
     seg = M.repayment_trend_segment(za, accttype)
     if seg is not None and getattr(seg, "n_qualifying", 0) < 25:
-        # Dannemora FCU: a full slide (chart, five bullets) about 2 accounts
+        # Client 1781: a full slide (chart, five bullets) about 2 accounts
         notes.append(f"The {lower} repayment-trend segment was skipped — only {seg.n_qualifying} account(s) qualify, "
                      f"too few for a slide.")
     elif seg is not None:
@@ -339,7 +339,7 @@ def _slide_overview(dk, cfg, loaded, accttype, summary, intensity, od, vol, grow
     gap = gap[gap["n"] >= 100]
     if len(gap) >= 3:
         # A branch ABOVE the median on both deposit intensity and no-deposit rate. The old ranking picked the
-        # largest rank spread, which named Dannemora FCU's branch with the LOWEST no-deposit rate (13.2% of a
+        # largest rank spread, which named client 1781's branch with the LOWEST no-deposit rate (13.2% of a
         # 13.2%-20.8% range) as "high". No such branch: no bullet.
         both = gap[(gap["avg_dep_per_acct"] > gap["avg_dep_per_acct"].median())
                    & (gap["pct_no_deposit"] > gap["pct_no_deposit"].median())]

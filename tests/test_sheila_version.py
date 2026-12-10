@@ -47,4 +47,5 @@ def test_the_corner_carries_the_version(monkeypatch, tmp_path):
 
 def test_the_release_script_copies_the_version_file_with_the_code():
     ps = (REPO / "scripts" / "release_launcher.ps1").read_text(encoding="utf-8")
-    assert "'VERSION'" in ps and "'clients.md'" in ps
+    assert "'VERSION'" in ps
+    assert "'clients.md'" not in ps, "the roster lives at <RPE_DATA_ROOT>/clients.md and is never shipped with the code"

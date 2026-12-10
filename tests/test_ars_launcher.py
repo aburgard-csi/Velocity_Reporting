@@ -10,9 +10,9 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(REPO, "scripts"), os.path.join(REPO, "build")]
 import ars_launcher as L  # noqa: E402
 
-ROSTER = [("1441", "FNB Alaska", "MM", ["ARS"]), ("1509", "Texas Bay Credit Union", "MM", ["ARS", "ICS"]),
-          ("1632", "WesBanco", None, ["ICS"])]
-ROW = {"client_id": "1441", "client_name": "FNB Alaska", "csm": "James Gilmore", "products": "ARS; ILS"}
+ROSTER = [("1441", "Client 1441", "MM", ["ARS"]), ("1509", "Client 1509", "MM", ["ARS", "ICS"]),
+          ("1632", "Client 1632", None, ["ICS"])]
+ROW = {"client_id": "1441", "client_name": "Client 1441", "csm": "James Gilmore", "products": "ARS; ILS"}
 
 
 def levels(checks):
@@ -34,17 +34,17 @@ def test_a_client_without_the_ars_product_stops_even_if_clients_md_lists_it():
 
 
 def test_a_client_clients_md_does_not_list_at_all_stops():
-    row = {"client_id": "1777", "client_name": "West-Aircomm FCU", "csm": "Daniel Wood", "products": "ARS"}
+    row = {"client_id": "1777", "client_name": "Client 1777", "csm": "Daniel Wood", "products": "ARS"}
     msgs = [m for l, m in L.rule_checks("1777", "2026.09", row, ROSTER) if l == L.STOP]
     assert msgs and "clients.md" in msgs[0]
 
 
 def test_a_client_with_no_ars_builds_the_deck_their_programs_make():
     """Aaron, 2026-10-13: "bring CP only, ICS only, and MRPC only decks into Sheila, also any combination
-    of those". 1632 WesBanco is ICS in clients.md and ships CashPlease as a section: an ICS-CP deck, with
+    of those". 1632 is ICS in clients.md and ships CashPlease as a section: an ICS-CP deck, with
     none of the ARS rules (ODD extract, workbook, Lift Matrix) in the way."""
-    row = {"client_id": "1632", "client_name": "WesBanco", "csm": "Aaron Burgard", "products": "ICS; CashPlease; ILS"}
-    cp = {"client_id": "1632", "client_name": "WesBanco Bank", "build": True, "ships_as": "ICS-CP section", "csm": "Aaron Burgard"}
+    row = {"client_id": "1632", "client_name": "Client 1632", "csm": "Aaron Burgard", "products": "ICS; CashPlease; ILS"}
+    cp = {"client_id": "1632", "client_name": "Client 1632", "build": True, "ships_as": "ICS-CP section", "csm": "Aaron Burgard"}
     checks = L.rule_checks("1632", "2026.10", row, ROSTER, cp_row=cp)
     assert L.STOP not in levels(checks)
     assert any("ICS-CP deck" in m and "no ARS" in m for l, m in checks if l == L.OK)
@@ -56,13 +56,13 @@ def test_a_client_with_no_ars_builds_the_deck_their_programs_make():
 
 
 def test_a_standalone_cashplease_client_is_on_the_launcher_too():
-    """1770 Central State Bank is on the CashPlease roster alone ("standalone deck"): the launcher makes it
+    """1770 is on the CashPlease roster alone ("standalone deck"): the launcher makes it
     an entry of its own with ["CP"] and the rules call it a module."""
-    cp = {"client_id": "1770", "client_name": "Central State Bank", "build": True, "ships_as": "standalone deck", "csm": "Aaron Burgard"}
-    assert L.client_entry("1770", ROSTER, cp) == ("1770", "Central State Bank", None, ["CP"])
+    cp = {"client_id": "1770", "client_name": "Client 1770", "build": True, "ships_as": "standalone deck", "csm": "Aaron Burgard"}
+    assert L.client_entry("1770", ROSTER, cp) == ("1770", "Client 1770", None, ["CP"])
     assert L.client_entry("1770", ROSTER, None) is None
-    assert L.client_entry("1632", ROSTER, cp) == ("1632", "WesBanco", None, ["ICS"])   # the roster wins when it has the client
-    row = {"client_id": "1770", "client_name": "Central State Bank", "csm": "Aaron Burgard", "products": "CashPlease"}
+    assert L.client_entry("1632", ROSTER, cp) == ("1632", "Client 1632", None, ["ICS"])   # the roster wins when it has the client
+    row = {"client_id": "1770", "client_name": "Client 1770", "csm": "Aaron Burgard", "products": "CashPlease"}
     checks = L.rule_checks("1770", "2026.10", row, ROSTER, cp_row=cp)
     assert L.STOP not in levels(checks) and any("standalone CashPlease module" in m for l, m in checks)
     assert L.covered_programs(["CP"]) == ["CP"] and L.covered_programs(["ICS-REFERRALS", "MRPC"], cp) == ["ICS", "MRPC"]
@@ -87,8 +87,8 @@ def test_sheila_does_not_read_or_show_whether_a_deck_was_sent():
 
 
 def test_a_deck_already_in_outputs_asks_before_it_is_rebuilt():
-    # FedChoice 1815 (2026-09-15): in Outputs, never marked sent, and the builder offered a plain build.
-    deck = ["1815-2026.09-ARS-FedChoice FCU ARS Results.pptx"]
+    # 1815 (2026-09-15): in Outputs, never marked sent, and the builder offered a plain build.
+    deck = ["1815-2026.09-ARS-Client 1815 ARS Results.pptx"]
     checks = L.rule_checks("1441", "2026.09", ROW, ROSTER, in_outputs=deck)
     asks = [m for l, m in checks if l == L.ASK]
     assert asks and "already in Outputs" in asks[0] and L.STOP not in levels(checks)
@@ -185,7 +185,7 @@ def test_build_log_command_lines_name_their_step():
     assert L.step_of(f"$ {py} \\\\srv\\Tools\\RPE\\build\\ars_pipeline/metrics_gen.py a.zip m.json") \
         == "Computing the ODD metrics"
     assert L.step_of(f"$ {py} C:\\repo\\scripts/oddd_optimize.py --input 1441_ODDD.zip") == "Reading the ODD extract"
-    assert L.step_of("OK 1441 FNB Alaska: 34,465 accts") is None
+    assert L.step_of("OK 1441 Client 1441: 34,465 accts") is None
     assert L.step_of(f"$ {py} something_else.py") is None
 
 
@@ -199,7 +199,7 @@ def test_build_log_carries_each_command_line_before_its_output(tmp_path):
 
 def test_aarons_multi_program_client_stops_before_the_build():
     # A clean build goes straight to Outputs, so a lone ARS deck must be refused up front.
-    row = {"client_id": "1509", "client_name": "Texas Bay Credit Union", "csm": "Aaron Burgard", "products": "ARS; ICS"}
+    row = {"client_id": "1509", "client_name": "Client 1509", "csm": "Aaron Burgard", "products": "ARS; ICS"}
     msgs = [m for l, m in L.rule_checks("1509", "2026.09", row, ROSTER) if l == L.STOP]
     assert msgs and "combined ARS-ICS" in msgs[0]
     other = dict(row, csm="James Gilmore")
@@ -246,7 +246,7 @@ def _row(cid, build=True, ships_as="ARS-ICS-MRPC-CP section"):
 
 
 def test_a_client_who_ships_cashplease_as_a_section_gets_it_in_the_combined_deck(monkeypatch):
-    """1539 Marine's deck is ARS-ICS-MRPC-CP. A combined rebuild built ARS-ICS-MRPC and
+    """1539's deck is ARS-ICS-MRPC-CP. A combined rebuild built ARS-ICS-MRPC and
     archived the four-product deck as "a different program mix", because CashPlease is not in
     clients.md's MAIN roster row — it has its own table (Aaron, 2026-10-02)."""
     _cp_roster(monkeypatch, [_row("1539")])
@@ -336,9 +336,9 @@ def test_a_different_program_mix_supersedes_the_other_deck_in_outputs(tmp_path, 
     monkeypatch.setattr(R, "client_csm", lambda cid: "James Gilmore")
     out = tmp_path / "Outputs"
     (out / "James Gilmore").mkdir(parents=True)
-    ars_only = out / "James Gilmore" / "1776-2026.09-ARS-CoastHills CU ARS Results.pptx"
+    ars_only = out / "James Gilmore" / "1776-2026.09-ARS-Client 1776 ARS Results.pptx"
     ars_only.write_bytes(b"x")
-    combined = tmp_path / "1776-2026.09-ARS-ICS-CoastHills CU Results.pptx"
+    combined = tmp_path / "1776-2026.09-ARS-ICS-Client 1776 Results.pptx"
     combined.write_bytes(b"y")
     assert L.supersede_other_ars_decks("1776", str(combined), out) == 1
     assert not ars_only.exists()
@@ -367,7 +367,7 @@ def test_a_clean_deck_goes_straight_to_outputs_and_archives_what_it_replaces(tmp
     def text_of(path):
         return next(sh.text_frame.text for sh in Presentation(str(path)).slides[0].shapes if sh.has_text_frame)
 
-    deck = work / "1441-2026.09-ARS-FNB Alaska ARS Results.pptx"
+    deck = work / "1441-2026.09-ARS-Client 1441 ARS Results.pptx"
     make_deck(deck, "first build")
     live = tmp_path / "Outputs" / "James Gilmore" / deck.name
 
@@ -385,10 +385,10 @@ def test_a_clean_deck_goes_straight_to_outputs_and_archives_what_it_replaces(tmp
 
 
 def test_the_client_is_named_from_clients_md_not_a_flagged_list_name():
-    roster = ROSTER + [("1780", "USF CU", "MM", ["ARS", "MRPC"])]
-    row = {"client_id": "1780", "client_name": "LM EXPIRED-USF CU / USF CU", "csm": "James Gilmore", "products": "ARS"}
+    roster = ROSTER + [("1780", "Client 1780", "MM", ["ARS", "MRPC"])]
+    row = {"client_id": "1780", "client_name": "LM EXPIRED-Client 1780 / Client 1780", "csm": "James Gilmore", "products": "ARS"}
     msgs = [m for _, m in L.rule_checks("1780", "2026.09", row, roster)]
-    assert msgs[0].startswith("1780 USF CU (CSM")
+    assert msgs[0].startswith("1780 Client 1780 (CSM")
 
 
 def _lift(monkeypatch, workbook, window):
@@ -399,17 +399,17 @@ def _lift(monkeypatch, workbook, window):
 
 EXPIRED = {"window": "Mar 2025 – Feb 2026", "data_date": "Aug 2026", "data_past_end": True, "in_window": False}
 CURRENT = {"window": "May 2026 – Apr 2027", "data_date": "Aug 2026", "data_past_end": False, "in_window": True}
-MM_ROSTER = ROSTER + [("1780", "USF CU", "MM", ["ARS"]), ("1038", "Sugar River Bank", "SM", ["ARS"])]
+MM_ROSTER = ROSTER + [("1780", "Client 1780", "MM", ["ARS"]), ("1038", "Client 1038", "SM", ["ARS"])]
 
 
 def test_an_expired_lift_matrix_stops_the_build(monkeypatch):
-    _lift(monkeypatch, r"x\1780-2026.09-USF CU-Workbook_v2_1_0.xlsx", EXPIRED)
+    _lift(monkeypatch, r"x\1780-2026.09-Client 1780-Workbook_v2_1_0.xlsx", EXPIRED)
     checks = L.lift_checks("1780", "2026.09", MM_ROSTER)
     assert levels(checks) == [L.STOP] and "Lift Matrix expired" in checks[0][1] and "Feb 2026" in checks[0][1]
 
 
 def test_the_data_teams_filename_flag_stops_the_build_even_inside_the_window(monkeypatch):
-    _lift(monkeypatch, r"x\1453-2026.09-Connex CU-Workbook_v2_1_0_LM EXPIRED.xlsx", CURRENT)
+    _lift(monkeypatch, r"x\1453-2026.09-Client 1453-Workbook_v2_1_0_LM EXPIRED.xlsx", CURRENT)
     checks = L.lift_checks("1780", "2026.09", MM_ROSTER)
     assert levels(checks) == [L.STOP] and "LM EXPIRED" in checks[0][1]
 
@@ -422,15 +422,15 @@ LATER = {**ENDING, "window": "Nov 2025 – Oct 2026", "window_end": "Oct 2026"}
 def test_a_lift_matrix_window_ending_this_month_or_next_warns(monkeypatch):
     """Aaron, 2026-10-28: the build goes ahead, and the CSM sees the next Lift Matrix is due."""
     for w in (ENDING, NEXT_MONTH):
-        _lift(monkeypatch, r"x\1780-2026.09-USF CU-Workbook_v2_1_0.xlsx", w)
+        _lift(monkeypatch, r"x\1780-2026.09-Client 1780-Workbook_v2_1_0.xlsx", w)
         checks = L.lift_checks("1780", "2026.09", MM_ROSTER)
         assert levels(checks) == [L.WARN] and "the next workbook is due" in checks[0][1] and w["window_end"] in checks[0][1]
-    _lift(monkeypatch, r"x\1780-2026.09-USF CU-Workbook_v2_1_0.xlsx", LATER)
+    _lift(monkeypatch, r"x\1780-2026.09-Client 1780-Workbook_v2_1_0.xlsx", LATER)
     assert levels(L.lift_checks("1780", "2026.09", MM_ROSTER)) == [L.OK]
 
 
 def test_a_current_lift_matrix_passes_and_sm_clients_are_not_checked(monkeypatch):
-    _lift(monkeypatch, r"x\1780-2026.09-USF CU-Workbook_v2_1_0.xlsx", CURRENT)
+    _lift(monkeypatch, r"x\1780-2026.09-Client 1780-Workbook_v2_1_0.xlsx", CURRENT)
     assert levels(L.lift_checks("1780", "2026.09", MM_ROSTER)) == [L.OK]
     assert L.lift_checks("1038", "2026.09", MM_ROSTER) == []
     _lift(monkeypatch, None, CURRENT)

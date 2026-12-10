@@ -1162,7 +1162,7 @@ def scorecard(M, B, rc, hk, bk):
             M["close_24"], f"{M['close_24']:,} closed")
     t = bk.get("total") or {}
     # First-year closure was compared with closed12 — the 12-month closure rate of ALL
-    # accounts. Two different rates on different populations (18.0% against 7.1% on Marine),
+    # accounts. Two different rates on different populations (18.0% against 7.1% on client 1539),
     # so "behind" was never a like-for-like reading (Aaron, 2026-09-21). Compared now with
     # the SAME measure at the median reporting branch: same definition, same window, a
     # population the client can act on. With fewer than three reporting branches there is no

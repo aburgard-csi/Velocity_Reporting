@@ -1,6 +1,6 @@
 """Debit spend per cardholder, cards in use and per eligible account (Aaron, 2026-10-12).
 
-Brooks Bank's Spend YTD YoY tile read n/a because its workbook series starts in Feb 2025. The
+Client 1537's Spend YTD YoY tile read n/a because its workbook series starts in Feb 2025. The
 like-for-like window compares the months of this year to date that the prior year also carries
 (Feb-Sep against Feb-Sep there; Jan-Sep against Jan-Sep for a full series), and no window at all
 when the series does not reach a year back. The wording follows the +/-2% band.
@@ -101,7 +101,7 @@ def _odd_zip(tmp_path, txn_first=False):
     w.writerow(["1", "Test - OD Data Dump"]); w.writerow([]); w.writerow(hdr); w.writerows(data)
     p = tmp_path / "9999_ODDD.zip"
     with zipfile.ZipFile(p, "w") as z:
-        if txn_first:       # 1799 Central Bank's zip: the month's transaction file listed first, and larger
+        if txn_first:       # 1799's zip: the month's transaction file listed first, and larger
             z.writestr("9999_32212_[2026.10.15][14.24.15]_velocitytransactions_fullmonth_20260930.csv",
                        "Acct Number,Txn Date,Amount\n" + "1,09/01/2026,10.00\n" * 500)
         z.writestr("9999-test-ODD.csv", buf.getvalue())
