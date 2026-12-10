@@ -259,3 +259,14 @@ def test_the_accounts_compared_say_not_closed_not_open(tmp_path):
     words = said["Closures by month"].replace("\x0b", "\n")
     assert "Accounts compared\n10,000\nnot closed on" in words and "open on" not in words
     assert "whatever its status or balance" in words
+
+
+def test_with_a_book_rule_the_footnote_names_it(tmp_path):
+    """When the client's config sets which accounts count (ti/book.py), slide 4 says so instead of "whatever
+    its status or balance"."""
+    rule = {"rule": {"BookStatusCodes": ["ACT"], "BookProductCodes": ["CK01"], "BookActiveMonths": 12},
+            "rows": 20, "kept": 12, "left_out": 8, "open_kept": 10}
+    _deck, said = _draw(tmp_path, _m(book=rule), [R.closures_by_month])
+    words = said["Closures by month"]
+    assert "Open accounts counted: status ACT, products CK01, a balance or card use in 12 months" in words
+    assert "whatever its status or balance" not in words
