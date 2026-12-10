@@ -11,6 +11,7 @@ so this module does not pick one silently:
   1. A v5-shaped config file — `TI_CLIENT_CONFIG`, else
      `Inputs/ARS Settings/ti_clients_config.json` — is used when it carries the client.
      This is what the parity check runs on, so ported figures can be compared with v5's.
+     An entry with no BranchMapping takes the branch-name dataset's names (2026-12-10).
   2. Otherwise the config is DERIVED from `Inputs/ARS Settings/ars_code_tables.json` (status
      `active`, product `actively_offered_product`, Reg E `optinstatus`) and the branch-name
      dataset, and `warn` says so. Rates and competitor names are left out: every section that
@@ -59,14 +60,19 @@ def derived(client_id) -> dict:
     if rege:
         entry["RegEOptInCode"] = sorted(k for k, r in rege.items() if r.get("optinstatus") == "1")
         entry["RegEOptOutCode"] = sorted(k for k, r in rege.items() if r.get("optinstatus") in ("0", "2"))
+    names = _branch_map(cid)
+    if names:
+        entry["BranchMapping"] = names
+    return entry
+
+
+def _branch_map(cid) -> dict:
+    """{branch number: name} from the branch-name dataset (`build/branch_names.py`), {} when it has none."""
     try:
         import branch_names
-        names = branch_names.client_map(cid)
-        if names:
-            entry["BranchMapping"] = dict(names)
+        return dict(branch_names.client_map(cid) or {})
     except Exception:
-        pass
-    return entry
+        return {}
 
 
 def client_config(client_id, warn=print) -> dict:
@@ -79,7 +85,17 @@ def client_config(client_id, warn=print) -> dict:
             if entry.get("exclude"):
                 raise SystemExit(f"client {cid} is excluded in {p.name}: "
                                  f"{entry.get('exclude_reason', 'no reason given')}")
-            return dict(entry, _source=p.name)
+            entry = dict(entry, _source=p.name)
+            # Most v5-shaped entries carry a profile and competitors but no BranchMapping, and
+            # without one every branch slide reads "Branch 180". The entry takes the dataset's names,
+            # as a derived entry does (codes sharing one name then read as one branch, as there);
+            # a BranchMapping the entry carries is kept as stored.
+            if not entry.get("BranchMapping"):
+                names = _branch_map(cid)
+                if names:
+                    entry["BranchMapping"] = names
+                    entry["_branch_source"] = "branch_names.csv"
+            return entry
     warn(f"client {cid}: no entry in {p.name}; eligibility and Reg E codes are derived from "
          f"{CODE_TABLES_NAME}, and rates and competitor names are absent")
     return derived(cid)

@@ -15,6 +15,15 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-10 — Transaction Intelligence: branches are named for clients with a hand-built config entry (`build/ars_pipeline/ti/config.py`)
+
+Summary: Transaction Intelligence and Attrition & Retention slides name a client's branches, rather than "Branch 180", whenever the branch-name dataset knows them. Until now a client with an entry in `ti_clients_config.json` got names only if that entry carried its own, and 12 of its 317 entries did.
+
+- **What was wrong.** `client_config` returned a v5-shaped entry as stored, and the names in `Inputs/Branch Names/branch_names.csv` were read only on the derived path. Most entries carry a profile, self-names and competitors but no `BranchMapping`, so their branch slides read numbers. Raised by Daniel Wood on client 1100's 2026.11 Attrition & Retention deck (slide 19, asking to send a branch list); the dataset already held 25 of its branches.
+- **Now.** An entry with no `BranchMapping` takes the dataset's names and is marked `_branch_source: branch_names.csv`. A `BranchMapping` the entry carries is kept as stored. A branch the dataset does not name still reads "Branch <n>".
+- **What moves.** Branch labels on every branch slide. Branch tables group by display name (`subsets.branch_names`), so where the dataset gives two of a client's codes one name they now read as one branch, as they already did on the derived path. Client 1100's 25 names are all different, so none of its figures moves.
+- Eligibility codes are NOT filled the same way: that moves figures for most clients and is the open decision in `ti/PORTING.md` rule 3. Tests: `tests/test_ti_config.py`.
+
 ## 2026-12-10 — ILS Scoring Summary: Default Rate in place of % Fatal Notices (`build/ils_analysis/ils_review/scoring_summary.py`)
 
 Summary: The Scoring Summary slides in the ILS analysis deck show a Default Rate again, in place of % Fatal Notices, as Tim Barrett asked. A default is any notice a charged-off account had on or after its last positive balance, so the rates are four to ten times higher than the fatal notice rates. The not-repaid slides still show the fatal notice rate.
