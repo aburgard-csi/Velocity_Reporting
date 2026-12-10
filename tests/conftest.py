@@ -70,16 +70,48 @@ def odd_csv():
     CSV in place, and the failures that follow point at the tests rather than at
     the fixture: when MTD changed from fee dollars to NSF/OD item counts, a
     cached CSV failed three correct tests with "non-integer MTD values".
+
+    Written to a file of this process's own and renamed into place, never written where another
+    process reads it, and never put over a fresh copy. CI runs the suite with `-n auto`: each
+    xdist worker is its own session, so on a fresh checkout every worker generated the CSV INTO
+    THE SAME PATH at once, and a worker could read it half written; replacing a copy already in
+    place instead made a reader on Windows fail to open it ("Permission denied") while the
+    replace ran. A different test failed on each run, among them test_combined_insights'
+    "responder side reproduces before_after" (2026-12-10). The generator is seeded, so the first
+    worker's copy is everyone's: the others drop theirs.
     """
     gen = os.path.join(FIXTURES, "make_odd.py")
-    stale = (not os.path.exists(ODD_CSV)
-             or os.path.getmtime(gen) > os.path.getmtime(ODD_CSV))
-    if stale:
+
+    def stale():
+        return (not os.path.exists(ODD_CSV)
+                or os.path.getmtime(gen) > os.path.getmtime(ODD_CSV))
+
+    if stale():
         os.makedirs(FIXTURES, exist_ok=True)
-        r = subprocess.run([sys.executable, gen, ODD_CSV],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace")
-        assert r.returncode == 0, f"could not generate the ODD fixture:\n{r.stderr[-2000:]}"
+        part = f"{ODD_CSV}.{os.getpid()}.part"
+        try:
+            r = subprocess.run([sys.executable, gen, part],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace")
+            assert r.returncode == 0, f"could not generate the ODD fixture:\n{r.stderr[-2000:]}"
+            _put_in_place(part, ODD_CSV, stale)
+        finally:
+            if os.path.exists(part):
+                os.remove(part)
     return ODD_CSV
+
+
+def _put_in_place(part, dest, stale):
+    """Rename `part` to `dest` unless another worker got there first. A copy left from before a
+    change to the generator is removed first; if a reader holds it open, it is left to the next run."""
+    if os.path.exists(dest) and stale():
+        try:
+            os.remove(dest)
+        except (FileNotFoundError, PermissionError):
+            pass
+    try:
+        os.rename(part, dest)          # on Windows refuses an existing dest; on POSIX atomic either way
+    except FileExistsError:
+        pass                           # another worker's identical copy is in place
 
 
 @pytest.fixture(scope="session")
