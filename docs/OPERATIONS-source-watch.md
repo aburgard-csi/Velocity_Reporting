@@ -393,6 +393,16 @@ dropped while it lives — the watchdog clears one even on a morning whose run d
 shares. A morning that logs "needs a human look" is the human look: check for a `pythonw.exe`
 with 0 CPU and 0 handles, or one from yesterday, by hand.
 
+**A retry has to be able to start (2026-12-10).** That morning the 08:00 fire (PID 78632) was
+created suspended; the watchdog logged "killed PID 78632" at 08:10, 08:13 and 08:16, and each time
+the same PID was there three minutes later. The kill had not taken, the task still read Running,
+and with `MultipleInstances IgnoreNew` every `Start-ScheduledTask` was dropped: it gave up at 08:20
+and a hand start at 11:36 did the copy. Before each retry the watchdog now runs
+`Clear-TaskInstance`: it waits up to `StateWaitSeconds` (60) for the killed processes to go and
+the task to leave Running, logs any PID still present ("still present 60 s after the kill"), and
+ends a task instance still Running with `Stop-ScheduledTask`. The ILS analysis landing's watchdog
+does the same before its one start. `tests/test_watchdog_single_process.py`.
+
 **Copy (`--copy`)**
 - Every file for **every client except a stopped one** (`clients.md` skipped rows) that `Inputs/`
   lacks or holds a different landing of is copied — all five CSMs' ODD folders, which each name

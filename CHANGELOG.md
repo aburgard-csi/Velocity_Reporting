@@ -15,6 +15,13 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-10 — The source watchdog's retry ends the stuck run first
+
+Summary: When the 08:00 source watch gets stuck, its watchdog now makes sure the stuck run has really ended before it starts the watch again. On 2026-12-10 its three retries did nothing, and the files were copied only by a hand start at 11:36. No deck, figure or slide changes.
+
+- **What happened:** the 08:00 fire (PID 78632) was created suspended. `watch_task_watchdog.ps1` logged "killed PID 78632" at 08:10, 08:13 and 08:16, and each time the same PID was still there three minutes later. The task still read Running and is `MultipleInstances IgnoreNew`, so every `Start-ScheduledTask` was dropped and it gave up at 08:20.
+- **The fix:** before each retry, `Clear-TaskInstance` waits up to 60 s (`StateWaitSeconds`) for the killed processes to go and the task to leave Running. It logs any PID still present, and ends a task instance still Running with `Stop-ScheduledTask`. The number of attempts and the timing between them are unchanged.
+- Tests in `tests/test_watchdog_single_process.py`; `docs/OPERATIONS-source-watch.md` records the morning.
 ## 2026-12-10 — Transaction Intelligence: a client's config can set which ODD accounts its decks count (`build/ars_pipeline/ti/book.py`, `ti_build.py`)
 
 Summary: A client's entry in `ti_clients_config.json` can now say which ODD rows are its accounts: the products, the status that counts an account as open, and whether an open account needs a balance or card use in the last N months. Client 1100's Attrition & Retention deck then compares 144,079 accounts, in line with the client's own ~145,000 open, not 186,639. **Clients without the new keys are unchanged.**

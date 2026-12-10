@@ -171,3 +171,50 @@ $old = @(Find-StuckWatchProcesses | Where-Object { $_.Reason -like "older than*"
 "count=" + $old.Count + " pid=" + $old[0].ProcessId
 """
     assert _powershell(prog) == "count=1 pid=1002"
+
+
+# ------------------------------------------------------------------ the retry must be able to start
+# 2026-12-10: the watchdog logged "killed PID 78632" at 08:10, 08:13 and 08:16, and the same suspended
+# PID was there each time. The kill had not taken, the task still read Running, and the task is
+# MultipleInstances IgnoreNew, so every Start-ScheduledTask was dropped. Clear-TaskInstance waits for
+# the killed processes and the task, logs what survives, and ends a task instance still Running.
+def _clear(alive, state, state_after_stop=None):
+    prog = f"""
+$MainTaskName = 'RPE Source Watch'; $StateWaitSeconds = 60
+$script:alive = @({", ".join(str(p) for p in alive)})
+$script:state = '{state}'; $script:stops = 0; $script:lines = @()
+function Write-Log([string]$msg) {{ $script:lines += $msg }}
+function Get-Process {{ param($Id, $ErrorAction) if ($script:alive -contains $Id) {{ [pscustomobject]@{{ Id = $Id }} }} }}
+function Get-ScheduledTask {{ [pscustomobject]@{{ State = $script:state }} }}
+function Stop-ScheduledTask {{ $script:stops++; $script:state = 'Ready'; $script:alive = @() }}
+function Start-Sleep {{ }}
+{_function_text("Clear-TaskInstance")}
+Clear-TaskInstance @(78632)
+"stops=" + $script:stops
+$script:lines -join "`n"
+"""
+    return _powershell(prog)
+
+
+def test_a_kill_that_took_on_a_ready_task_needs_nothing_more():
+    assert _clear([], "Ready") == "stops=0"
+
+
+def test_a_process_that_survives_the_kill_is_logged_and_the_instance_ended():
+    out = _clear([78632], "Running")
+    assert out.splitlines()[0] == "stops=1"
+    assert "still present 60 s after the kill: PID 78632" in out
+    assert "ending that instance" in out
+
+
+def test_a_task_still_running_with_its_process_gone_is_ended_too():
+    out = _clear([], "Running")
+    assert out.splitlines()[0] == "stops=1"
+    assert "still present" not in out
+
+
+def test_every_retry_clears_the_instance_before_it_starts():
+    src = _source()
+    loop = src[src.index('Write-Log "=== watchdog: no run has reached the shares today ==="'):]
+    assert loop.index("Clear-TaskInstance @($stuck") < loop.index("Start-ScheduledTask -TaskName $MainTaskName")
+    assert loop.count("Start-ScheduledTask -TaskName") == 1
