@@ -109,4 +109,4 @@ def _peers(ctx):
         coll = peer_pool.collect_ics(ctx)
     except Exception:
         return None
-    return peers.peers_screen(ctx.tracer, "ICS", "ICS", coll, peer_pool.ICS_METRICS, trend="pct_goal", pull_dates=coll["pull"])
+    return peers.peers_screen(ctx.tracer, "ICS", "ICS", coll, peer_pool.ICS_METRICS, trend="pct_goal", client_id=ctx.client, pull_dates=coll["pull"])
