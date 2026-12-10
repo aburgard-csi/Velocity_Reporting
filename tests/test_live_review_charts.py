@@ -62,17 +62,21 @@ def test_the_ars_profit_bridge_is_a_waterfall_beside_the_monthly_chart(pack_root
         assert abs(m["steps"][0]["value"] + sum(s["value"] for s in m["steps"][1:-1]) - m["steps"][-1]["value"]) < 0.51     # revenue less costs is the profit
 
 
-def test_cashplease_loans_by_status_is_a_donut(tmp_path):
+def _cp_pack(tmp_path, status):
     packs = tmp_path / "cashplease" / "packs"
     packs.mkdir(parents=True)
     months = [{"period_month": f"2026-{m:02d}", "loans": 100, "principal": 40000.0, "interest": 1000.0,
                "funded": 90, "paid_off": 10, "overdue": 0, "charged_off": 0} for m in range(1, 10)]
     pack = {"client_id": CID, "client_name": "Test Bank", "source_file": "w.xlsx", "dda_sent": None, "report_generated": "10/12/2026 8:57:13 AM",
             "charge_off_pct": 0.04, "total": {"principal": 10.0, "interest": 3.0, "loans": 550}, "monthly": months,
-            "status": {"Funded": {"principal": 1.0, "interest": 1.0, "loans": 50}, "Paid Off": {"principal": 9.0, "interest": 2.0, "loans": 500}},
+            "status": status,
             "metrics": {"total_loans": 550, "total_principal": 10.0, "active_loans": 50, "active_principal": 1.0, "avg_loan_size": 40.0,
                         "loans_per_1k_dda": None, "dda_missing_reason": "no DDA count"}}
     (packs / f"{CID}_cashplease.json").write_text(json.dumps(pack), encoding="utf-8")
+
+
+def test_cashplease_loans_by_status_is_a_donut(tmp_path):
+    _cp_pack(tmp_path, {"Funded": {"principal": 1.0, "interest": 1.0, "loans": 50}, "Paid Off": {"principal": 9.0, "interest": 2.0, "loans": 500}})
     model, _t, problems = build(tmp_path, ("cashplease",))
     assert problems == []
     summary = model["programs"][0]["screens"][0]
@@ -86,3 +90,67 @@ def test_branch_screens_offer_take_against_the_other_measure():
     from review_page.programs import companion, ti
     assert "B.scatter(" in inspect.getsource(companion._scorecard) and "B.scatter(" in inspect.getsource(ti._branch_gap)
     assert "len(rows) >= 4" in inspect.getsource(companion._scorecard)                                     # four branches or more: fewer make no quadrant
+
+
+# ---- the chart-style refinements (docs/LIVE-REVIEW-CHART-STYLES.md section 7, items 2, 3, 4, 6 and 8) ----
+
+def test_a_donut_carries_five_parts_at_most():
+    assert B.DONUT_MAX_PARTS == 5
+    assert B.donut_fits([3, 7]) and B.donut_fits([1, 2, 3, 4, 5])
+    assert not B.donut_fits([1, 2, 3, 4, 5, 6])                      # six parts: ranked bars
+    assert not B.donut_fits([9]) and not B.donut_fits([9, 0, None])  # one part is not a split
+    assert B.donut_fits([1, 2, 0, 0, 0, 0, 3])                       # only the parts drawn (positive) count
+    src = js()
+    assert "DONUT_MAX = 5" in src and "items.length > DONUT_MAX" in src          # the page falls back too, for any caller that skips the check
+
+
+def test_cashplease_with_more_statuses_than_a_ring_shows_ranked_bars(tmp_path):
+    names = ["Funded", "Paid Off", "Overdue", "Charged Off", "Bankruptcy", "Settled"]
+    loans = [50, 500, 20, 10, 3, 7]
+    _cp_pack(tmp_path, {n: {"principal": 1.0, "interest": 1.0, "loans": v} for n, v in zip(names, loans)})
+    model, _t, problems = build(tmp_path, ("cashplease",))
+    assert problems == []
+    blocks = list(walk(model["programs"][0]["screens"][0]["blocks"]))
+    assert not any(b["t"] == "donut" for b in blocks)
+    ch = next(b for b in blocks if b.get("id") == "cp-status-donut")
+    assert ch["t"] == "bars" and ch["horizontal"] is True
+    assert ch["cats"] == ["Paid Off", "Funded", "Overdue", "Charged Off", "Settled", "Bankruptcy"]   # largest first
+    assert ch["series"][0]["values"] == [500, 50, 20, 10, 7, 3]                                     # the pack's own counts, nothing summed
+
+
+def test_the_categorical_palette_has_no_gold_and_steel_clears_three_to_one():
+    src = js()
+    assert 'var PAL = ["navy", "orange", "steel", "teal", "tick"]' in src
+    css = open(os.path.join(REPO, "build", "review_page", "static", "live.css"), encoding="utf-8").read()
+    light = css.split("--c-steel:")[1][:7]
+    assert light == "#7595B3"
+
+    def lum(h):
+        c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    assert (1.05) / (lum(light) + 0.05) >= 3.0                                                  # against the white chart surface
+    assert ".chart .slice{stroke:var(--surface);stroke-width:1.5}" in css                       # slices part on a surface-coloured border
+
+
+def test_presenting_draws_chart_text_at_15px_and_measures_it_there():
+    css = open(os.path.join(REPO, "build", "review_page", "static", "live.css"), encoding="utf-8").read()
+    assert "html.present .chart text{font-size:15px}" in css and "html.present .legend{font-size:15px}" in css
+    src = js()
+    assert "function tk() { return S.present ? 15 : 12; }" in src
+    assert "textW(c, 12)" not in src and "textW(x.s.label, 12)" not in src and "textW(p.name, 12)" not in src   # never measured smaller than drawn
+    assert "font-size:11.5px" not in src and "font-size:11px" not in src                                     # no inline size under the floor
+
+
+def test_the_peer_strip_axis_is_round_and_never_below_zero():
+    src = js()
+    body = src.split("function stripSVG")[1].split("function emptyBox")[0]
+    assert "var st = niceTicks(lo, hi, 4)" in body
+    assert "lo >= 0 ? Math.max(0, lo - span * 0.06)" in body
+    assert "lo + (hi - lo) * k / 4" not in body                                                  # the old evenly split, unrounded ticks
+
+
+def test_the_quadrant_names_only_the_points_low_on_both():
+    body = js().split("function scatterSVG")[1].split("function drawCharts")[0]
+    assert "var named = b.quad ? order.filter(function (p) { return p.x < mx && p.y < my; }) : order.slice(0, 16);" in body
+    assert '"var(--c-tick)"' in body and " rest" in body                                         # the rest grey, no name

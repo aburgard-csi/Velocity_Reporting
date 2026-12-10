@@ -94,8 +94,20 @@ def table(id, title, cols, rows, total=None, search=True, sort=None, sub=None, k
             "total": total, "search": search, "sort": sort, "key": key, "kind": kind}
 
 
+# A ring is read for five parts at most (LIVE-REVIEW-CHART-STYLES.md item 2); past that the page draws the same parts as ranked bars.
+# Mirrors DONUT_MAX in static/live.js. A program offers a donut only where `donut_fits` says so.
+DONUT_MAX_PARTS = 5
+
+
+def donut_fits(values):
+    """True when the parts the page would draw (the positive values) number two to DONUT_MAX_PARTS."""
+    n = sum(1 for v in values if isinstance(v, (int, float)) and v > 0)
+    return 2 <= n <= DONUT_MAX_PARTS
+
+
 def donut(id, title, cats, values, fmt, sub=None, center="Total", empty=None):
-    """A whole split into parts: `cats` and `values` in step; only positive values are drawn."""
+    """A whole split into parts: `cats` and `values` in step; only positive values are drawn. Check `donut_fits` first:
+    past DONUT_MAX_PARTS the page falls back to ranked bars."""
     return {"t": "donut", "id": id, "title": title, "sub": sub, "cats": cats, "values": values, "fmt": fmt, "center": center, "empty": empty}
 
 
