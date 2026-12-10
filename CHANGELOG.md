@@ -23,6 +23,12 @@ Summary: When a PC runs short of memory during a Transaction Intelligence build,
 - **Now.** `_cached_raw` lets a `MemoryError` (pyarrow's included) through; a copy that cannot be read for any other reason still means reading the zip. `ti_build.run` ends the log on one plain line (`OUT OF MEMORY: ...`) for a `MemoryError` or the csv reader's own out-of-memory `ParserError`; the launcher shows the log's last line as the reason. Any other error stops the build as before.
 - No figure moves: a build that has the memory reads exactly what it read before.
 - Tests: `tests/test_ti_out_of_memory.py` (the two reader tests fail on the old code).
+## 2026-12-10 — Tests: the synthetic ODD fixture is generated safely when the suite runs in parallel (`tests/conftest.py`)
+
+Summary: A test-suite fix only: CI no longer fails at random on a fresh run. No deck, figure or slide changes.
+
+- **Why:** CI runs the suite with `-n auto`, and each worker generated `tests/fixtures/synthetic_odd.csv` into the same path at once, so a worker could read it half written. A different ODD test failed on each fresh run, among them `test_combined_insights::test_the_responder_side_reproduces_before_after` on PR #253 (passed on re-run). Locally, with the CSV deleted first and 8 workers, 4 of 4 runs failed.
+- **The fix:** each worker writes the CSV to a file of its own and renames it into place. The first worker's copy wins and the others drop theirs, since the generator is seeded and every copy is identical. A copy already in place is never replaced, because replacing it made a Windows reader fail with "Permission denied". After the fix, 8 of 8 fresh parallel runs passed.
 
 ## 2026-12-10 — ILS not-repaid slides: no "Chart: … Table: …" caption (`build/ils_analysis/ils_review/client_slides.py`)
 
