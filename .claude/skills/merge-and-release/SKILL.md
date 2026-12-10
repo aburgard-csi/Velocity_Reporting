@@ -24,7 +24,7 @@ on it are fine without asking. Never rebase, never force-push, never use `-FromW
    - Only `CHANGELOG.md` conflicting (the usual case: every branch adds an entry at the top): run
      `python scripts/changelog_merge.py` (keeps both entries, a blank line between, line endings kept, prints entries
      that lack a `Summary:` line). Then `git add -A`, commit `Merge main into <branch>` and push.
-   - Anything else conflicting (code, `clients.md`, `CLAUDE.md`): read both sides and keep the intent of both; ask Aaron only
+   - Anything else conflicting (code, `CLAUDE.md`): read both sides and keep the intent of both; ask Aaron only
      when it needs a product decision.
    - Run the tests for what you touched (section 3) before pushing. The push restarts CI: wait for it again.
 3. **If CI fails**, read the log (`gh run view --job <id> --log-failed`). A failure in
@@ -73,8 +73,8 @@ git push origin backup-<YYYY-MM-DD>-release[-N]
 ```
 
 A release reaches each PC the next time its launcher starts (the .bat copies `Tools\RPE` to `%LOCALAPPDATA%\RPE\Code` when the
-stamp changes), so tell Aaron to close and reopen Sheila. `clients.md` ships with the code: a roster change reaches the PCs only
-through a release. Use `-Runtime` only when the libraries changed.
+stamp changes), so tell Aaron to close and reopen Sheila. The roster is not shipped: every PC reads `<RPE_DATA_ROOT>/clients.md`
+on the share (2026-12-09), so a roster edit needs no release. Use `-Runtime` only when the libraries changed.
 
 ## 3. Test like CI
 
@@ -113,5 +113,6 @@ Use the repo `.venv` (the Store `python` has no pytest). A change to `templates/
 - **Auto-fix and old heads:** an Auto-fix conflict or failure event can arrive for a PR already merged, or for a head already
   replaced; check `gh pr view <N> --json state,headRefOid` before acting, and say so when there is nothing to do.
 - **No client data in git, no hardcoded paths** (`rpe_env` resolves everything).
-- **Releases include `clients.md`:** a roster edit that is merged but not released is invisible in Sheila.
+- **The roster is not in the repo or the release** (2026-12-09): it is `<RPE_DATA_ROOT>/clients.md`, and no client name goes in
+  a commit, a PR or the CHANGELOG (the repo is public; name a client by its id).
 - A merged PR's branch worktrees can be removed (`git worktree remove`) once nothing else needs them.

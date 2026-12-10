@@ -185,7 +185,7 @@ def program_availability(cid, period, programs):
     ICS: the client's VIP sheet, else the local ICS files (`ics_local_sheet.available`: the ICS workbook,
     referral detail and direct-mail lists James and the mailbox land in Inputs). MRPC: its VIP sheet.
     CashPlease: its OWN roster table in clients.md, because it is not in the main roster row this
-    is given — which is why a combined rebuild of 1539 Marine built ARS-ICS-MRPC and archived
+    is given — which is why a combined rebuild of 1539 built ARS-ICS-MRPC and archived
     the four-product deck as a different program mix (Aaron, 2026-10-02).
     """
     out = {}
@@ -310,7 +310,7 @@ def rule_checks(cid, period, row, roster, rebuild=False, in_outputs=(), combined
         return out
     entry = client_entry(cid, roster, cp_row)
     # clients.md names the client, as it names the deck. The Client CSM List name is taken from a
-    # workbook filename and can carry a data-team flag ("LM EXPIRED-USF CU / USF CU", 2026-09-15).
+    # workbook filename and can carry a data-team flag ("LM EXPIRED-Client 1780 / client 1780", 2026-09-15).
     name = (entry[1] if entry else None) or row.get("client_name") or cid
     csm = row.get("csm") or "no CSM"
     out.append((OK, f"{cid} {name} (CSM: {csm})"))
@@ -1387,7 +1387,7 @@ def run_validator(deck, base=None):
     """(the validator's verdict line, its FAIL lines). One run of validate_deck.py.
 
     build_month.validate keeps only the verdict, and Sheila showed "1 FAIL, 10 REVIEW" with
-    nothing to say which slide or why (Austin Bank's Transaction Intelligence build,
+    nothing to say which slide or why (Client 1075's Transaction Intelligence build,
     2026-10-26). The FAIL lines are what a CSM, or Aaron, needs to act on."""
     import build_month as BM
     cmd = [BM.PY, os.path.join(BM.REPO, "validation", "validate_deck.py"), str(deck)]

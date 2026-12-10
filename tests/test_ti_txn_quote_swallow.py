@@ -1,5 +1,5 @@
 # Ported from ARS v5 02-Scripts/tests/test_txn_quote_swallow.py at a491b5c (James Gilmore); logic unchanged.
-"""A stray quote must not swallow the file (issue #179, RALLY 1100).
+"""A stray quote must not swallow the file (issue #179, 1100).
 
 These extracts do not quote fields. Under pandas' default QUOTE_MINIMAL a `"`
 at the start of a field opens a quoted value and every line up to the NEXT `"`

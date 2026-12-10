@@ -1,6 +1,6 @@
 """validate_deck.claim_consistency_findings — slide text must match slide data.
 
-The defect: Marine FCU's responder commentary read "NSF/OD activity stayed
+The defect: Client 1539's responder commentary read "NSF/OD activity stayed
 roughly flat" when NSF/OD had risen 27% (0.40 -> 0.50 per responder per month)
 in the very extract the slide was built from. Every gate passed it — the swap
 landed, the sidecar saw one value per measure, no banned word, nothing

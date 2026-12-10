@@ -2,7 +2,7 @@
 
 "James's name would go on the contact card. The contact card should always show the
 managing CSM." Every builder used to print Aaron Burgard's card, so a James Gilmore client
-(1776 CoastHills CU) would have been told to call Aaron.
+(1776) would have been told to call Aaron.
 
 `rpe_env.csm_contact` is the one lookup: the client's CSM from Client CSM List.csv, their
 card from CSM Contacts.csv. No CSM, or a CSM with no row, stops the build with a sentence —

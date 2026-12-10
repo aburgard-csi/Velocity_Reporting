@@ -432,13 +432,13 @@ def add_eligibility(dk, cfg, fr, *, section, progress=None):
             return int(str(v).replace(",", "").replace("$", "") or 0)
         top = body[:6]
         rest = body[6:]
-        # name each code from the matrix's OD STATUS CODE MAPPING (Dannemora's codes are single letters: O, N, D);
+        # name each code from the matrix's OD STATUS CODE MAPPING (Client 1781's codes are single letters: O, N, D);
         # a blank code is "active" only where the mapping says a blank can overdraft
         smap = {str(k).upper(): v for k, v in (getattr(fr, "status_map", None) or {}).items()}
 
         def label(code):
             if code == "Blank":
-                # "active" only where the mapping lists a blank code that can overdraft (Dannemora's lists none)
+                # "active" only where the mapping lists a blank code that can overdraft (Client 1781's lists none)
                 return "Blank (active)" if ("" in smap and smap[""][1]) else "No status code"
             d = smap.get(str(code).upper())
             return f"{code} – {d[0]}" if d and d[0] and d[0].upper() != str(code).upper() else str(code)

@@ -11,7 +11,7 @@ WHO IS A PEER, in one place:
   * a client is VERY LARGE when its assets are VERY_LARGE_ASSETS_M ($10B) or more, or its DDA count is in the top
     VERY_LARGE_TOP_SHARE (10%) of ILS clients (the larger of the two tests names the group);
   * a very large client is compared with the other very large clients; any other client with the other clients in its
-    Census region that are not very large (REGION_OF_STATE; Achieva is South, Affinity Northeast);
+    Census region that are not very large (REGION_OF_STATE; client 1544 is South, client 1568 Northeast);
   * a peer counts only when its extract is current (pulled within PEER_MAX_AGE_MONTHS of this client's data);
   * a measure with fewer than MIN_PEERS peers is not drawn and the slide says so.
 
@@ -231,7 +231,7 @@ def _rank_text(c):
     # the metrics here have no better direction, so say where the client sits, highest first
     n, r = int(c["total"]), int(c["rank"])
     if r == 1:
-        return f"Highest of {n} clients"          # not "1st highest" (Dannemora FCU, 2026-11)
+        return f"Highest of {n} clients"          # not "1st highest" (Client 1781, 2026-11)
     if r == n:
         return f"Lowest of {n} clients"
     return f"{PC.ordinal(r)} highest of {n} clients"

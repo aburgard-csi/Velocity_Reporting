@@ -9,7 +9,7 @@ in the wild and both are supported:
 
   * Newer exports precede each result set with a banner line
     `=== SECTION NAME ===`.
-  * Older exports (e.g. Space Coast, April 2026) have no banners — just the
+  * Older exports (e.g. client 1822, April 2026) have no banners — just the
     result sets back to back, separated by blank lines.
 
 Every result set is a header row immediately followed by a line of dashes; the

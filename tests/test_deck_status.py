@@ -63,7 +63,7 @@ def test_odd_on_drive_with_no_source_extract_is_stale(tmp_path, monkeypatch):
 
 
 def test_a_copy_the_watch_recorded_for_this_period_is_present_after_the_source_file_goes(tmp_path, monkeypatch):
-    """1539 Marine's 2026.10 extract landed 2026-10-06, the watch copied it, and the file was
+    """1539's 2026.10 extract landed 2026-10-06, the watch copied it, and the file was
     taken back off the share by 2026-10-13: the copy read as "previous month" though it was
     October's (Aaron, 2026-10-13). The watch's landing record vouches for it when the size matches."""
     reports, oddd = _dirs(tmp_path)
@@ -88,12 +88,12 @@ def _odd_zip(path, member):
 
 
 def test_an_extract_landed_by_hand_vouches_for_itself_by_its_pull_stamp(tmp_path, monkeypatch):
-    """1509 Texas Bay's October extract came by email and was copied straight into Inputs/ODDD on
+    """1509's October extract came by email and was copied straight into Inputs/ODDD on
     2026-10-13; the share never saw it and the watch has no record, so it read as "previous month".
     The member file's own (MMDDYY_HHMMSS) stamp names the cycle (Aaron, 2026-10-13)."""
     reports, oddd = _dirs(tmp_path)
     held = oddd / "1509_ODDD.zip"
-    _odd_zip(held, "1509-2026-10-Texas Bay Credit Union-ODD  (Oct23 forward) (101326_075139)_V2_1_1.csv")
+    _odd_zip(held, "1509-2026-10-Client 1509-ODD  (Oct23 forward) (101326_075139)_V2_1_1.csv")
     monkeypatch.setattr(DS, "_oddd_month_dirs", lambda p, spec=None: [])
     monkeypatch.setattr(DS, "watch_landing", lambda cid, period: None)
     assert DS.odd_stamp_period(str(held)) == "2026.10"
@@ -231,7 +231,7 @@ def test_the_dashboard_uses_the_same_roster_as_the_builder():
 def test_source_reports_lists_every_account_manager_folder_without_a_stat_per_file(tmp_path, monkeypatch):
     """One listing per folder (2026-09-17): an isfile() per landed file was a share round trip each."""
     period = tmp_path / "2026.09"
-    for rel in ("Aaron Burgard/1038-2026.09-Sugar River-Workbook.xlsx", "James Gilmore/1441-2026.09-DCO.xlsx",
+    for rel in ("Aaron Burgard/1038-2026.09-Client 1038-Workbook.xlsx", "James Gilmore/1441-2026.09-DCO.xlsx",
                 "James Gilmore/.hidden.xlsx", "loose-file.xlsx"):
         (period / rel).parent.mkdir(parents=True, exist_ok=True)
         (period / rel).write_bytes(b"x")
@@ -239,5 +239,5 @@ def test_source_reports_lists_every_account_manager_folder_without_a_stat_per_fi
     monkeypatch.setattr(DS, "SRC_REPORTS", str(tmp_path))
     monkeypatch.setattr(DS.os.path, "isfile", lambda p: pytest.fail("no isfile per file"))
     got = sorted(os.path.relpath(f, period).replace(os.sep, "/") for f in DS._source_reports("2026.09"))
-    assert got == ["Aaron Burgard/1038-2026.09-Sugar River-Workbook.xlsx", "James Gilmore/1441-2026.09-DCO.xlsx"]
+    assert got == ["Aaron Burgard/1038-2026.09-Client 1038-Workbook.xlsx", "James Gilmore/1441-2026.09-DCO.xlsx"]
     assert DS._source_reports("2026.10") == []

@@ -24,6 +24,28 @@ Summary: Transaction Intelligence and Attrition & Retention slides name a client
 - **What moves.** Branch labels on every branch slide. Branch tables group by display name (`subsets.branch_names`), so where the dataset gives two of a client's codes one name they now read as one branch, as they already did on the derived path. Client 1100's 25 names are all different, so none of its figures moves.
 - Eligibility codes are NOT filled the same way: that moves figures for most clients and is the open decision in `ti/PORTING.md` rule 3. Tests: `tests/test_ti_config.py`.
 
+## 2026-12-09 — No client names in the repository; the QA gate checks for them
+
+Summary: Client names are gone from the code, tests, docs and this log; clients are named by their id. The two lists the code needs (the CashPlease weekly's cut sheet names and the gate's reference clients) moved to `CSM_Reporting\client_names.json`, and the QA gate now fails when a client name is in a file git tracks. No figure, slide or deck name changes.
+
+- **Why** (Aaron, 2026-12-09: "make sure client names are only stored in CSM_Reporting, not in github"): the repo is public. The roster moved to the share in the entry below; this removes the rest.
+- **Prose** (docs, comments, docstrings, this log) names a client by its id: "1705 <name>" became "1705", a name alone "client 1705". **Test data** uses "Client <id>" wherever a real name stood, so a filename keeps its shape (`1204-2026.09-Client 1204-DCO.xlsx`). A name made only of generic words was replaced only where its own id stood beside it: alone, it matched a different client's name in the CSM list, or a competitor in the Transaction Intelligence matching tests, which keep their institution names. Tests that needed a name's shape use made-up names (`Sample Harbor Federal Credit Union`, `Brightwater FCU`, `Harbor Bank`).
+- **`rpe_env.client_names()`** reads `<RPE_DATA_ROOT>/client_names.json` (`RPE_CLIENT_NAMES` replaces the path); `{}` when it is not reachable. `cp_extract.name_overrides()` replaces the `NAME_OVERRIDES` dict, with the same 25 entries. `validate_deck.REFERENCE_CLIENTS` is "Union Financial" and "Bank Name" plus the file's `reference_clients`; without the share (CI, off VPN) only those two are checked and `validate_deck` prints a note saying so; with the share reachable, a missing or unreadable `client_names.json` is a FAIL, since the hardcoded list it replaced could never go missing.
+- **`validation/name_leaks.py`**, a new step of `qa_all.py`: any client name in a tracked file fails the gate. The names are read from the share's roster, Client CSM List and `client_names.json` at run time, so off the VPN and in CI the step is SKIPPED and the gate's closing banner says so. A distinctive name counts anywhere, case ignored. A name made only of generic words counts as written (case kept); in the Transaction Intelligence code and tests, where such a name is usually a competitor in a merchant descriptor, only beside its own id. Short forms and acronyms found in a second pass (by every distinctive word of every name, and by initials) are in the file's `leak_check_aliases`. Checked on this branch: 0 leaks over 418 names.
+- The suite reads `tests/fixtures/client_names.json` (made-up names) through `tests/conftest.py`. `tests/test_name_leaks.py` covers the check on synthetic names.
+- Three competitor names the first pass had turned into a client id in older entries here (a consumer lender and a waste company, in the 2026-11 Transaction Intelligence lists) are restored.
+- Not changed: the Transaction Intelligence dictionaries' institution names and this log's lists of large competitor banks (competitors, not clients, though a few are also clients), git history, and pull request titles and bodies already on GitHub.
+
+## 2026-12-09 — The client roster moves to CSM_Reporting; no client names in GitHub
+
+Summary: The list of which clients get which programs (`clients.md`) now lives only on the share, at `CSM_Reporting\clients.md`, and is no longer in the GitHub repository, which is public. Sheila, the monthly build and the dashboard read it from there; nothing on a deck changes. Adding or changing a client no longer needs a release.
+
+- **Why** (Aaron, 2026-12-09: "make sure client names are only stored in CSM_Reporting, not in github"): the repo is public and the roster named every client.
+- **`rpe_env.roster_file()`** is the one resolver (`<RPE_DATA_ROOT>/clients.md`; `RPE_ROSTER` replaces the path). `build_month.read_roster`, `read_cashplease_roster` and `read_ils_roster` read through it, and raise when the file is unreachable (off VPN) rather than return an empty build list. `refresh_performance_dashboard.py` no longer builds its own repo path.
+- **No repo copy and no fallback.** `clients.md` is removed from the repo and ignored; `release_launcher.ps1` no longer ships it, so a roster edit reaches every copy of Sheila at once. CODEOWNERS no longer lists it: roster edits have no pull request review or git history now, so the `add-client-to-roster` skill shows Aaron the rows before writing them.
+- **Tests** read `tests/fixtures/clients_roster.md` (set in `tests/conftest.py`): the same headings, tables and ids, with "Client <id>" for every name; checked to parse to the same 78 active, 3 stopped, 76 CashPlease and 67 ILS rows as the share copy. The test that compared six real names to their delivered decks is removed: it checked roster content, not code.
+- Client names elsewhere in the repo (code, tests, docs, this log) are removed in a separate change.
+
 ## 2026-12-09 — Transaction Intelligence: a reference number before a bank's name no longer hides the bank (`build/ars_pipeline/ti/transaction_intelligence/financial_services.py`)
 
 Summary: A payment printed with a reference number in front of the bank's name (POS 1234 CHASE BANK) counts again as a payment to that bank in the competition layers, as it already did in financial services.
@@ -83,7 +105,7 @@ Summary: The closure table by account age named the oldest accounts as the most 
 
 Summary: a pre-go-live build no longer needs a Reg E opted-in value, and a Reg E code the extract does not carry is a warning, not a stop. The card's single fee box is now "Current OD (paid) fee $".
 
-James, 2026-11-11: 1842 bankcda has no Reg E yet (its Reg-E column holds only D), and the build stopped on "rege_opt_in: ['Y'] not among ... ['D']". Reg E counts for such a client are 0. Missing open-status and OD-status codes still stop the run. The fee box only ever fed the OD fee into the decline scenarios, so "NSF/OD" misled where the OD and NSF fees differ; a blank box already fell back to the OD fee under Deck inputs, and the placeholder now says so. The NSF fee is not used in any calculation.
+James, 2026-11-11: 1842 has no Reg E yet (its Reg-E column holds only D), and the build stopped on "rege_opt_in: ['Y'] not among ... ['D']". Reg E counts for such a client are 0. Missing open-status and OD-status codes still stop the run. The fee box only ever fed the OD fee into the decline scenarios, so "NSF/OD" misled where the OD and NSF fees differ; a blank box already fell back to the OD fee under Deck inputs, and the placeholder now says so. The NSF fee is not used in any calculation.
 ## 2026-12-04 — Transaction Intelligence: deposits and ICS worked out faster, the same figures
 
 Summary: Transaction Intelligence builds for large clients finish sooner, mostly in the deposits and ICS steps. No figure, slide or chart changes.
@@ -341,8 +363,8 @@ Aaron, 2026-11-30:
 
 **What it was.**
 - **The rule:** on the default basis (`default_basis="notebook"`), each band's rate was the analysis notebook's `CURE` flag: every notice on a charged-off account dated on or after the account's last positive date. One account could count several times.
-- **What it reproduced:** Tim Barrett's Northwest Bank 1245 tables, band for band (2026-11-13).
-- **Why it was wrong:** it was not a fatal notice rate. On Pointbank 1174 it read 4.98% in the 2,000+ personal band against 0.44% fatal, and 7.43% across all personal notices against 1.17%.
+- **What it reproduced:** Tim Barrett's 1245 tables, band for band (2026-11-13).
+- **Why it was wrong:** it was not a fatal notice rate. On 1174 it read 4.98% in the 2,000+ personal band against 0.44% fatal, and 7.43% across all personal notices against 1.17%.
 
 **What it is now.**
 - **The measure:** fatal notices over all notices in the band. A fatal notice is a charged-off account's ONE notice nearest its last positive date: the R scripts' `FATAL2`, the flag the not-repaid slides already use.
@@ -364,7 +386,7 @@ Aaron, 2026-11-30: "Look at that take rate chart logic, and other similar charts
 
 **The defect.**
 - **Where it came from:** the take-rate cohort is the ARS-eligible personal accounts opened in the 12 months from J25 to J26. The month columns were `smonths[-11:]`, the extract's last eleven activity months, a count written for a pull whose table ran Aug25..Jun26. The cohort's first month had no column.
-- **How it showed:** on Austin Bank 1075's 2026.11 appendix the columns ran Dec to Oct under a "Nov 2025 – Oct 2026" heading. The Total's months came to 6,383 against 6,755 cards, and November's 372 were nowhere on the page.
+- **How it showed:** on 1075's 2026.11 appendix the columns ran Dec to Oct under a "Nov 2025 – Oct 2026" heading. The Total's months came to 6,383 against 6,755 cards, and November's 372 were nowhere on the page.
 - **Scope:** every ARS deck in Outputs carries it: 21 of the 45 decks for 2026.11 (each one with an ARS section) and 26 of the 50 for 2026.10 (the 2026.10 decks on the old "12-Month Take Rate by Branch" slide). The same series feeds Live Review's take-rate table, which had the same gap.
 
 **The fix.**
@@ -383,7 +405,7 @@ Aaron, 2026-11-30: "Look at that take rate chart logic, and other similar charts
 - **Table width:** a 12th column fits under the width rule merged earlier today (#213).
 
 **Checked.**
-- Austin Bank's extract now gives 12 columns, Nov to Oct, adding to 6,755 cards, with every branch row reconciling.
+- Client 1075's extract now gives 12 columns, Nov to Oct, adding to 6,755 cards, with every branch row reconciling.
 - Tests: `tests/test_metrics_gen.py` (the columns cover the window and add up on the synthetic ODD), `tests/test_take_month_sum.py` (the gate check).
 - The full suite passes, and `qa_all.py` passes with 0 drifts.
 
@@ -391,25 +413,25 @@ Decks already in Outputs change only on rebuild.
 
 ### 2026-11-30 — The branch appendix tables stay on the slide (`build/ars_pipeline/branch_appendix_slides.py`)
 
-Summary: The Take Rate by Branch appendix table could run past the slide's right edge when a branch has a long name. Austin Bank's November deck was held back for it. The table now always fits inside the slide's margins: the figure columns narrow to fit, and every figure keeps room in its column.
+Summary: The Take Rate by Branch appendix table could run past the slide's right edge when a branch has a long name. Client 1075's November deck was held back for it. The table now always fits inside the slide's margins: the figure columns narrow to fit, and every figure keeps room in its column.
 
-Austin Bank 1075, 2026.11: the build stopped at 3 FAIL, "runs off the slide (right=13.47")" on Appendix: Take Rate by Branch (1-3 of 3).
+1075, 2026.11: the build stopped at 3 FAIL, "runs off the slide (right=13.47")" on Appendix: Take Rate by Branch (1-3 of 3).
 - **Why it ran off:** "Online Account Opening", a branch name the ODD now resolves, took the first column to 2.05". The eleven month columns and Cards, Elig and Take% each got a fixed 0.78". The table came to 12.97" wide, starting at 0.50", on a 13.33" slide.
 - **The fix:** `_widths` now caps every branch-detail table at the slide less its 0.5" margins (`_MAX_W`, 12.33").
   - When the fixed widths don't fit, the figure columns share what is left, never narrower than their own widest header or value plus margins.
   - If even that is not enough, the branch column takes what is left, its longest names wrap, and the build log says so.
   - A table that already fitted keeps its widths.
-- **Result:** Austin's month columns are 0.73", and the table ends at 12.83".
+- **Result:** Client 1075's month columns are 0.73", and the table ends at 12.83".
 - **Tests:** `tests/test_branch_appendix_slides.py` covers 11 and 12 months with long branch names inside the margins, with every figure fitting its column. A fitting table is unchanged.
 
 ### 2026-11-30 — The gate sees a table grown by short rows and empty cells; Excluded Accounts' table fits at 16 pt (`validation/validate_deck.py`, `build/ars_pipeline/excluded_accounts_slide.py`)
 
-Summary: The deck check that catches a table running into the shape below it now also counts rows set shorter than one line of their text and empty cells, which PowerPoint draws at the deck's default size. It found the Excluded Accounts table on Rally CU's and First American Bank's ARS decks overlapping the note under it; that table now names only as many products as fit, with the rest in "All other excluded products" and the Total unchanged.
+Summary: The deck check that catches a table running into the shape below it now also counts rows set shorter than one line of their text and empty cells, which PowerPoint draws at the deck's default size. It found the Excluded Accounts table on client 1100's and client 1800's ARS decks overlapping the note under it; that table now names only as many products as fit, with the rest in "All other excluded products" and the Total unchanged.
 
-`table_growth_overlap_findings` grew a row only when a cell's text WRAPPED. Two things it could not see, both found on RBFCU's ILS matrix appendix (2026-11-25): rows set below one line of their own text (0.14" for 10 pt), and empty cells, which PowerPoint draws at their paragraph end mark's size or, with none, the deck's default text size (14 pt in every RPE deck), ignoring an empty run's size. A rebuild of that slide passed the gate at 0 FAIL while the render showed the last four overrides under the Trend Settings bar.
+`table_growth_overlap_findings` grew a row only when a cell's text WRAPPED. Two things it could not see, both found on client 1125's ILS matrix appendix (2026-11-25): rows set below one line of their own text (0.14" for 10 pt), and empty cells, which PowerPoint draws at their paragraph end mark's size or, with none, the deck's default text size (14 pt in every RPE deck), ignoring an empty run's size. A rebuild of that slide passed the gate at 0 FAIL while the render showed the last four overrides under the Trend Settings bar.
 
 - Every row now counts at least one line of its tallest cell, and an empty cell counts at its end mark's size, else the presentation's default text size (`_default_text_pt`, `_empty_cell_pt`).
-- Across the 103 decks in Outputs for 2026.10 and 2026.11 and the templates, this newly FAILs only ARS slide 6, Excluded Accounts, for 1100 Rally CU and 1800 First American Bank (both months): rendered, the "Total — excluded products" row sits on the "$0 average balance" note. A Transaction Intelligence table the first draft flagged (assuming 18 pt for empty cells) clears its slide number in the render and is not flagged.
+- Across the 103 decks in Outputs for 2026.10 and 2026.11 and the templates, this newly FAILs only ARS slide 6, Excluded Accounts, for 1100 and 1800 (both months): rendered, the "Total — excluded products" row sits on the "$0 average balance" note. A Transaction Intelligence table the first draft flagged (assuming 18 pt for empty cells) clears its slide number in the render and is not flagged.
 - **Excluded Accounts, fixed in the same change.** Its table was built at 11 pt in 0.29" rows and `restyle_fonts` floors every run at 16 pt, so eight rows (five products, the rollup and the Total, one name wrapping) ran from 5.75" to about 6.29", over the note at 6.05". The table is now built at 16 pt, each row measured (`_row_heights`), and the number of products named drops until the rows fit above 5.95" (`_fitted_product_rows`); the others go into the "All other excluded products" row. Rebuilt from those two decks' own rows: three products named on each, the table ending at 5.44", 0 FAIL, and the render clear of the note.
 - Tests: `tests/test_table_word_break.py` (empty cells with and without an end mark, rows set under one line), `tests/test_account_population.py` (seven long product names fit above the note at 16 pt, with the Total whole).
 
@@ -429,24 +451,24 @@ Aaron, 2026-11-28: "Create a version of Sheila that will run as a desktop app. M
 
 ### 2026-11-25 — ICS cohort table: right table, after ICS Revenue, no repeated column; peer slides balanced (`build/ics_pipeline/build_ics_gen.py`, `build/peer_slide.py`)
 
-Summary: Three changes from Aaron's review of Marine FCU's November deck. The ICS cohort table now follows ICS Revenue. It no longer shows "Year 1" and "Program to Date" side by side with the same figures. The "How You Compare" peer slides spread their charts down the slide instead of leaving the lower half empty.
+Summary: Three changes from Aaron's review of client 1539's November deck. The ICS cohort table now follows ICS Revenue. It no longer shows "Year 1" and "Program to Date" side by side with the same figures. The "How You Compare" peer slides spread their charts down the slide instead of leaving the lower half empty.
 
-- **Wrong table (a bug).** The Results by Branch block reused the variable `_all` for its branch list, so by the time the cohort table was chosen `_all` meant "this sheet has branches", not "this sheet has every cohort". A sheet with only the newest-cohort window (Marine's: 9 cohorts, Nov'25 – Jul'26) was drawn as the program-year table, its newest nine months labelled "Year 1 (9 mo)" (the program's FIRST year) beside an identical "Program to Date". The branch list is now `_brs`; such a sheet gets "Program Results by Month Opened", the newest-cohort table, as intended.
+- **Wrong table (a bug).** The Results by Branch block reused the variable `_all` for its branch list, so by the time the cohort table was chosen `_all` meant "this sheet has branches", not "this sheet has every cohort". A sheet with only the newest-cohort window (Client 1539's: 9 cohorts, Nov'25 – Jul'26) was drawn as the program-year table, its newest nine months labelled "Year 1 (9 mo)" (the program's FIRST year) beside an identical "Program to Date". The branch list is now `_brs`; such a sheet gets "Program Results by Month Opened", the newest-cohort table, as intended.
 - **One program year, one column.** A program whose every cohort fits one program year (a program in its first year) now shows one column, "Program to Date (N mo)"; Year 1 and Program to Date were the same numbers.
 - **Order.** The cohort table (either title) now comes straight after ICS Revenue (Aaron: "move Program Results by Opening Year after ICS Revenue"); `build/slide_inventory.py` lists it there.
 - **Peer slides.** The strip plot used only the height its strips needed (two strips filled the top half). The picture now runs the whole band down to the key; each strip keeps its size in the middle of its own slot, each rank and sentence sits beside its strip, and a one-strip slide centers its strip. All four programs' peer slides change.
-- Tests: `tests/test_ics_channel_split.py` (a sheet without the full tab keeps the month table whatever its branches; the table follows ICS Revenue; one program year is one column) and `tests/test_peer_slide.py` (the strips fill the band, ranks beside their strips, a single strip centered). Checked by drawing Marine's ARS and ICS peer slides from the share's figures and rendering them in PowerPoint.
+- Tests: `tests/test_ics_channel_split.py` (a sheet without the full tab keeps the month table whatever its branches; the table follows ICS Revenue; one program year is one column) and `tests/test_peer_slide.py` (the strips fill the band, ranks beside their strips, a single strip centered). Checked by drawing client 1539's ARS and ICS peer slides from the share's figures and rendering them in PowerPoint.
 
 ### 2026-11-25 — ILS matrix appendix: a long override list no longer runs under Trend Settings (`build/ils_analysis/ils_review/matrix_prep_slides.py`)
 
-Summary: The ILS Program Analysis deck's "matrix detail" appendix slide now sizes its Overrides table to fit, so a client with a long override list builds instead of stopping at validation. RBFCU's personal and business matrices (17 and 15 override rows) failed the build on 2026-11-25; their overrides now print at 8 pt, the size of the factor tables beside them, and a list too long even at 8 pt continues on an "overrides continued" appendix slide.
+Summary: The ILS Program Analysis deck's "matrix detail" appendix slide now sizes its Overrides table to fit, so a client with a long override list builds instead of stopping at validation. Client 1125's personal and business matrices (17 and 15 override rows) failed the build on 2026-11-25; their overrides now print at 8 pt, the size of the factor tables beside them, and a list too long even at 8 pt continues on an "overrides continued" appendix slide.
 
-The panel gave the table a fixed 2.55" whatever its length: rows were set to 2.55" divided by the row count (0.14" for 18 rows) at 10 pt, below one line of text, and two of RBFCU's rules wrap ("RDI (33 days) / Deposits (33-days) Non-zero BETWEEN 0.25 AND 0.50"). `validate_deck.table_growth_overlap_findings` FAILed slides 72 and 73 (the table grew to ~5.05" and ran into the Trend Settings bar at 4.75").
+The panel gave the table a fixed 2.55" whatever its length: rows were set to 2.55" divided by the row count (0.14" for 18 rows) at 10 pt, below one line of text, and two of client 1125's rules wrap ("RDI (33 days) / Deposits (33-days) Non-zero BETWEEN 0.25 AND 0.50"). `validate_deck.table_growth_overlap_findings` FAILed slides 72 and 73 (the table grew to ~5.05" and ran into the Trend Settings bar at 4.75").
 
 - `_fit_overrides` measures every cell in the bundled font (`_row_heights`, the same line height as the gate) and picks the largest size from 12 to 8 pt that leaves the Trend Settings block its room; each row is drawn at the height it will take. Short lists keep their roomier rows and 12 pt.
 - Past 8 pt the line saying the extract carries no enabled / pending flags or trend switches moves to the speaker note (it is already in the Source line) unless the slide's note carries a "†" return or the Deposit Regularity / Windfall warning. Past that, the rules that fit stay and the rest go on "Appendix: matrix detail, overrides continued — <type>" slides straight after, each rule kept whole with its sub-conditions; the matrix slide says "Overrides continue on the next slide." No override is dropped.
-- Every table cell now carries its size on the paragraph's end mark (`_end_size`). An EMPTY cell (a rule with no Returns or Stop, a sub-condition with no #) is drawn at its end mark's size and, with none, at the deck's default 14 pt; the empty 8 pt run is ignored. That alone made RBFCU's rows two and three times their height in PowerPoint, which the gate could not see.
-- Checked by rebuilding RBFCU's deck from its 2026-10-16 pull into a scratch folder (0 FAIL, the same 31 REVIEW as before) and rendering slides 72 and 73 in PowerPoint: every override clears the bar.
+- Every table cell now carries its size on the paragraph's end mark (`_end_size`). An EMPTY cell (a rule with no Returns or Stop, a sub-condition with no #) is drawn at its end mark's size and, with none, at the deck's default 14 pt; the empty 8 pt run is ignored. That alone made client 1125's rows two and three times their height in PowerPoint, which the gate could not see.
+- Checked by rebuilding client 1125's deck from its 2026-10-16 pull into a scratch folder (0 FAIL, the same 31 REVIEW as before) and rendering slides 72 and 73 in PowerPoint: every override clears the bar.
 - Test: `tests/test_ils_analysis.py::test_matrix_appendix_overrides_never_grow_under_the_trend_bar` (3 to 40 rules, continuation slides, every rule listed once in order, end marks set).
 
 ### 2026-11-25 — Live Review from Sheila opens the browser before it says "ready" (`scripts/live_review_ui.py`)
@@ -689,7 +711,7 @@ Aaron, 2026-11-23: "Don't lose existing votes, and I do want to be able to clear
 
 ### 2026-11-23 — Spend trend reads the ODD member of the ODDD zip, not the first .csv (`build/ars_pipeline/spend_trend.py`)
 
-Summary: The ARS build for 1799 Central Bank stopped at `build_ars_gen` with "spend trend: no header row with 'Debit?' in 1799_32212_..._velocitytransactions_fullmonth_20260930.csv". Its ODDD zip carries the month's transaction file beside the ODD extract, listed first, and `spend_trend._open_csv` took the first .csv in the zip. It now picks the member with `rpe_env.extract_odd_csv`, as the rest of the build already does (2026-09-16), and also accepts an ODD .csv path. No figure changes for a client whose zip holds only the ODD; for a zip like 1799's the spend-trend slides now build from the ODD instead of the build stopping.
+Summary: The ARS build for 1799 stopped at `build_ars_gen` with "spend trend: no header row with 'Debit?' in 1799_32212_..._velocitytransactions_fullmonth_20260930.csv". Its ODDD zip carries the month's transaction file beside the ODD extract, listed first, and `spend_trend._open_csv` took the first .csv in the zip. It now picks the member with `rpe_env.extract_odd_csv`, as the rest of the build already does (2026-09-16), and also accepts an ODD .csv path. No figure changes for a client whose zip holds only the ODD; for a zip like 1799's the spend-trend slides now build from the ODD instead of the build stopping.
 
 - Tests: 2 new in `tests/test_spend_trend.py` (a transaction file listed first; an ODD .csv path).
 
@@ -714,7 +736,7 @@ Aaron, 2026-11-10: "added a Drop Folder for input files here: \\PADMIS105\Veloci
 
 Summary: ARS clients are now compared with their peers only on what they control: Reg E opt-in, debit card take rate, account growth and retention, never the program's own results. Every deck's "How You Compare" slides carry at most two comparisons each. Any slide with no data for the client is left out of the deck rather than shown with a sentence saying so.
 
-Aaron, 2026-11-22: "For ARS peer comparisons, don't compare program results. Compare things the customer controls, like Reg E, account growth, debit card take rate."; "Don't put more than 2 peer comparison charts on a slide."; "skip a slide if it doesn't have data" (on Brooks Bank's Responder Age Profile, which read "Date of birth is not carried in this client's data extract...").
+Aaron, 2026-11-22: "For ARS peer comparisons, don't compare program results. Compare things the customer controls, like Reg E, account growth, debit card take rate."; "Don't put more than 2 peer comparison charts on a slide."; "skip a slide if it doesn't have data" (on client 1537's Responder Age Profile, which read "Date of birth is not carried in this client's data extract...").
 
 - **ARS peer measures** (`peer_pool.ARS_METRICS`, read by Live Review, the decks, the peer reference and Sheila in Claude):
   - **Now compared:** Reg E opt-in (open personal accounts; accounts opened in the last 12 months), debit card take rate (the whole eligible book; new accounts), account growth, one-year retention.
@@ -853,9 +875,9 @@ The ledger walked only the 20 older competition builders, so the 55 layers slide
 
 Summary: An ILS analysis deck can now be built as of an earlier date, so a newer pull can match a review already given. The two exception-item slides are now one: the median item amount per channel sits in the paid and returned table.
 
-Aaron, 2026-11-17, on Dannemora 1781: "Why is the October 26' fatal notices so high? validate this.", then "That doesn't match up with William and Tim's deck". Shown the two options, he chose to rebuild as of William's data date. Then, of "Exception items by channel" and "Trends in exception items": "these two slides have the same data. Combine them into one slide."
+Aaron, 2026-11-17, on 1781: "Why is the October 26' fatal notices so high? validate this.", then "That doesn't match up with William and Tim's deck". Shown the two options, he chose to rebuild as of William's data date. Then, of "Exception items by channel" and "Trends in exception items": "these two slides have the same data. Combine them into one slide."
 
-- **Why October read 17%.** With 99% of Dannemora's accounts flagged charged off, almost every account with a notice gets one "fatal" notice: the one nearest its latest positive date. For an open account that keeps coming back to positive, that date is recent, so the newest month piles up, and it moves as data lands. One more week took September from 9.29% (William's slide 35) to 7.77% and put 1,100 fatal notices in October. 1,097 of those are on open accounts, each dated on the day the account was last positive. The rule is William's, reproduced: cut at his date, the table matches his.
+- **Why October read 17%.** With 99% of client 1781's accounts flagged charged off, almost every account with a notice gets one "fatal" notice: the one nearest its latest positive date. For an open account that keeps coming back to positive, that date is recent, so the newest month piles up, and it moves as data lands. One more week took September from 9.29% (William's slide 35) to 7.77% and put 1,100 fatal notices in October. 1,097 of those are on open accounts, each dated on the day the account was last positive. The rule is William's, reproduced: cut at his date, the table matches his.
 - **`--as-of YYYY-MM-DD`** (`cli.py`, `BuildConfig.data_as_of`, `ils_data.load`). It sets the as-of date and leaves out notices, debit declines and refunds dated after it. ZAccounts is one row per account as pulled, so its fields and the DBIC stay as pulled. "About this data" and the Data Notes say what was cut and what was not. On 1781 at 2026-10-25: 2,878 notice rows and 1,599 declines left out. The not-repaid table reads Oct 2025 to Sep 2026 and matches William's in 11 of 12 months to the hundredth (August 5.85% against his 5.86%).
 - **One exception-items slide.** When the DBIC carries its channel table, "Exception items by channel" adds a "Median item amount" row under each account type, from ZTrend `Item_Amts` over the 365 days to the as-of date (`r_fees.channel_medians`; the subtitle and footnote name the window). The ZTrend treemap slide "Trends in exception items" is not built then (`build._sec_exception_items`). With no DBIC channel table, the treemap slide is built as before.
 - "About this data" now says the debit declines feed the Debit declines slide, and the DBIC feeds program health and exception items by channel. It used to name "Exception items by channel" against the declines.
@@ -863,23 +885,23 @@ Aaron, 2026-11-17, on Dannemora 1781: "Why is the October 26' fatal notices so h
 
 ### 2026-11-17 — ILS analysis: an impossible loss rate marks the charge-off data unusable (`build/ils_analysis/ils_review/r_common.py`)
 
-Summary: The ILS analysis deck now also treats charge-off data as unusable when charge-offs exceed every fee collected in the year, and withholds charge-off dollars and loss rates. On Dannemora, the not-repaid slide's speaker note now says the flag is known wrong instead of reading the rate out.
+Summary: The ILS analysis deck now also treats charge-off data as unusable when charge-offs exceed every fee collected in the year, and withholds charge-off dollars and loss rates. On client 1781, the not-repaid slide's speaker note now says the flag is known wrong instead of reading the rate out.
 
-Aaron, 2026-11-17: "Dannemora's charge-off information is incorrect and we know it. A high charge-off client will have maybe 20%, but most of our clients are between 4 and 12%." Then: "4 to 12% would be the loss rate, not the percentage of accounts charging off. For 1781, we will keep those slides for the moment."
+Aaron, 2026-11-17: "Client 1781's charge-off information is incorrect and we know it. A high charge-off client will have maybe 20%, but most of our clients are between 4 and 12%." Then: "4 to 12% would be the loss rate, not the percentage of accounts charging off. For 1781, we will keep those slides for the moment."
 
-- **The check.** Until now the only test was the share of accounts flagged charged off (above half). The loss rate is the measure Aaron's range describes: 365-day charge-off dollars over 365-day collected fees, across the extract. Real pulls read 11.8% (Adirondack 1403), 16.3% (Affinity 1568) and 17.4% (Northwest 1245); Dannemora 1781 reads 303,433% ($2.02B against $667K). Above 100% (`LOSS_RATE_LIMIT`), the dollars are a load fault, withheld and said so, whatever the flag share. Northwest's scoring tables are unchanged.
+- **The check.** Until now the only test was the share of accounts flagged charged off (above half). The loss rate is the measure Aaron's range describes: 365-day charge-off dollars over 365-day collected fees, across the extract. Real pulls read 11.8% (1403), 16.3% (1568) and 17.4% (1245); 1781 reads 303,433% ($2.02B against $667K). Above 100% (`LOSS_RATE_LIMIT`), the dollars are a load fault, withheld and said so, whatever the flag share. Client 1245's scoring tables are unchanged.
 - **The slides stay** on 1781 (Aaron's call) with the flag stated on each. The line on a slide names whichever check fired (`Frame.co_slide_line`).
 - **The speaker note** on the not-repaid slides no longer tells the presenter to read the rate out when most accounts carry the flag: with 99% flagged, every account with a notice gets one "fatal" notice, so the rate looks normal and means nothing.
 - The test fixture's charge-off ($500 on $118 of fees, a 424% loss rate) is now $15 (12.7%), which the new check would otherwise catch.
 
 ### 2026-11-17 — ILS analysis: William's not-repaid and default rates replace the 60-day cure slides; November industry edition
 
-Summary: The ILS analysis deck now reports the analysis team's own "not repaid" (fatal notice) rates and Scoring Summary default rates, the way William's Dannemora review computes them, in place of the 60-day cure-rate slides; it adds the Branch Summary slides and the November 2026 industry edition, and fixes three chart and table layout faults.
+Summary: The ILS analysis deck now reports the analysis team's own "not repaid" (fatal notice) rates and Scoring Summary default rates, the way William's client 1781 review computes them, in place of the 60-day cure-rate slides; it adds the Branch Summary slides and the November 2026 industry edition, and fixes three chart and table layout faults.
 
 Aaron, 2026-11-17: "Your cure rate slides are wrong. Look at the fatal notice rates in the deck that William built. Reproduce that logic from his analysis code." Then: "continue adding slides from Williams code overnight, work to organize the deck."
 
 - **Not repaid (`r_fees.not_repaid`).** A charged-off account's fatal notice is its notice nearest its last positive date (the largest Last_Positive_Date over its notices), once per account: `ILS Analysis - Python Script.ipynb` cells 30-34, the same rule as `MasterQueryReordered2025.R`. The table is the notebook's `198_NEWTS_BETA` (accounts, collected fees, business days, fees per business day, pay rate, ineligible %, % fatal, loss rate) for the 12 months to the last complete month; the chart is the daily share over the scoring window with a lowess trend. On 1781, cut at William's 10/25 data date, all twelve monthly % Fatal Notices equal his slide 35, and accounts, fees, business days, pay rate and ineligible % match to the cent. It replaces the "last notice before charge-off" approximation, and is on by default (`include_not_repaid`).
-- **Scoring Summary.** The default rate (the notebook's CURE flag) now shows on an extract whose charge-off flag is on most accounts, as William's deck shows it, with the flag share stated on the slide; only losses and loss rates read n/a. Notices with a limit above the matrix maximum are left out, as the notebook's `risk_set` does ($1,500 on 1781 reproduces William's band counts and fees exactly). Northwest 1245's ten predictor tables are unchanged.
+- **Scoring Summary.** The default rate (the notebook's CURE flag) now shows on an extract whose charge-off flag is on most accounts, as William's deck shows it, with the flag share stated on the slide; only losses and loss rates read n/a. Notices with a limit above the matrix maximum are left out, as the notebook's `risk_set` does ($1,500 on 1781 reproduces William's band counts and fees exactly). 1245's ten predictor tables are unchanged.
 - **Default story.** `performing` (cure = back to $0 within 60 days) left `DEFAULT_SECTIONS`; `scoring_personal`, `scoring_business` and `branch_summary` joined the Observations part, debit declines lost their stray "Client Analysis" divider, and the business block opens with a "Business Accounts" divider.
 - **Layout.** The predictor bubble chart's key and average now sit above the plot (they collided with the highest bubbles); the Scoring Summary table budgets a two-line header (a 17-band table grew into the slide number); a sparse daily series takes a plain local fit (the robust passes pulled 1781's business trend to "-0.0%").
 - **Industry.** `standard_slides` gains four slide kinds (status cards, a headline panel beside a table, chips, a dated record) for the November 2026 edition in `Build Artifacts/ils_analysis/standard/industry_2026-11.json`; the settlements table wraps its cells at 13 pt instead of shrinking to 10 pt.
@@ -890,12 +912,12 @@ Aaron, 2026-11-17: "Your cure rate slides are wrong. Look at the fatal notice ra
 
 Summary: The CashPlease roster now lists every client in the 11/08 CashPlease weekly (54 added: 44 build, 10 wait for a CashPlease confirmation), so their CashPlease modules show in Sheila after a release; the ILS analysis deck now uses the analysis team's own Scoring Summary and debit-decline rules, holds back charge-off figures when a client's charge-off data is unusable, and the deck gate fails a table word that breaks mid-word or a table that grows into the shape below it.
 
-Aaron, 2026-11-16: "update the roster, and add any CP clients from Bradford's weekly summary spreadsheet"; "create the CashPlease deck for Dannemora"; "check the deck for visual issues. The e on Active here wraps and looks bad."
+Aaron, 2026-11-16: "update the roster, and add any CP clients from Bradford's weekly summary spreadsheet"; "create the CashPlease deck for client 1781"; "check the deck for visual issues. The e on Active here wraps and looks bad."
 
-- **`clients.md` CashPlease roster.** 1781 Dannemora FCU (standalone deck), then every weekly tab the table lacked, from `scripts/roster_candidate.py`: 41 standalone decks for clients whose only RPE program is CashPlease; 1121 Timberland, 1806 SOCU and 1816 Beginnings as sections (they build once their ICS/ARS rows are on the main table, which this change does not add); and Build **no** for ten clients the Velocity export does not list with CashPlease (1049, 1140, 1164, 1472, 1487, 1512, 1543, 1690) or that are not in the Client CSM List (1688, 1701), each with a note to confirm. Names and CSMs come from the Client CSM List.
+- **`clients.md` CashPlease roster.** 1781 (standalone deck), then every weekly tab the table lacked, from `scripts/roster_candidate.py`: 41 standalone decks for clients whose only RPE program is CashPlease; 1121, 1806 and 1816 as sections (they build once their ICS/ARS rows are on the main table, which this change does not add); and Build **no** for ten clients the Velocity export does not list with CashPlease (1049, 1140, 1164, 1472, 1487, 1512, 1543, 1690) or that are not in the Client CSM List (1688, 1701), each with a note to confirm. Names and CSMs come from the Client CSM List.
 - **`scripts/build_cashplease.py`.** `--period` defaulted to a literal `2026.08`, so a November module was filed as `1781-2026.08-CP-...` under a "November 2026" cover; it now defaults to the current month.
-- **ILS analysis (`build/ils_analysis`).** Built against Tim Barrett's Northwest Bank 1245 review from the same pull: the Scoring Summary default is now the analysis notebook's rule (a notice on a charged-off account on or after its last positive date; losses once, on the nearest notice), which reproduces his tables band for band and Achieva's 10.1% first band; Debit Declines to ILS Limit uses the notebook's population (open, can-overdraft, Reg E opted-in) and 90-day count; Private Banking counts with Personal in the KPI rollup only. Dannemora FCU 1781: when more than half of accounts are flagged charged off (every account there: the flag mirrors daily "Charge" rows in the Adjustments feed), charge-off dollars, loss rates and the Scoring Summary read n/a or are left out, with the reason on About this data; a four-branch client keeps its branches (the "dominant branch" rule now needs six or more); text OD status codes are named from the matrix mapping; cure-rate slides skip when the extract cannot see 60 days ahead; layout fixes (zero-based bars, branch tables without repeats, override rules cut at words, treemap slivers, colours, agenda badges). `merge_review.py` adds the ILS prep build's Program Detail, fee schedule and matrix slides and the CashPlease section to a review deck.
-- **Gate.** `validate_deck.table_word_break_findings` (a word wider than its cell breaks mid-word) and `table_growth_overlap_findings` (wrapped rows grow a table into the shape below it); both found real defects on the Dannemora deck that passed at 0 FAIL. Tests: `tests/test_table_word_break.py`.
+- **ILS analysis (`build/ils_analysis`).** Built against Tim Barrett's 1245 review from the same pull: the Scoring Summary default is now the analysis notebook's rule (a notice on a charged-off account on or after its last positive date; losses once, on the nearest notice), which reproduces his tables band for band and client 1544's 10.1% first band; Debit Declines to ILS Limit uses the notebook's population (open, can-overdraft, Reg E opted-in) and 90-day count; Private Banking counts with Personal in the KPI rollup only. 1781: when more than half of accounts are flagged charged off (every account there: the flag mirrors daily "Charge" rows in the Adjustments feed), charge-off dollars, loss rates and the Scoring Summary read n/a or are left out, with the reason on About this data; a four-branch client keeps its branches (the "dominant branch" rule now needs six or more); text OD status codes are named from the matrix mapping; cure-rate slides skip when the extract cannot see 60 days ahead; layout fixes (zero-based bars, branch tables without repeats, override rules cut at words, treemap slivers, colours, agenda badges). `merge_review.py` adds the ILS prep build's Program Detail, fee schedule and matrix slides and the CashPlease section to a review deck.
+- **Gate.** `validate_deck.table_word_break_findings` (a word wider than its cell breaks mid-word) and `table_growth_overlap_findings` (wrapped rows grow a table into the shape below it); both found real defects on the client 1781 deck that passed at 0 FAIL. Tests: `tests/test_table_word_break.py`.
 
 ### 2026-11-17 — Competition layers read transaction_type through `str_values` (`competition_layers.py`)
 
@@ -905,9 +927,9 @@ Summary: The two places the layers cast the categorical transaction type to text
 
 ### 2026-11-14 — Transaction Intelligence: large clients no longer run out of memory on the transaction type and merchant columns (`ti/compat.py`, `ti/transaction_intelligence/`, issue #161)
 
-Summary: The Transaction Intelligence build for a client with a very large transaction file (1100 Rally, 46.9 million rows) stopped with "financial_services failed: MemoryError". It now reads those columns without the huge temporary copy; no figure changes.
+Summary: The Transaction Intelligence build for a client with a very large transaction file (1100, 46.9 million rows) stopped with "financial_services failed: MemoryError". It now reads those columns without the huge temporary copy; no figure changes.
 
-James Gilmore, 2026-11-13 (issue #161): "1100 - Rally - Memory issues with Transaction intelligence", with Sheila's error "Unable to allocate 8.39 GiB for an array with shape (46941130,) and data type <U48".
+James Gilmore, 2026-11-13 (issue #161): "1100 - Memory issues with Transaction intelligence", with Sheila's error "Unable to allocate 8.39 GiB for an array with shape (46941130,) and data type <U48".
 
 - **What was wrong.** The loader keeps the repeated transaction fields (transaction type, merchant key, MCC, field 9 / 11) as categoricals. The ported v5 code turns them into text with `astype(str)`, and under the pandas 2 string rules the cut runs on, that first builds a fixed-width string array over every row: 46,941,130 rows x 48 characters x 4 bytes = 8.39 GiB in one piece, for one column. The 2026-10-29 change for 1798 (merchant descriptions read once per distinct value) did not cover these columns.
 - **What changed.** `ti.compat.str_values` casts each category once (and runs any `.str.upper()` / `.str.strip()` on the categories only), then points every row at its category's string. A missing value still reads "nan", exactly as `astype(str)` writes it, so every figure is the same row for row. All 23 such calls in the transaction sections (portfolio, financial services, competition, merchants, merchant profiles, card behaviour, interchange, relationship, mapping audit, the card-merchant table) now go through it, so the next section does not fail the same way. On a test frame the financial-services step's peak memory fell from about 930 to about 160 bytes a row (measured at 100,000 and 400,000 rows).
@@ -1195,7 +1217,7 @@ Aaron, 2026-11-06: "i don't like the orange highlight. use the color scheme from
 
 Summary: Live Review has a new ILS program that shows a client's latest ILS review as four pages: program summary, fees and losses, how accounts use the program, and how the client compares with its peers. A script reads the review's PDF into a pack first, and refuses a table that does not add up.
 
-Aaron, 2026-11-06: "build a LR page for Marine FCU using their last ILS analysis review" (Marine's July 18, 2026 review, data through June 25, 2026). The review is a deck, so `scripts/ils_review_pack.py <review>.pdf` reads its text tables (institution, peer comparison, account utilization, mature accounts, the two 12-month periods and their annual comparison, the OD risk metrics) into `Build Artifacts/ils_analysis/review_packs/<id>_ils_review.json`; the 12 months of each period must add to the annual row and the utilization tiers to their total, or nothing is written. The page derives only differences (a percent change, points apart) and records each; the review's own commentary and opportunity analysis are quoted in the Sources panel, not restated as claims. Every screen says the figures are the review's date, whatever period the page is opened for. The review's charts are pictures and are not on the page. Fee changes are stated with both figures and no cause, because the +/-2% movement wording is about what the program did and a price cut is not that. New `pct2` format (two decimals) for a default rate, which a one-decimal percent shows as 1.4% against a prior 1.69%.
+Aaron, 2026-11-06: "build a LR page for client 1539 using their last ILS analysis review" (Client 1539's July 18, 2026 review, data through June 25, 2026). The review is a deck, so `scripts/ils_review_pack.py <review>.pdf` reads its text tables (institution, peer comparison, account utilization, mature accounts, the two 12-month periods and their annual comparison, the OD risk metrics) into `Build Artifacts/ils_analysis/review_packs/<id>_ils_review.json`; the 12 months of each period must add to the annual row and the utilization tiers to their total, or nothing is written. The page derives only differences (a percent change, points apart) and records each; the review's own commentary and opportunity analysis are quoted in the Sources panel, not restated as claims. Every screen says the figures are the review's date, whatever period the page is opened for. The review's charts are pictures and are not on the page. Fee changes are stated with both figures and no cause, because the +/-2% movement wording is about what the program did and a price cut is not that. New `pct2` format (two decimals) for a default rate, which a one-decimal percent shows as 1.4% against a prior 1.69%.
 
 ### 2026-11-06 — Inputs/ILS Analysis gets a naming convention and a tool that applies it (`scripts/ils_analysis_inputs.py`, `docs/ILS-ANALYSIS-INPUTS.md`)
 
@@ -1221,9 +1243,9 @@ Summary: The ILS Program Analysis deck now follows Aaron's agenda (Industry Upda
 "use these agenda items and remove the descriptions of the agenda items" (Aaron, 2026-11-05). Each part has one divider with no subtitle; the story's three-act dividers are gone, so the slide count is unchanged. Industry Update now comes first. Observations and Recommended Actions holds the slides that explain what drives the numbers (exceptions, eligibility, Reg E, branches, where the limit calculates, performs and pulls back); no recommended actions are written, those are the consultant's call. The matrix and communication strategies are built after Contact Us, ahead of the appendix detail. `--consultant "Name|Title|Phone|Email"` adds a second Contact Us card (Tim Barrett, from Aaron's Outlook directory); without it the slide carries the CSM only, as before.
 
 ### 2026-11-05 — ILS Program Analysis deck: large-book figures fit their tiles (`build/ils_analysis/ils_review/client_slides.py`, `branch_slides.py`)
-Summary: The ILS Program Analysis deck now shrinks the six headline figures to fit when a client's numbers are large, and shortens long branch names in the highest and lowest tiles, so Broadview's deck builds with no layout failure.
+Summary: The ILS Program Analysis deck now shrinks the six headline figures to fit when a client's numbers are large, and shortens long branch names in the highest and lowest tiles, so client 1670's deck builds with no layout failure.
 
-Found building Broadview FCU (1670): "$35.43M" wrapped inside its tile at 30 pt and "Cohoes - 219 Ontario Street" ran out of its branch tile. The headline tile now takes the largest size (30 down to 20 pt) at which both values stay on one line, measured with `textfit`, and the branch tile label is cut at 16 characters.
+Found building client 1670 FCU (1670): "$35.43M" wrapped inside its tile at 30 pt and "Cohoes - 219 Ontario Street" ran out of its branch tile. The headline tile now takes the largest size (30 down to 20 pt) at which both values stay on one line, measured with `textfit`, and the branch tile label is cut at 16 characters.
 
 ### 2026-11-06 — CI runs the unit suite on parallel workers (`.github/workflows/tests.yml`, `requirements.txt`)
 
@@ -1382,12 +1404,12 @@ finserv matcher, so both sides change.
 - **Money coming in.** Refunds, rebates, reversals and chargebacks are not leakage (`inbound_words`);
   the pack reports what was set aside as `fin_inbound_excluded`. The files carry no debit/credit
   flag and every amount is positive, so wording is the only signal.
-- **The client's own name.** Self names expand to their bank/credit-union variants (FIRSTLIGHT FCU,
-  FIRSTLIGHT FEDERAL CREDIT UNION...), and a descriptor naming the client is dropped whole, so its own
+- **The client's own name.** Self names expand to their bank/credit-union variants (BRIGHTWATER FCU,
+  BRIGHTWATER FEDERAL CREDIT UNION...), and a descriptor naming the client is dropped whole, so its own
   loan payments are no longer an outside lender. Generic roots (FIRST, CITIZENS, COMMUNITY...) get no
   short variants. FIDELITY BANK is a false positive; TO LOAN is an internal transfer.
 - **Missed institutions added.** Installment lenders (World Finance, Security, Regional, Heights,
-  Tower Loan, Sun Loan, Republic, 1st Franklin, ACE, Upstart Network), auto (Sheffield, Stellantis,
+  Tower Loan, Sun Loan, Republic Finance, 1st Franklin, ACE, Upstart Network), auto (Sheffield, Stellantis,
   Regional Acceptance), insurers (Fred Loya, Foremost, Dairyland, CSAA, Tesla), RH Brokerage, LPL,
   Apple Card / GS Bank, Discover Cap, and IRS USATAXPYMT. Competitors gains the same lenders.
 - **A blank merchant field declines.** When 95% or more of a client's descriptors are blank (1038),
@@ -1481,7 +1503,7 @@ Summary: payments to 31 large regional banks now count as named-competitor payme
 **Moves the competition figures for any client whose account holders pay one of these banks**: penetration, dollars, the competitor list and the quadrant. James, on 1441 (2026-09-30): "19 national banks seems wrong." The shared dictionary had the 19 national banks and nothing between them and a client's own RegionalCompetitors / LocalCompetitors lists.
 
 - **Where:** `ti/dictionaries/competitors.json` gains the `Super-Regional Bank` tier (kind: competitor), placed between the national and regional tiers.
-- **The 31 banks:** Comerica, First Citizens, First Horizon, Synovus, Frost, BOK, Webster, Valley, Old National, Flagstar, Associated, Prosperity, Wintrust, UMB, Pinnacle, Texas Capital, Popular, Cadence, Hancock Whitney, Arvest, BankUnited, Simmons, United Community, Atlantic Union, Commerce, FNBO, Fulton, Trustmark, Ameris, SouthState, FirstBank.
+- **The 31 banks:** Comerica, First Citizens, First Horizon, Synovus, Frost, BOK, Webster, Valley, Old National, Flagstar, Associated, Prosperity, Wintrust, UMB, Pinnacle, Texas Capital, Popular, Cadence, Hancock Whitney, Arvest, BankUnited, Simmons, United Community, Atlantic Union, Commerce, FNBO, Fulton, client 1044, Ameris, client 1708, FirstBank.
 - **Client lists still win:** a client's own Regional / Local lists take precedence by name.
 - **Origin:** the list and patterns come from the 2026-09-30 `test/unified-analysis` work (kept as `backup/txn-intelligence-migration`). No pattern is shared with another institution.
 - **Test:** `tests/test_ti_super_regional_tier.py`.
@@ -1490,7 +1512,7 @@ Summary: payments to 31 large regional banks now count as named-competitor payme
 
 Summary: A new builder, `build/ils_analysis/`, makes a client's ILS Program Analysis deck from the extracts in a data-pull folder on RPE styling, and draws in Python the charts and tables the analysis team pastes in each cycle from R, Power BI and Excel; it is separate from the Executive Review, writes only to Build Artifacts, and is not wired into the monthly run.
 
-Aaron asked to replicate the current analysis decks using the python code in the analysis directory, in our styling, so the R charts move to Python, without changing the analysis share. The analysis team's `ils_review` package is copied in with its module names (README records provenance), rebuilt on the 13.333 x 7.5 canvas with `brand` / `shapes` / `cover_divider`, Carlito charts and `MMM'YY` axes. New modules `r_common`, `r_fees`, `r_accounts`, `r_scoring`, `client_slides` compute the KPI rollup, fee trending, paid vs returned, items not repaid, exception-item treemaps, eligibility, branch summary, Reg E, debit declines, limit heat maps and the Scoring Summary tables from ZAccounts / ZTrend / DebitDecline, each with a JSON sidecar of its numbers; `compute_predictor`, a placeholder upstream, is implemented. On Achieva (1544, 2026-09-11 pull) the figures reproduce the hand-built deck for the KPI rollup, fee table, paid vs returned, exception counts, items-segment table and Reg E fees to the dollar; the not-repaid chart, branch bubbles, alluvial, windfall predictor and the deck's "open active" population are close but not equal because their definitions are not in the extracts. The Scoring Summary default (40 days, never-repaid excluded) differs from the README's 30-day rule because that rule gives 40% where the deck prints 10.1%; `--default-basis readme` restores it. Peer NSF / OD fee slides are labelled placeholders (the data is ILS-wide). Tables are a declared dense-table exception at 10-12 pt (8 pt on the matrix tables); `restyle_fonts` is not run on this deck. The Achieva deck validates at 0 FAIL.
+Aaron asked to replicate the current analysis decks using the python code in the analysis directory, in our styling, so the R charts move to Python, without changing the analysis share. The analysis team's `ils_review` package is copied in with its module names (README records provenance), rebuilt on the 13.333 x 7.5 canvas with `brand` / `shapes` / `cover_divider`, Carlito charts and `MMM'YY` axes. New modules `r_common`, `r_fees`, `r_accounts`, `r_scoring`, `client_slides` compute the KPI rollup, fee trending, paid vs returned, items not repaid, exception-item treemaps, eligibility, branch summary, Reg E, debit declines, limit heat maps and the Scoring Summary tables from ZAccounts / ZTrend / DebitDecline, each with a JSON sidecar of its numbers; `compute_predictor`, a placeholder upstream, is implemented. On client 1544 (1544, 2026-09-11 pull) the figures reproduce the hand-built deck for the KPI rollup, fee table, paid vs returned, exception counts, items-segment table and Reg E fees to the dollar; the not-repaid chart, branch bubbles, alluvial, windfall predictor and the deck's "open active" population are close but not equal because their definitions are not in the extracts. The Scoring Summary default (40 days, never-repaid excluded) differs from the README's 30-day rule because that rule gives 40% where the deck prints 10.1%; `--default-basis readme` restores it. Peer NSF / OD fee slides are labelled placeholders (the data is ILS-wide). Tables are a declared dense-table exception at 10-12 pt (8 pt on the matrix tables); `restyle_fonts` is not run on this deck. The client 1544 deck validates at 0 FAIL.
 
 ### 2026-11-03 — Every Executive Review deck carries a "How You Compare" slide
 
@@ -1511,16 +1533,16 @@ Summary: Live Review's "How you compare" now also compares ARS clients (mailing 
 Aaron, 2026-11-03: "I'd like to see our LR peer comparisons in the Sheila decks. I'd also like to enhance the peer comparisons - revenue per account for ICS, response rate for ARS, improved swipe/spend for ARS, etc." This is the shared half; the deck slides follow in their own change.
 
 - **`build/peer_compare.py`** holds the quantiles, rank, +/-2% relation, like-period alignment, the one-line sentence and `evaluate()`; `review_page/peers.py` now calls it and keeps its old names. A deck calls `peer_compare.for_deck`, which reads the SAME collectors and metric lists as Live Review and strips every peer's client number (a printed deck is forwarded).
-- **ARS** (`peer_pool.collect_ars`, `build/peer_tables.py`): read from the data pack every deck build leaves in `Build Artifacts/launcher/<period>/<id>/` (38 peers for Marine FCU 1539, 2026.10): response rate (the deck's Mailing Response Summary arithmetic, pooled over the 12 months to the extract month, and by mailing), responder spend 3 months before against 6 after (`before_after.py`), repeat responders moving up a swipe tier, swipes and spend per eligible account, Reg E opt-in (all, and accounts opened in the last year), new-account take rate, cardholders swiping, one-year retention, workbook revenue a month per 1,000 eligible accounts. A peer whose pack reads another extract month is left out of the snapshot figures, and a pack built on shorter before/after windows is left out of the spend gain. No ODD extract is opened for a peer.
+- **ARS** (`peer_pool.collect_ars`, `build/peer_tables.py`): read from the data pack every deck build leaves in `Build Artifacts/launcher/<period>/<id>/` (38 peers for 1539, 2026.10): response rate (the deck's Mailing Response Summary arithmetic, pooled over the 12 months to the extract month, and by mailing), responder spend 3 months before against 6 after (`before_after.py`), repeat responders moving up a swipe tier, swipes and spend per eligible account, Reg E opt-in (all, and accounts opened in the last year), new-account take rate, cardholders swiping, one-year retention, workbook revenue a month per 1,000 eligible accounts. A peer whose pack reads another extract month is left out of the snapshot figures, and a pack built on shorter before/after windows is left out of the spend gain. No ODD extract is opened for a peer.
 - **ICS revenue per account per month** (total, interchange, NSF/OD and other fees, spread): the ICS deck's own arithmetic (revenue over account-months, every cohort) for each client's newest ICS workbook; 25 peers for a client with a current workbook (26 workbooks hold a usable row). The client's figure appears only when its workbook is for the period, the deck's own rule; a peer's workbook may be up to three months older. A source a workbook never filled is left out, not compared as $0.00. Reading the workbooks takes minutes over the share, so each is cached by file size and time (`Build Artifacts/peer_tables/ics_revenue.json`); `scripts/warm_peer_tables.py` warms it by hand. Nothing is added to the 08:00 watch.
 - **CashPlease** also compares average loan size, average interest per loan and the share of loans paid off, program to date (the figures its deck's cohort slide already states), from the packs the page already reads.
 - A metric the client has no current figure for now says so in "Left out" instead of blaming the peers.
 - `scripts/warm_peer_tables.py` is named so on purpose: a `scripts/peer_tables.py` shadowed `build/peer_tables.py` wherever `scripts/` leads `sys.path`.
 - Tests: `tests/test_peer_compare.py`, `tests/test_peer_tables.py`; `test_live_review.py` expects the ARS "How you compare" screen.
 
-### 2026-11-03 — Live Review chart styles tried on Marine FCU data and scored (documentation only)
+### 2026-11-03 — Live Review chart styles tried on client 1539 data and scored (documentation only)
 
-Summary: A new note, docs/LIVE-REVIEW-CHART-STYLES.md, draws Marine FCU's real figures in 41 alternative chart styles, each set against the shipped one, scores them against a fixed rubric, sets out the published guidance behind the scores, and lists changes to Live Review with effort estimates; no screen, figure or behavior changed.
+Summary: A new note, docs/LIVE-REVIEW-CHART-STYLES.md, draws client 1539's real figures in 41 alternative chart styles, each set against the shipped one, scores them against a fixed rubric, sets out the published guidance behind the scores, and lists changes to Live Review with effort estimates; no screen, figure or behavior changed.
 
 Aaron asked to try multiple chart styles, analyze them, and research presentation tips. The note records a default style per job (branch comparison, parts of a whole, trend against a goal, before and after, peer position, two measures, mix, KPI tiles), the colour contrast and colour-vision measurements behind them, and what could not be verified. The 61 screenshots are in docs/chart-styles/. Nothing was merged or released.
 
@@ -1530,30 +1552,30 @@ Summary: A bar chart that switches between measures (Spend, Accounts, NSF/OD ite
 
 Aaron, 2026-11-03, with the "Spend by swipe tier" chart: "for charts like this give me a combined option".
 
-- **Units.** Measures that are rates in one unit (the branch scorecard's take, Reg E and closure rates) sit side by side as they are; measures in different units (dollars, accounts, items) are each drawn as a share of that measure's total. Marine FCU: the 26+ swipe tier is 83% of spend, 37% of accounts and 68% of NSF/OD items. The tooltip gives the share and the raw value ("83.1% ($40.56M of $48.8M)").
+- **Units.** Measures that are rates in one unit (the branch scorecard's take, Reg E and closure rates) sit side by side as they are; measures in different units (dollars, accounts, items) are each drawn as a share of that measure's total. Client 1539: the 26+ swipe tier is 83% of spend, 37% of accounts and 68% of NSF/OD items. The tooltip gives the share and the raw value ("83.1% ($40.56M of $48.8M)").
 - **When offered.** Two to five measures, up to 14 categories, no negative values; a chart with more categories (branches) stays on its switch. Live Review only; `tests/test_live_review.py`.
 
 ### 2026-11-03 — ICS: every cohort from the program's start, early-program revenue called out, direct mail told apart from branch referrals
 
 Summary: The ICS slides now show every cohort from the first month of the program, with the first 12 months called out, and a new slide shows direct mail and branch referral accounts side by side (plus interchange by channel, age and product slides where the ODD allows). Referral counts for a client with no VIP sheet come from the referral export, which matches VIP, and the appendix is grouped by program year and category.
 
-Cindy Draper's review of KEMBA CU 1195's ICS deck (2026-11-03; notes on the slides of "Meeting with Aaron and James on New Deck 10.2026"): "Why show newest accounts (least profitable) instead of onboarded accounts? Started ICS in December of 2022- can we show all?", "see the split between direct mail and branch referrals", highlight revenue from early in the program.
+Cindy Draper's review of 1195's ICS deck (2026-11-03; notes on the slides of "Meeting with Aaron and James on New Deck 10.2026"): "Why show newest accounts (least profitable) instead of onboarded accounts? Started ICS in December of 2022- can we show all?", "see the split between direct mail and branch referrals", highlight revenue from early in the program.
 
 - **Every cohort, early program called out.** The cohort charts (Total / per-account Interchange, NSF/OD and Spread, Revenue Composition, Revenue per Account per Month by Source) read the workbook's full Monthly Detail tab (`monthly_detail_full`) instead of the newest twelve cohorts. The first 12 months (Year 1) are drawn orange, each program year (12 cohorts) carries its own total or blended per-account figure above the bars, and each slide has a third tile: the early year's revenue and its share of the program, or its blended revenue per account per month. A sheet extracted before the full tab was kept keeps the newest-twelve charts and says so. `ics_charts_gen.cohorts / early_stats / program_years`.
 - **Program Results by Opening Year** replaces "Program Results by Month Opened": every cohort grouped into program years (Year 1 header orange), with a sentence stating what the first 12 months have earned and, where a direct-mail list is on file, which early cohorts predate direct mail and are all branch referrals. A sheet without the full tab keeps the month table. Renamed in `slide_inventory`, `restyle_fonts`, STYLE.md.
-- **The split.** New `build/ics_pipeline/ics_channel_split.py` (its docstring says what each source can and cannot split). New slides: **Direct Mail and Branch Referral Accounts** (workbook accounts opened by cohort, direct mail from the CSM's program-to-date list = measured, branch referral = the workbook less direct mail = derived; the cross-check against the referral export is in the notes; an account on both lists counts once, as direct mail); **Interchange by Channel** (ODD debit spend x the blended rate the workbook implies, per open account per month by year; printed only when that rate is stable across cohorts, 0.900% on every KEMBA cohort; months the extract carries no debit dollars for are named, KEMBA's May-Aug 2026); **Age Demographics** (with Cindy's benchmark ages 35 / 50 / 53, stated as supplied) and **ICS Accounts by Product Type**, placed between the Financial Summary and Comparisons as in her markup. Spread, NSF/OD and other fees cannot be split and the Interchange slide says so in one sentence. A direct-mail list that is not program to date (Brooks Bank's is one month) makes no split; no direct-mail list or no ODD gives the slides it can support and no others.
-- **Referrals from the export.** A client with no VIP sheet and no per-client referral file but rows in the all-clients referral export (`Inputs/ICS Referrals/ics_referrals*.csv`, the merged file and any dated landing) and the period's ICS workbook now builds the "full" shape from it instead of the workbook-only one. For KEMBA the export reproduces the VIP table exactly (831 year to date at 2026-10-13, Whitehall 128, Pickerington 117). Guards: the export is used only when the client's newest referral reaches the month before the deck (1680's stops 2026-08-28 and stays workbook-only), and only where the workbook is on file, so it never puts an ICS section in front of a client that had none (a read-only roster pass found 14 such clients, e.g. 1217, 1487, 1615, which stay unbuilt until Aaron says a referrals-only deck should be offered). Nine roster clients move from workbook-only to full (1126, 1195, 1403, 1439, 1542, 1746, 1759, 1776, 1800). The workbook-only shape remains for a client the export does not carry, and its notes now say the workbook's row counts accounts matched to a referral or a direct-mail piece.
+- **The split.** New `build/ics_pipeline/ics_channel_split.py` (its docstring says what each source can and cannot split). New slides: **Direct Mail and Branch Referral Accounts** (workbook accounts opened by cohort, direct mail from the CSM's program-to-date list = measured, branch referral = the workbook less direct mail = derived; the cross-check against the referral export is in the notes; an account on both lists counts once, as direct mail); **Interchange by Channel** (ODD debit spend x the blended rate the workbook implies, per open account per month by year; printed only when that rate is stable across cohorts, 0.900% on every client 1195 cohort; months the extract carries no debit dollars for are named, client 1195's May-Aug 2026); **Age Demographics** (with Cindy's benchmark ages 35 / 50 / 53, stated as supplied) and **ICS Accounts by Product Type**, placed between the Financial Summary and Comparisons as in her markup. Spread, NSF/OD and other fees cannot be split and the Interchange slide says so in one sentence. A direct-mail list that is not program to date (Client 1537's is one month) makes no split; no direct-mail list or no ODD gives the slides it can support and no others.
+- **Referrals from the export.** A client with no VIP sheet and no per-client referral file but rows in the all-clients referral export (`Inputs/ICS Referrals/ics_referrals*.csv`, the merged file and any dated landing) and the period's ICS workbook now builds the "full" shape from it instead of the workbook-only one. For client 1195 the export reproduces the VIP table exactly (831 year to date at 2026-10-13, Whitehall 128, Pickerington 117). Guards: the export is used only when the client's newest referral reaches the month before the deck (1680's stops 2026-08-28 and stays workbook-only), and only where the workbook is on file, so it never puts an ICS section in front of a client that had none (a read-only roster pass found 14 such clients, e.g. 1217, 1487, 1615, which stay unbuilt until Aaron says a referrals-only deck should be offered). Nine roster clients move from workbook-only to full (1126, 1195, 1403, 1439, 1542, 1746, 1759, 1776, 1800). The workbook-only shape remains for a client the export does not carry, and its notes now say the workbook's row counts accounts matched to a referral or a direct-mail piece.
 - **Results by Branch lists every branch** (up to 14 a row; beyond that the smallest are one "All other branches" row), and its total is every branch.
-- **Performance of ICS Accounts:** Cindy's rule ("if under 2 years on program use 6.9 years- if over 2 years- use their life of account") now holds for the workbook's Present Value and ROI too. Checked against every ICS workbook on the share: its Present Value per account is the annual profit per account discounted at 3% over the client's MODELED life whatever the program's age, so a program under two years old (twelve clients: Rally 1100, Brooks 1537, Friendship 1542, WesBanco 1632, Altamaha 1734, CoastHills 1776, First American 1800, SOCU 1806, Summit Choice 1808, Dutch Point 1811, Beginnings 1816, Air Academy 1826) is recalculated by the same method over 6.9 years and the notes name the workbook's own figures. ROI moves for them, e.g. Rally 15.14 -> 10.22, Brooks 11.57 -> 7.87, Friendship 29.50 -> 23.03, CoastHills 5.28 -> 3.99; Altamaha 8.26 -> 9.09 and Summit Choice 7.97 -> 8.16 rise, their modeled lives being under 6.9. This reverses 2026-10-13's "carry the workbook's ROI" for those clients only; KEMBA (3.8 years) is unchanged.
-- **Financial Summary:** Average Balance is the workbook's own Program to Date figure ($1,163.76 on KEMBA) instead of a balance weighted by accounts opened ($1,195).
-- **Comparisons:** the Close Rate row compares the workbook's Last 12 Months rate with Velocity's 12-month average (KEMBA 2.3% against 6.7%, Non-ICS footnote 5.7%); program to date (7.8%, 13.6%) is kept in the sheet and the notes. This partly reverses 2026-10-13's "program to date everywhere" for this one row, on Cindy's note; the other rows stay program to date.
+- **Performance of ICS Accounts:** Cindy's rule ("if under 2 years on program use 6.9 years- if over 2 years- use their life of account") now holds for the workbook's Present Value and ROI too. Checked against every ICS workbook on the share: its Present Value per account is the annual profit per account discounted at 3% over the client's MODELED life whatever the program's age, so a program under two years old (twelve clients: 1100, 1537, 1542, 1632, 1734, 1776, 1800, 1806, 1808, 1811, 1816, 1826) is recalculated by the same method over 6.9 years and the notes name the workbook's own figures. ROI moves for them, e.g. Client 1100 15.14 -> 10.22, client 1537 11.57 -> 7.87, client 1542 29.50 -> 23.03, client 1776 5.28 -> 3.99; client 1734 8.26 -> 9.09 and client 1808 7.97 -> 8.16 rise, their modeled lives being under 6.9. This reverses 2026-10-13's "carry the workbook's ROI" for those clients only; client 1195 (3.8 years) is unchanged.
+- **Financial Summary:** Average Balance is the workbook's own Program to Date figure ($1,163.76 on client 1195) instead of a balance weighted by accounts opened ($1,195).
+- **Comparisons:** the Close Rate row compares the workbook's Last 12 Months rate with Velocity's 12-month average (Client 1195 2.3% against 6.7%, Non-ICS footnote 5.7%); program to date (7.8%, 13.6%) is kept in the sheet and the notes. This partly reverses 2026-10-13's "program to date everywhere" for this one row, on Cindy's note; the other rows stay program to date.
 - **Divider:** a deck with the workbook sections previews profit contribution, annual profit per account and payback instead of the referral figures the next slide repeats (a referrals-only deck keeps them). **ICS Revenue** donut text is larger. **Appendix: Monthly Detail** is a page per program year with the rows under Accounts / Revenue / Expense & profit bands.
 - Tests: `tests/test_ics_channel_split.py`, `tests/test_ics_channel_odd_slides.py`; `test_ics_local_sheet.py` updated for the divider, the close-rate window and the present-value rule.
-- Open: the ICS Financial Summary's ROI (7.17) already matches the workbook's Value tab, so Cindy's "Average Balance and ROI differ" is read as the average balance only; the "I like this one" note on Revenue Composition is not acted on; KEMBA's Charts Goals tab has no goal for Hamilton Quarter (VIP has 20 for ten months); KEMBA's ODD carries no signature/PIN dollars for May-Aug 2026.
+- Open: the ICS Financial Summary's ROI (7.17) already matches the workbook's Value tab, so Cindy's "Average Balance and ROI differ" is read as the average balance only; the "I like this one" note on Revenue Composition is not acted on; client 1195's Charts Goals tab has no goal for Hamilton Quarter (VIP has 20 for ten months); client 1195's ODD carries no signature/PIN dollars for May-Aug 2026.
 
-### 2026-11-03 — Live Review chart styles tried on Marine FCU data and scored (documentation only)
+### 2026-11-03 — Live Review chart styles tried on client 1539 data and scored (documentation only)
 
-Summary: A new note, docs/LIVE-REVIEW-CHART-STYLES.md, draws Marine FCU's real figures in 41 alternative chart styles, each set against the shipped one, scores them against a fixed rubric, sets out the published guidance behind the scores, and lists changes to Live Review with effort estimates; no screen, figure or behavior changed.
+Summary: A new note, docs/LIVE-REVIEW-CHART-STYLES.md, draws client 1539's real figures in 41 alternative chart styles, each set against the shipped one, scores them against a fixed rubric, sets out the published guidance behind the scores, and lists changes to Live Review with effort estimates; no screen, figure or behavior changed.
 
 Aaron asked to try multiple chart styles, analyze them, and research presentation tips. The note records a default style per job (branch comparison, parts of a whole, trend against a goal, before and after, peer position, two measures, mix, KPI tiles), the colour contrast and colour-vision measurements behind them, and what could not be verified. The 61 screenshots are in docs/chart-styles/. Nothing was merged or released.
 
@@ -1563,7 +1585,7 @@ Summary: A bar chart that switches between measures (Spend, Accounts, NSF/OD ite
 
 Aaron, 2026-11-03, with the "Spend by swipe tier" chart: "for charts like this give me a combined option".
 
-- **Units.** Measures that are rates in one unit (the branch scorecard's take, Reg E and closure rates) sit side by side as they are; measures in different units (dollars, accounts, items) are each drawn as a share of that measure's total. Marine FCU: the 26+ swipe tier is 83% of spend, 37% of accounts and 68% of NSF/OD items. The tooltip gives the share and the raw value ("83.1% ($40.56M of $48.8M)").
+- **Units.** Measures that are rates in one unit (the branch scorecard's take, Reg E and closure rates) sit side by side as they are; measures in different units (dollars, accounts, items) are each drawn as a share of that measure's total. Client 1539: the 26+ swipe tier is 83% of spend, 37% of accounts and 68% of NSF/OD items. The tooltip gives the share and the raw value ("83.1% ($40.56M of $48.8M)").
 - **When offered.** Two to five measures, up to 14 categories, no negative values; a chart with more categories (branches) stays on its switch. Live Review only; `tests/test_live_review.py`.
 
 ### 2026-11-03 — Live Review has three more chart types: donut, waterfall and quadrant scatter
@@ -1585,7 +1607,7 @@ Aaron, 2026-11-03: "Inputs\GL Data is added for clients that email us GL data or
 
 - **Script.** `scripts/gl_data_ingest.py` (`--dry-run`, `--archive`) reads a monthly GL sheet (dates down the side, a column per measure) or the ILS NSF / OD Performance Tracking workbook (a line per item across statement-cycle dates, one sheet each for all, personal and business accounts). The tracking workbook keeps every line with whether it was typed in or calculated, and gathers the key lines (gross NSF income, waivers, refunds, net NSF income, continuous OD fees, charge-offs, recoveries) under one name each. Dates are kept as the workbook has them: in the tracking workbook they are statement-cycle dates, so a column's calendar month is not necessarily the activity month.
 - **Which client.** A client number at the start of the file name, else a name in `aliases.json` beside the table, else the file stays put and is reported. A blank template is reported as one and left. A file is archived (`_Archive/<id> <client>/`, never deleted) only after the table is written and read back.
-- **Today's four files.** `FSB Michigan GL.xlsx` is 1204 First State Bank-MI (55 months, March 2022 to September 2026: interchange, NSF, total NII, debit card spend, IC rate) and the LGE CCU workbook is 1179 Lge Community Credit Union (75 lines, 10,516 cells, through January 2025); both archived, and every cell of both was compared with the spreadsheet (0 differ). `NSF Performance Tracking Workbook.xlsx` has a client's figures through September 2026 but no client named anywhere in it, so it is kept under `unassigned` until it has one; `NSF-OD Performance Tracking_2025.xlsx` is the blank template. Both stay in the folder.
+- **Today's four files.** `Client 1204 GL.xlsx` is 1204 (55 months, March 2022 to September 2026: interchange, NSF, total NII, debit card spend, IC rate) and the other workbook is 1179 (75 lines, 10,516 cells, through January 2025); both archived, and every cell of both was compared with the spreadsheet (0 differ). `NSF Performance Tracking Workbook.xlsx` has a client's figures through September 2026 but no client named anywhere in it, so it is kept under `unassigned` until it has one; `NSF-OD Performance Tracking_2025.xlsx` is the blank template. Both stay in the folder.
 - New `GL Data` input kind in `rpe_env` (not scanned by the watch). `tests/test_gl_data_ingest.py`.
 
 ### 2026-11-03 — Live Review: presenting The review goes one product at a time
@@ -1603,7 +1625,7 @@ Summary: The MRPC comparison now leads with enrollments per 1,000 debit-card acc
 
 Aaron, 2026-11-03: "we should be able to do peer comparison for MRPC too", "but we must have more than 6 MRPC clients...".
 
-- **Why 6.** The share of goal needs the goal, which only the VIP sheets carry (6 MRPC clients). The weekly (`MRPCEnrollmentSummary`) has a tab for every client with monthly enrollments (platinum, gold, business) and the open accounts with a debit card, so enrollments per 1,000 debit-card accounts needs nothing else. Marine FCU: 36.6 per 1,000, against 22 current peers.
+- **Why 6.** The share of goal needs the goal, which only the VIP sheets carry (6 MRPC clients). The weekly (`MRPCEnrollmentSummary`) has a tab for every client with monthly enrollments (platinum, gold, business) and the open accounts with a debit card, so enrollments per 1,000 debit-card accounts needs nothing else. Client 1539: 36.6 per 1,000, against 22 current peers.
 - **Current.** A client counts when it enrolled in the last six months the weekly carries (counted back from the newest month any client has), not in its own last six months, which let clients whose series stopped in 2020, 2024 and 2025 count. The active-cardholder and take-rate measures use the same pool, so they lose those stale clients.
 - The share of goal stays as another measure for the clients that have a VIP sheet. `tests/test_live_review_mrpc_peers.py`.
 
@@ -1621,11 +1643,11 @@ Aaron, 2026-11-03: "'Combined view · How you compare' should have a series of c
 
 Summary: With the real REMS file in place, the REMS peer comparison now leads with each client's opt-in rate over the last 12 months pooled, because a single month holds only tens of responses, and it no longer counts the demo client (999, Union Financial Bank) as a peer.
 
-Aaron saved `rems_responses 2026-11-03.csv` in `Inputs/REMS` (658 rows, 14 clients, the columns the section reads). Built against it, Marine FCU's section showed 47 responses and 83.0% opted in in October.
+Aaron saved `rems_responses 2026-11-03.csv` in `Inputs/REMS` (658 rows, 14 clients, the columns the section reads). Built against it, client 1539's section showed 47 responses and 83.0% opted in in October.
 
-- **12 months pooled.** A month of REMS is small (Marine's October: 47), so the monthly rate left only 5 comparable peers and moved with a handful of responses. The first comparison is now opt-ins over responses for the last 12 complete calendar months (at least 30 responses in them to be compared); the monthly rate stays as the second view and the trend. Marine: 85.3%, 3rd of 6 REMS clients, 7.2% above the peer median (79.6%).
+- **12 months pooled.** A month of REMS is small (Client 1539's October: 47), so the monthly rate left only 5 comparable peers and moved with a handful of responses. The first comparison is now opt-ins over responses for the last 12 complete calendar months (at least 30 responses in them to be compared); the monthly rate stays as the second view and the trend. Client 1539: 85.3%, 3rd of 6 REMS clients, 7.2% above the peer median (79.6%).
 - **Demo client.** Client 999 (Union Financial Bank, the deck demo client) is in the query's result from 2010; it is skipped as a client and as a peer.
-- **Current** now means a response in the last six calendar months before the pull, not in the client's own last six months, which counted Wellworth (last response April 2023) as current.
+- **Current** now means a response in the last six calendar months before the pull, not in the client's own last six months, which counted client 1549 (last response April 2023) as current.
 
 ### 2026-11-03 — Sheila cleans up after herself: the Transaction Intelligence cache has a size and an age limit
 
@@ -1660,12 +1682,12 @@ Aaron, 2026-11-03: "the section slides should only show during presentation mode
 
 ### 2026-11-03 — Live Review: the ICS peer comparison uses every ICS client, not just the VIP sheets
 
-Summary: "Referrals per 1,000 DDAs" on the ICS "How you compare" screen now compares the client with every ICS client that has referrals and a DDA count (38 peers for Marine FCU, up from at most 9), read from the all-clients referrals file instead of the 11 clients whose VIP sheets are pulled.
+Summary: "Referrals per 1,000 DDAs" on the ICS "How you compare" screen now compares the client with every ICS client that has referrals and a DDA count (38 peers for client 1539, up from at most 9), read from the all-clients referrals file instead of the 11 clients whose VIP sheets are pulled.
 
 Aaron, 2026-11-03: "look at the VIP data we're pulling and use all peers for peer comparison for ICS, MRPC and CashPlease."
 
 - **ICS.** The VIP store holds sheets for 11 ICS clients, but `Inputs/ICS Referrals/ics_referrals.csv` (the all-clients referrals pull, 87 clients) holds a row per referral for every Velocity ICS client. `peer_pool.referrals_by_month` reads it and `collect_ics` puts referrals per 1,000 DDAs (ILS DDA counts) on every client with a DDA count and a referral in the last six complete calendar months, the client included, so one source feeds both sides. The month the file was pulled in is left out. The share of the monthly goal stays VIP-only: goals are not in the all-clients file. Without the file the comparison falls back to the VIP sheets as before.
-- **CashPlease** already compared against every current client with a pack (73 for Marine), and **MRPC** against every tab of the weekly (23) for the active and take-rate measures; MRPC's share of goal is VIP-only (6 clients) because goals come from the VIP sheets.
+- **CashPlease** already compared against every current client with a pack (73 for client 1539), and **MRPC** against every tab of the weekly (23) for the active and take-rate measures; MRPC's share of goal is VIP-only (6 clients) because goals come from the VIP sheets.
 - Tests: `test_ics_per_1k_uses_every_client_in_the_all_clients_referrals_file`, `test_the_ics_comparison_falls_back_to_the_vip_sheets_without_the_referrals_file`.
 
 ### 2026-11-03 — Live Review: sections are organised by product, and the title cards show only while presenting
@@ -1713,12 +1735,12 @@ Summary: In presenter mode a horizontal bar chart, such as take rate by branch, 
 
 Aaron, 2026-11-03: "these branch slides can show many more branches, and make the fonts larger on the branch names".
 
-- The number of bars is `floor((window height - 540) / row height)`, never fewer than six; a taller window or a bigger monitor shows more. Marine FCU's 16 branches all show at about 1,090 px of height. What is left out is counted in the caption ("Largest 10 of 16") and is one keypress away in the table (`T`).
+- The number of bars is `floor((window height - 540) / row height)`, never fewer than six; a taller window or a bigger monitor shows more. Client 1539's 16 branches all show at about 1,090 px of height. What is left out is counted in the caption ("Largest 10 of 16") and is one keypress away in the table (`T`).
 - Names are 16 px in presenter mode and 14 px otherwise, bar height 18 px, value labels 15 px. Live Review only; no deck changes.
 
 ### 2026-11-03 — the interior-gap rule is in the code: a month that collapses mid-series is left out, not charted
 
-Summary: A month in the middle of an ODD extract that collapses and then recovers (Marine FCU August 2026 NSF/OD, 390 items against about 19,000) is now skipped by every comparison and trend, as the 2026-10-13 entry below describes; the code for it had not been committed.
+Summary: A month in the middle of an ODD extract that collapses and then recovers (Client 1539 August 2026 NSF/OD, 390 items against about 19,000) is now skipped by every comparison and trend, as the 2026-10-13 entry below describes; the code for it had not been committed.
 
 - `month_complete.assess(..., interior=True)` and `interior_gaps` find the gap; `usable_months` is the complete prefix less any gap. `odd_completeness` sums every month and asks for interior gaps on all four measures.
 - Callers read `usable_months`, never `months[:complete]`: `metrics_gen`, `lift_values`, `ticket_calc`, `responder_activity` and `james_views`. The three-month swipe window label names a month left out inside it.
@@ -1770,19 +1792,19 @@ Aaron, 2026-11-02: "I want a hub style layout to test on my own before rolling i
 
 Summary: `python scripts/live_review.py <id> --period <yyyy.mm>` presents a client's review from a web page on a local server, now as a seven-section storyline (the ARS screens, six ARS analysis views and seven Transaction Intelligence screens, with an agenda), plus a first screen or two each for ICS, MRPC and CashPlease and an anonymous "How you compare" screen for each of those three. It reads the packs a deck build left behind, builds nothing, writes nothing to Outputs, and is not in CSM Sheila or the release.
 
-Aaron, 2026-11-02: "what if we presented results from a presentation web page instead of PowerPoint"; "we would run it on the local Python server the way we do for Sheila"; test client Marine FCU 1539. 2026-11-03: "go through them and pick the most impactful as if you're a banker in charge of retail performance"; the product is called **Live Review**; "build in peer comparisons for MRPC, ICS, and CashPlease".
+Aaron, 2026-11-02: "what if we presented results from a presentation web page instead of PowerPoint"; "we would run it on the local Python server the way we do for Sheila"; test client 1539. 2026-11-03: "go through them and pick the most impactful as if you're a banker in charge of retail performance"; the product is called **Live Review**; "build in peer comparisons for MRPC, ICS, and CashPlease".
 
 - **Name.** `review_page.PRODUCT_NAME = "Live Review"` is the one constant the page title, header and server banner read. The script stays `scripts/live_review.py`; the package is `build/review_page/` (a package named `live_review` beside that script breaks imports).
 - **Same numbers as the deck.** ARS reads `Build Artifacts/launcher/<period>/<id>/` and uses the deck's own P&L, ratio and Lift Matrix functions; the analysis views read the Companion build's `combined_insights.json`; the TI screens read `ti_pack.json`. ICS, MRPC and CashPlease read what their deck builders read. A pack that is not there is a greyed program or a "run this first" state that names the command: nothing here builds a deck or starts the 25-minute transaction run.
 - **The storyline** (`story.py`, ranked table in `docs/LIVE-REVIEW-SELECTION.md`): The program; Where the revenue comes from; Branch performance; Member behavior; Competition and leakage; Attrition and deposits; What it is worth next; then, for a client that has them, Other programs and How you compare. 20 screens chosen from the 38 Companion views, the 151-slide TI cut (PR #106's cleaned deck) and the 7 ARS screens, each tying to dollars and naming a decision. Sections show in the nav and as a progress strip; arrows walk every section; **A** opens the agenda.
-- **Every figure traces to a pack.** `trace.audit` fails the server on a number no pack or derivation explains, a number in a sentence no pack figure explains, a banned word, or "lift" as prose. Complete months only (`month_complete`): Marine's Aug 2026 NSF/OD is a gap in the line, not a zero; a month in progress is in no rate or trend.
+- **Every figure traces to a pack.** `trace.audit` fails the server on a number no pack or derivation explains, a number in a sentence no pack figure explains, a banned word, or "lift" as prose. Complete months only (`month_complete`): Client 1539's Aug 2026 NSF/OD is a gap in the line, not a zero; a month in progress is in no rate or trend.
 - **How you compare** (`peers.py`, `peer_pool.py`; `peer_data.py` is the per-client ICS / MRPC / CashPlease reading moved out of `refresh_performance_dashboard.py`, which imports it back, so the dashboard and Live Review read each sheet one way). The client against the other clients on the same program: its value, the peer median and middle half, its rank ("3rd of 14 ICS clients", the +/-2% "almost flat" wording against the median), a strip plot with every peer an anonymous dot, a metric switch, the client against the median over the last complete months, and the histogram. **Privacy:** nothing carrying another client's name, id, logo, CSM or any keyed value reaches the page, the model JSON or the Sources drawer (the collectors hand back values, not clients); fewer than five other clients on the program, or fewer than five with current data for a metric, is stated and nothing is shown. Months align like for like and fall back (said on the screen) to the latest month enough peers share. MRPC revenue is left out: VIP's revenue is stale.
 - **Presenting at 1280 x 720:** the slide is the finding as the headline, up to four tiles, one chart (the largest six bars of a long one) and the first so-what line; the table is **T**, the sources **S**.
 - **Not** in CSM Sheila's page, the release, Outputs or `deliveries.json`. `release_launcher.ps1` mirrors `build/` and `scripts/`, so the package travels as inert code; add `/XD review_page` there to keep it off the share. Tests: `tests/test_live_review.py`, `test_live_review_story.py`, `test_live_review_peers.py` (synthetic client 9999 and peers 7001 to 7009; the peer test serialises the model and the page and asserts no peer id or name is in either).
 
 ### 2026-11-02 — Transaction Intelligence deck cleanup: twelve pairs of charts drawn as one slide, nine repeated slides left out, two charts fixed
 
-Summary: the Transaction Intelligence deck is 21 slides shorter (109 to 88 on 1776 CoastHills) with the same figures: twelve pairs of one-chart slides now share a slide, two charts side by side, and nine slides that repeated another are left out. A chart that drew no bar for card spend now draws it, and the attrition-by-branch chart no longer lets a one-account branch set its scale.
+Summary: the Transaction Intelligence deck is 21 slides shorter (109 to 88 on 1776) with the same figures: twelve pairs of one-chart slides now share a slide, two charts side by side, and nine slides that repeated another are left out. A chart that drew no bar for card spend now draws it, and the attrition-by-branch chart no longer lets a one-account branch set its scale.
 
 Aaron, 2026-11-02: "go through the entire transaction intelligence deck and optimize and clean it up. There are certainly some redundant slides there. There are slides that don't generate data. There are charts that can be combined into one slide."
 
@@ -1808,7 +1830,7 @@ Summary: the take-rate-by-branch table and the Reg E opt-in-by-branch table are 
 Aaron, 2026-11-02: "in the executive review deck for branch data around debit cards and Reg E, I want the full branch performance in the appendix. We don't need the branch detail in the main deck, just the charts."
 
 - **Main deck.** "12-Month Take Rate by Branch" (the template's monthly table) and "Reg E Opt-In by Branch — Last 12 Months" are gone from the main deck; the branch bar charts on the two Take Rate slides and the two Reg E slides are unchanged. Two slides fewer in the main section.
-- **Appendix.** `branch_appendix_slides.py` adds "Appendix: Take Rate by Branch (k of n)", "Appendix: Reg E Opt-In by Branch (k of n)" (all open personal debit-card holders, new) and "Appendix: Reg E New Accounts by Branch (k of n)" after the Branch Reference. Every branch the metric reports is listed (1441 FNB Alaska: 27 branches, two pages each); a branch under the threshold (15 new accounts, 40 holders) is no longer lost: the remainder against the program figure is an "All other branches" row, so each table ends on a Total that is the number the chart slides state. Order is unchanged (take rate by branch number, Reg E by rate).
+- **Appendix.** `branch_appendix_slides.py` adds "Appendix: Take Rate by Branch (k of n)", "Appendix: Reg E Opt-In by Branch (k of n)" (all open personal debit-card holders, new) and "Appendix: Reg E New Accounts by Branch (k of n)" after the Branch Reference. Every branch the metric reports is listed (1441: 27 branches, two pages each); a branch under the threshold (15 new accounts, 40 holders) is no longer lost: the remainder against the program figure is an "All other branches" row, so each table ends on a Total that is the number the chart slides state. Order is unchanged (take rate by branch number, Reg E by rate).
 - **Type.** The tables are 12 pt, 15 lines a page; `restyle_fonts` leaves them there by the table's shape name (`BRANCH_DETAIL_TABLE`), replacing the "Reg E Opt-In by Branch, 14 rows" title rule. Everything else on the slide keeps the 16 pt floor.
 - **Mechanics.** The template slide is dropped in phase 2 with the other orphan (strip, then add), so no partname is freed for a later slide; nothing was added to or removed from `ars_template.pptx`. `rege_branch_slide.py` and its two-table layout are retired (the slide's content is the third appendix family). The opt-in "Where Cards Lag" view now anchors on "12-Month Eligible Take Rate — Business". `slide_inventory` lists the three appendix families and no longer lists the two main-deck slides, so Slide Review follows the build.
 - **Not changed.** `templates/ars_template.pptx` still carries the old slide (it is the build's source, dropped at build time); the Companion and Transaction Intelligence decks; assemble_combined (the Appendix is ARS-only and travels with the ARS deck).
@@ -1896,22 +1918,22 @@ Aaron, 2026-11-02: "let's see if we can expand the debit card and Reg E by branc
 
 - **Charts.** `chart_lib.BRANCH_CAP` 12 -> 30; the rate labels drop from 10 to 9 pt past 20 bars. Tick labels were already measured and shrunk to fit their slot.
 - **Table.** `rege_branch_slide` uses two tables of 0.26in rows when the branches do not fit one (14 left, 13 right plus the Total); past 27 the last slot is an "All other branches" roll-up. A client with 10 or fewer branches is unchanged.
-- Found on 1441 FNB Alaska (27 branches: 12 charted, 10 tabled, 17 rolled up).
+- Found on 1441 (27 branches: 12 charted, 10 tabled, 17 rolled up).
 
 ### 2026-11-02 — Account status reads the client's code sheet when the wording and O/A/C/X codes do not
 
 Summary: a status that neither the generic wording nor STAT_CODE_MAP recognizes is now read from the client's own code sheet (`ars_code_tables.json`, `status_codes`). A blank code counts as a code when the sheet lists it. Statuses that already classified are unchanged.
 
-James Gilmore, 2026-11-02: the 1585 First Community Bank of the Heartland build stopped at metrics_gen with "no open personal debit-card holders, so there is no Reg E base". The ODDD and the code sheet are both correct: 1585 writes numeric codes with its own wording (1 New Acct Opened Prior Business Day, 2 File Maintenance, 3 Account Closed, 4 Pending Close) and leaves both fields blank on 2,572 accounts, and its sheet lists blank, 1 and 2 as active. "It needs to align with the codesheet on file, and recognize a null and numeric value."
+James Gilmore, 2026-11-02: the 1585 build stopped at metrics_gen with "no open personal debit-card holders, so there is no Reg E base". The ODDD and the code sheet are both correct: 1585 writes numeric codes with its own wording (1 New Acct Opened Prior Business Day, 2 File Maintenance, 3 Account Closed, 4 Pending Close) and leaves both fields blank on 2,572 accounts, and its sheet lists blank, 1 and 2 as active. "It needs to align with the codesheet on file, and recognize a null and numeric value."
 
 - **Where** (`build/ars_pipeline/odd_rows.py`): `client_of(path)` reads the SRDB from the ODD file name; `client_status_codes(cid)` loads the sheet. `isopen`, `status_class` and oddd_optimize's `classify_status` consult it only for what they do not already recognize. Callers pass the client: metrics_gen, product_mix_slide, excluded_accounts_slide, combined_insights, lift_values, responder_activity, ticket_calc, oddd_optimize.
 - **Inactive is not closed.** A sheet-inactive code is closed only when the sheet's own description says closed, charged off or purged (1585 code 3). 1226 DORMANT and 1637 F Frozen stay unknown, as before.
 - **1585 figures:** Reg E base 0 → 11,623 (3,998 opted in, 34.4%). Product Mix open 31,673; Excluded Accounts 12,711 closed with no unmapped-status flag.
-- **Other clients:** 1549, 1204 and 1637 Reg E bases unchanged. 1509 gains 4 blank-status accounts as open (not in the Reg E base). **1226 Ellafi** goes from no Reg E base to 5,865, because its sheet lists ACTIVE and INACTIVE as active; it was a known data issue, so review its next deck.
+- **Other clients:** 1549, 1204 and 1637 Reg E bases unchanged. 1509 gains 4 blank-status accounts as open (not in the Reg E base). **1226** goes from no Reg E base to 5,865, because its sheet lists ACTIVE and INACTIVE as active; it was a known data issue, so review its next deck.
 
 ### 2026-10-30 — Transaction Intelligence: Sheila's 1798 slide review, fixed in the builder
 
-Summary: Transaction Intelligence decks no longer ship blank charts, "Not shown for this client" pages, "n/a" cards or raw merchant names, and their text is easier to read. Repeated slides are folded together, so 1798 FirstLight's deck goes from 144 slides to 81.
+Summary: Transaction Intelligence decks no longer ship blank charts, "Not shown for this client" pages, "n/a" cards or raw merchant names, and their text is easier to read. Repeated slides are folded together, so 1798's deck goes from 144 slides to 81.
 
 Sheila's 1798 slide review, 2026-10-30 (`Notes\Slide review\TI and ARS notes - 1798 - 10.30.xlsx`): 5 blank charts, 22 "Not shown" slides, empty Deposits and ICS sections, 9.5–10pt text on 109 slides, figures that disagree (11,669 vs 13,983; Cash App $78M against a $49.6M total; 908 vs 20,991; $524 vs $371 a month), 17 groups of repeated slides, and the Summit promo ahead of the agenda. James Gilmore, 2026-10-30: fix it in the pipeline, not the deck; "cash app and the p2p stuff need to be in".
 
@@ -1978,7 +2000,7 @@ Summary: the Summit one-pager builder can place a chart beside any section's bul
 Aaron, 2026-10-30: "Will you automatically use skills for doing projects like this, or do I need to tell you that explicitly?"
 
 - **Routing.** A row in the CLAUDE.md routing table sends "Executive Summit one-pager", "Summit handout" and "Key Performance Metrics page" to the `summit-one-pager` skill, so a session reads it at the start instead of rebuilding the page from a scratch folder.
-- **Section chart.** `kpm_page.py` takes `chart` and `chart_w` on a section; `kpm_charts.py` has a `share` chart type for percentages. Used on WesBanco's Account Engagement section.
+- **Section chart.** `kpm_page.py` takes `chart` and `chart_w` on a section; `kpm_charts.py` has a `share` chart type for percentages. Used on client 1632's Account Engagement section.
 
 ### 2026-10-30 — the Summit one-pager skill builds the Key Performance Metrics page
 
@@ -2010,25 +2032,25 @@ James Gilmore, 2026-10-30: "turn my m365 tools into Sheila tools ... Sheila, cre
 
 Summary: Gaining and losing, Depth against growth and the momentum column on Who competes are not drawn when no account was seen in the prior window; the slides say they are not compared.
 
-Aaron, 2026-10-28, from the review of 1075 Austin Bank's Transaction Intelligence deck (issue #86): When stopped is 0 for every institution (or every growth reads the same), `txn_compete` declines the two slides with "not compared: no prior window in the files" and leaves the momentum column blank. If the Mar-Jun files should exist, they need landing in `Inputs/Txn Files/1075/`; that and a missing-window message in `ti/txn_stage.py` are not done here.
+Aaron, 2026-10-28, from the review of 1075's Transaction Intelligence deck (issue #86): When stopped is 0 for every institution (or every growth reads the same), `txn_compete` declines the two slides with "not compared: no prior window in the files" and leaves the momentum column blank. If the Mar-Jun files should exist, they need landing in `Inputs/Txn Files/1075/`; that and a missing-window message in `ti/txn_stage.py` are not done here.
 
 ### 2026-10-29 — TI: Who leads each product no longer prints a count per category
 
 Summary: the Who leads each product slide names the leading institution in each category without an account count or dollar figure, because the data has only whole-book figures per institution.
 
-Aaron, 2026-10-28, from the review of 1075 Austin Bank's Transaction Intelligence deck (issue #87): `who_leads_each_product` used the institution's whole-book reach and dollars for every category it appears in, which put one figure beside three categories. It now draws the names only (`leader_names`) and the headline claims no count.
+Aaron, 2026-10-28, from the review of 1075's Transaction Intelligence deck (issue #87): `who_leads_each_product` used the institution's whole-book reach and dollars for every category it appears in, which put one figure beside three categories. It now draws the names only (`leader_names`) and the headline claims no count.
 
 ### 2026-10-29 — TI: card-use heat map names posting dates when the weekend is empty
 
 Summary: the When the card gets used slide says the dates are posting dates, and no longer calls Monday the busiest day, when Saturday and Sunday are empty.
 
-Aaron, 2026-10-28, from the review of 1075 Austin Bank's Transaction Intelligence deck (issue #88): `when_the_card_is_used` detects empty weekend rows beside busy weekdays and words the headline and subtitle as posting dates ("weekend activity appears on Monday"). Whether the file carries a true transaction date is a question for the data team.
+Aaron, 2026-10-28, from the review of 1075's Transaction Intelligence deck (issue #88): `when_the_card_is_used` detects empty weekend rows beside busy weekdays and words the headline and subtitle as posting dates ("weekend activity appears on Monday"). Whether the file carries a true transaction date is a question for the data team.
 
 ### 2026-10-29 — TI: Where PIN gets pressed declines when no merchant carries PIN
 
 Summary: the Where PIN gets pressed slide no longer draws an all-signature chart when the file shows no PIN dollars at any merchant; it states that the file has no PIN/SIG mix.
 
-Aaron, 2026-10-28, from the review of 1075 Austin Bank's Transaction Intelligence deck (issue #89): `where_pin_gets_pressed` now declines with the existing "no PIN/SIG mix in the file" sentence when PIN (or signature) is $0 at every merchant, since that means the indicator is missing or unmapped, not that the market is signature-only. Whether 1075's file carries a usable indicator is still a data question.
+Aaron, 2026-10-28, from the review of 1075's Transaction Intelligence deck (issue #89): `where_pin_gets_pressed` now declines with the existing "no PIN/SIG mix in the file" sentence when PIN (or signature) is $0 at every merchant, since that means the indicator is missing or unmapped, not that the market is signature-only. Whether 1075's file carries a usable indicator is still a data question.
 
 ### 2026-10-29 — Sheila: a client's list status is renewed, not left on "Checking…"
 
@@ -2054,7 +2076,7 @@ Aaron, 2026-10-29: "rename Build ARS Deck.bat to Build ARS Deck CLI.bat"; "re-wr
 
 ### 2026-10-29 — Transaction Intelligence: a failed analysis never reaches Outputs, a month is staged once, and the slides can be redrawn without recomputing
 
-Summary: a profiled build of 1798 FirstLight (23.6M transaction rows) took 16 minutes just to load its transaction files. The 1798 folder holds every month two or three times (a 12-month zip, the same 12 CSVs unzipped, and three older monthly zips), and each copy was staged over the last. So every build re-copied about 3 GB from the share and re-parsed every month. The twelve transaction sections took another 18.5 minutes between them. An earlier rebuild ran out of memory in `financial_services`, put out an 87-slide deck where the full one has 144, and that deck validated 0 FAIL and replaced the full one in Outputs.
+Summary: a profiled build of 1798 (23.6M transaction rows) took 16 minutes just to load its transaction files. The 1798 folder holds every month two or three times (a 12-month zip, the same 12 CSVs unzipped, and three older monthly zips), and each copy was staged over the last. So every build re-copied about 3 GB from the share and re-parsed every month. The twelve transaction sections took another 18.5 minutes between them. An earlier rebuild ran out of memory in `financial_services`, put out an 87-slide deck where the full one has 144, and that deck validated 0 FAIL and replaced the full one in Outputs.
 
 James Gilmore, 2026-10-29: "we obviously need to find a better, more efficient way to review large txn files."
 
@@ -2066,7 +2088,7 @@ James Gilmore, 2026-10-29: "we obviously need to find a better, more efficient w
 
 ### 2026-10-29 — Transaction Intelligence: a mailer chart never covers a two-line headline's subtitle
 
-Summary: six campaign slides placed their chart at v5's fixed 1.55in from the top. They are the most recent mailer, its responder trajectory, the most recent offer, and Offer detail's summary, segment and responder slides. When a headline wrapped to two lines, the subtitle was pushed down behind the chart. On 1798 FirstLight's slide 127 ("Aug26 reached 22,914 accounts and 2,226 responded: 9.7%"), only the top half of the subtitle showed. Each chart now starts where the cut's `slide()` says the headline block ends, and is shortened by the same amount so it still ends above the footer.
+Summary: six campaign slides placed their chart at v5's fixed 1.55in from the top. They are the most recent mailer, its responder trajectory, the most recent offer, and Offer detail's summary, segment and responder slides. When a headline wrapped to two lines, the subtitle was pushed down behind the chart. On 1798's slide 127 ("Aug26 reached 22,914 accounts and 2,226 responded: 9.7%"), only the top half of the subtitle showed. Each chart now starts where the cut's `slide()` says the headline block ends, and is shortened by the same amount so it still ends above the footer.
 
 James Gilmore, 2026-10-29: on slide 127, "Fix and rebuild". `tests/test_ti_campaign_chapter.py` pins it with a two-line headline. The test fails on the old placement.
 
@@ -2215,7 +2237,7 @@ Summary: Build on Sheila's ILS Pre-go-live card now makes a new deck. It is the 
 
 James Gilmore, 2026-10-28: "i want the format, look and feel in Sheila template, but i want the analysis and insight from velocity", and "reuse his" (Tim Barrett's ILS Matrix Validation Deck Builder).
 
-**The chapters** follow Tim's Sabine template and James's First Central and Merchants decks:
+**The chapters** follow Tim's client 1647 template and James's decks for two other clients:
 
 1. Partnership: key dates, current program.
 2. PGL data review: the reconciliation to the ILS system, account status, open accounts by type.
@@ -2362,7 +2384,7 @@ months" when the ARS workbook's Executive Financials tab is a shell, as an SM cl
 states that the figures are not in the workbook. A count of one now takes the singular for months,
 mailings and the other count words, not only accounts.
 
-1075 Austin Bank's rebuild on 2026-10-28 failed validation on that headline. `ti/workbook.read` drops the
+1075's rebuild on 2026-10-28 failed validation on that headline. `ti/workbook.read` drops the
 wb_ economics when revenue, costs and profit to date are all empty and warns; `Deck._singulars` knows
 month, year, day, week, mailing, offer, wave, branch, slide, transaction, category and deposit.
 
@@ -2405,7 +2427,7 @@ wrap instead of being cut. Each chart is checked for labels on bubbles or off th
 rendered; a few are reported in the build log and a chart past the threshold is withheld with its
 reason stated on the slide.
 
-Aaron, 2026-10-28, from 1075 Austin Bank's October deck: "a lot of long overlapping numbers in charts
+Aaron, 2026-10-28, from 1075's October deck: "a lot of long overlapping numbers in charts
 and labels". `labels.money` gains a billion tier and `count` / `signed_count`; `_money_tick`,
 `charts_txn._fmt_money`, `attrition_slides._money` and `deposit_slides._money` all delegate to it.
 `waterfall_bridge` prints dollars; `_grouped_on_ax` takes a callable format and skips a zero bar;
@@ -2428,14 +2450,14 @@ Summary: On the CashPlease Peer Comparison slide, the "Loans per 1,000 DDAs (12 
 describing the cohort (the rollup's loan count and tab count, the narrower DDA cohort) is off the slide
 face and in the speaker notes. A row that is absent is still stated on the face. No figure changed.
 
-Aaron, 2026-10-28, from Copper State CU's slide: the 13 pt label in its 2.34" box wrapped as "(12" / "mo)".
+Aaron, 2026-10-28, from client 1771's slide: the 13 pt label in its 2.34" box wrapped as "(12" / "mo)".
 `build_cp_gen` writes the label as two paragraphs; the index chart still wraps the label its own way.
 
 ### 2026-10-28 — ICS referral export landed by hand in a client folder is found (#73)
 
 Summary: Sheila and the builders now find an ICS referral export that was dropped in a folder named for the client, or named with the client number at the end, instead of reporting the referral list as missing.
 
-James reported 1766 Fort Sill showing the direct-mail list, referral list and transaction files as missing. The direct-mail list and transaction files were already on hand under the expected names; the referral export had been landed as `Inputs/ICS Referrals/1766/ics_detailed referral_1766.xls`, and both readers (`ti/lens.ics_list_files` and `ics_local_sheet.find_referrals`) only looked for a file in the folder itself with the id at the start of its name. They now also read `<folder>/<id>/` and a name ending in the id, matched as a whole number (1766 never matches 17660).
+James reported 1766 showing the direct-mail list, referral list and transaction files as missing. The direct-mail list and transaction files were already on hand under the expected names; the referral export had been landed as `Inputs/ICS Referrals/1766/ics_detailed referral_1766.xls`, and both readers (`ti/lens.ics_list_files` and `ics_local_sheet.find_referrals`) only looked for a file in the folder itself with the id at the start of its name. They now also read `<folder>/<id>/` and a name ending in the id, matched as a whole number (1766 never matches 17660).
 
 ### 2026-10-28 — Sheila's client page is three cards, not three walls of text
 
@@ -2469,11 +2491,11 @@ touch line are the `--hi` / `--lo` / `--touch` tokens in `ars_launcher_web.py`, 
 Building reads from the new `--build` / `--build-bg` pair and Error from the stop pair
 (Aaron, 2026-10-28: "some dark, some light. Let's go lighter on the building and error chips").
 
-### 2026-10-28 — 1828 New Frontier Bank added to the roster
+### 2026-10-28 — 1828 added to the roster
 
-Summary: 1828 New Frontier Bank, a new ARS and CashPlease client, now appears in CSM Sheila as blocked until its data lands.
+Summary: 1828, a new ARS and CashPlease client, now appears in CSM Sheila as blocked until its data lands.
 
-Aaron, 2026-10-28: "Yes, add New Frontier Bank"; "Correct, no kickoffs yet for 1828. This is a new client." Found by `scripts/roster_candidate.py`: the Velocity export lists ARS, CashPlease and ILS, but the client is "In Process of Converting", with no ODD extract, ARS workbook, DCO or CashPlease tab yet. Added to the main table (ARS) and the CashPlease roster with Build `no`, which keeps the CashPlease build from failing every run for want of a tab. Sheila shows it Blocked, with the missing inputs named. Path is MM, the model every new ARS client is on, until a workbook says otherwise. Needs a release to reach the CSMs' PCs.
+Aaron, 2026-10-28: "Yes, add client 1828"; "Correct, no kickoffs yet for 1828. This is a new client." Found by `scripts/roster_candidate.py`: the Velocity export lists ARS, CashPlease and ILS, but the client is "In Process of Converting", with no ODD extract, ARS workbook, DCO or CashPlease tab yet. Added to the main table (ARS) and the CashPlease roster with Build `no`, which keeps the CashPlease build from failing every run for want of a tab. Sheila shows it Blocked, with the missing inputs named. Path is MM, the model every new ARS client is on, until a workbook says otherwise. Needs a release to reach the CSMs' PCs.
 
 ### 2026-10-28 — Skills for merging and releasing Sheila and for adding a client to the roster
 
@@ -2497,7 +2519,7 @@ Aaron, 2026-10-28, from a screenshot of 1585: "These buttons should be Build Sep
 
 Summary: Building the ARS Companion deck stopped at the end with a missing companion_slides.json; the build now carries the settings that add James's views, so the deck is cut and put in Outputs.
 
-Aaron, 2026-10-28, from Sheila on 1075 Austin Bank: the Companion build ran every step, then FileNotFoundError ... companion\1075\companion_slides.json. `build_month` copies the environment once, when it is imported, so the Companion switches were set too late and the ARS build ran without James's views, never recording their slides. They are now handed to the build process directly, and a test pins it.
+Aaron, 2026-10-28, from Sheila on 1075: the Companion build ran every step, then FileNotFoundError ... companion\1075\companion_slides.json. `build_month` copies the environment once, when it is imported, so the Companion switches were set too late and the ARS build ran without James's views, never recording their slides. They are now handed to the build process directly, and a test pins it.
 
 ### 2026-10-27 — ILS pre-go-live: proposed home and input folder for James's v5 PGL engine (draft, computes nothing)
 
@@ -2527,7 +2549,7 @@ Third stage, `feat/ils/g12-03-run-workbook`: v5's run and its 19-tab workbook (`
 
 Fourth stage, `feat/ils/g12-04-deck`: v5's kickoff deck (`kickoff/deck/slides.py`, `kickoff/deck/forms.py`: cover, provenance, three section dividers, a slide per analysis, an appendix table per analysis, and a warnings slide when the run has warnings; 45 when all 19 analyses reach it), with `--deck` / `deck=True`, written beside the workbook in Build Artifacts. It draws through v5's own `deckkit` facade and the ARS deck modules it re-exports, copied unchanged to `kickoff/_v5/` with their imports rewritten; it never imports `ti` or any of Aaron's deck code. The one other edit: v5's two orange literals in those copies read `brand.ORANGE` / `brand.ORANGE_RGB` instead (the same value), so the brand single-source test holds. The template is RPE's `templates/ars_template.pptx`, read only: it has every layout v5's has, by the same names in the same order, and the kickoff uses one, BLANK. `tests/test_ils_kickoff_deck.py` (v5's, all of it), `tests/test_ils_kickoff_manual.py` (v5's; skips, as v5's manual page is not ported).
 
-Stage g12-05 (James Gilmore, 2026-10-27: "fix in CSM Reporting"), the first change to what the ported kickoff computes, so its own stage: two real extracts v5 could not run. 1840 FNB KY names its item counts `Paid Annualized` / `Returned Annualized` (Items = paid + returned on every account, 12,919 = 10,379 + 2,540); they are now read as Paid / Returned Items, where v5 refused the file. 1842 carries Items / Paid / Returned blank on all 5,554 rows: v5 read zero items everywhere and failed in the deck on a 0/0 share; the load now says so (the field summary still works) and the run refuses, naming the file's `Paid Items # Calc` / `Returned Items # Calc` columns, unless it is run with `--items-from-calc`, which reads those fee-derived estimates and puts an ESTIMATED ITEM COUNTS warning on the warnings slide. The stacked paid/returned bar labels are cased (navy, white stroke) instead of white, per `tests/test_chart_colors.py`. `tests/test_ils_kickoff_extract_spellings.py`.
+Stage g12-05 (James Gilmore, 2026-10-27: "fix in CSM Reporting"), the first change to what the ported kickoff computes, so its own stage: two real extracts v5 could not run. 1840 names its item counts `Paid Annualized` / `Returned Annualized` (Items = paid + returned on every account, 12,919 = 10,379 + 2,540); they are now read as Paid / Returned Items, where v5 refused the file. 1842 carries Items / Paid / Returned blank on all 5,554 rows: v5 read zero items everywhere and failed in the deck on a 0/0 share; the load now says so (the field summary still works) and the run refuses, naming the file's `Paid Items # Calc` / `Returned Items # Calc` columns, unless it is run with `--items-from-calc`, which reads those fee-derived estimates and puts an ESTIMATED ITEM COUNTS warning on the warnings slide. The stacked paid/returned bar labels are cased (navy, white stroke) instead of white, per `tests/test_chart_colors.py`. `tests/test_ils_kickoff_extract_spellings.py`.
 
 ### 2026-10-28 — Transaction Intelligence cut: column names for the tables v5 never named (stage g14-04)
 
@@ -2586,7 +2608,7 @@ Aaron, 2026-10-27: "an evaluation process for all of the decks so the CSM can vo
 
 ### 2026-10-26 — Transaction Intelligence: three headlines that misstated their figures
 
-Summary: Three Transaction Intelligence headlines were wrong, all found reviewing 1776 CoastHills CU's
+Summary: Three Transaction Intelligence headlines were wrong, all found reviewing 1776's
 deck. "How the leakage builds" said six categories carry $45.1M of the $22.9M that leaves: it summed in
 payment apps, which the $22.9M does not count. It now sums leakage categories only: $21.6M of $22.9M. The
 ICS summary said ICS "activates them -2 points faster": it now says "2 points fewer of them in month one".
@@ -2607,7 +2629,7 @@ the old key. The merchant tables now differ from v5's wherever a doubled prefix 
 
 Summary: docs/migration/DUPLICATES.md gains row 28. The Transaction Intelligence deck's "Account retention
 — survival by tenure" repeats the ARS deck's default "Account Retention — Survival by Tenure", and the two
-disagree. For 1776 CoastHills CU the ARS deck says 94% of accounts are still open at 1 year and 81% at 3
+disagree. For 1776 the ARS deck says 94% of accounts are still open at 1 year and 81% at 3
 years; the TI slide says 97.3% and 93.8%. The ARS deck's Kaplan-Meier leaves out accounts too young to
 reach each mark; v5's method counts them as retained, which raises the 3-year figure. No slide or number
 changes. The row's decision is pending, and the review page for keep/toss decisions pairs the two slides.
@@ -2674,7 +2696,7 @@ Summary: The Transaction Intelligence cut now computes James's v5 swipe-tier mig
 cardholder's swipe tier a year ago and now (on a three-month average), how many moved up, held or
 moved down, the full then-to-now matrix, the month-by-month movement, the non-users who started
 swiping, and the same split by responders, mailed non-responders and the never mailed. Every figure
-matches v5 for 1776 CoastHills and 1761 CapEd. No deck changes yet.
+matches v5 for 1776 and 1761 CapEd. No deck changes yet.
 
 `ti/monthly_analysis/migration.py` is v5's section, unchanged, run through `ti/odd_sections.py`, with
 v5's `test_migration_monthly.py` over `tests/ti_v5_harness.py`. v5's `test_migration_matrix_slide.py`
@@ -2688,7 +2710,7 @@ account's spend and swipes aligned on the month it was mailed, responders agains
 non-responders and the never mailed, the lift net of that control at 1, 3, 6 and 12 months, what each
 offer earns per 1,000 mailed, how far responders beat their ask and for how long, what spend would
 have been without the program, first-time against repeat response, NU 1-4 to success conversion, and
-the penalty box. Every figure matches v5 for 1776 CoastHills and 1761 CapEd. No deck changes yet.
+the penalty box. Every figure matches v5 for 1776 and 1761 CapEd. No deck changes yet.
 
 `ti/monthly_analysis/cohort.py` and `ladder.py` are v5's, unchanged (ladder is the library cohort
 imports, so they port together), run through `ti/odd_sections.py` as `cohort`, with v5's
@@ -2700,7 +2722,7 @@ imports, so they port together), run through `ti/odd_sections.py` as `cohort`, w
 Summary: The Transaction Intelligence cut now computes James's v5 per-offer trajectories: for every
 completed wave, average swipes and spend each month from a year before the mailing to three years
 after, for responders against their own challenge segment's non-responders (and, where the ODD
-carries it, by its own segmentation band). Matches v5 for 1776 CoastHills and 1761 CapEd. No deck
+carries it, by its own segmentation band). Matches v5 for 1776 and 1761 CapEd. No deck
 changes yet.
 
 `ti/monthly_analysis/mailer_detail.py` is v5's section, unchanged, run through `ti/odd_sections.py`,
@@ -2715,7 +2737,7 @@ chapter test in G9-06. Parity: matches on 1776 (2026-09) and 1761 (2026-10), whe
 Summary: The Transaction Intelligence cut now computes James's v5 per-mailer summary: for every
 completed wave, mailed, responded and the response rate overall and by challenge tier, with five
 "Inside the Numbers" figures (new accounts, holders 60+, Reg E opted in, first-time responders, and
-repeat responders who moved up). Matches v5 for 1776 CoastHills and 1761 CapEd. No deck changes yet.
+repeat responders who moved up). Matches v5 for 1776 and 1761 CapEd. No deck changes yet.
 
 `ti/monthly_analysis/mailer_summary.py` is v5's section, unchanged, run through `ti/odd_sections.py`,
 with v5's `test_mailer_summary.py` and `test_mailer_summary_chart.py`. Those tests build a synthetic ODD
@@ -2731,7 +2753,7 @@ Summary: The Transaction Intelligence cut now computes James's v5 mailer figures
 offer's mailed, responded and response rate (offers still in flight left out, not shown as 0%), how
 much of the base the program has reached, repeat response, the responder profile, organic against
 program activation, and spend six months before against three months after each offer, net of the
-mailed non-responders. Every figure matches v5 for 1776 CoastHills and 1761 CapEd. No deck changes
+mailed non-responders. Every figure matches v5 for 1776 and 1761 CapEd. No deck changes
 yet (the Campaign slides port in G9-06).
 
 `ti/monthly_analysis/mailer.py` is v5's section, unchanged, run through `ti/odd_sections.py`, with v5's
@@ -2760,7 +2782,7 @@ NSF_OD_Fee (filled from the workbook when blank), and registers the chapter afte
 Summary: The Transaction Intelligence cut now computes James's v5 leak tables: the branches, age
 bands, balance bands and products that hold more of the eligible base than of the debit cards or
 Reg E opt-ins, ranked by accounts lost; the business gap; the Reg E default never asked; and what
-each is worth a year at the value figures. Every figure matches v5 for 1776 CoastHills and 1761
+each is worth a year at the value figures. Every figure matches v5 for 1776 and 1761
 CapEd. No deck changes yet (the Value slides port in G8-05).
 
 `ti/monthly_analysis/leaks.py` is v5's post-pass, unchanged; `ti/odd_sections.leaks` runs it after the
@@ -2778,7 +2800,7 @@ Summary: The Transaction Intelligence cut now computes James's v5 value figures:
 and a Reg E opt-in are each worth per account a year (interchange plus NSF/OD fees over the last 12
 months, carded against not, opted in against not), the potential at three conversion rates, and the
 same value by account age, response group and branch, with each gap split into how many accounts
-carry the product and how much each one earns. Every figure matches v5 for 1776 CoastHills and 1761
+carry the product and how much each one earns. Every figure matches v5 for 1776 and 1761
 CapEd. No deck changes yet (the Value slides port in G8-05).
 
 `ti/monthly_analysis/value.py` is v5's section, unchanged, run through `ti/odd_sections.py`; it prices
@@ -2791,7 +2813,7 @@ now, runs again. Parity: 54/54 on 1776 (2026-09) and 1761 (2026-10). DUPLICATES 
 Summary: When a Transaction Intelligence deck carries more than four chapters, its agenda now lists
 each chapter by name only, without the one-line description under it. With all eight chapters plus
 Questions, each row is about half an inch tall, and each description ran into the next chapter's name
-(validate_deck: eight FAILs on the agenda of 1776 CoastHills CU's eight-chapter deck). The description
+(validate_deck: eight FAILs on the agenda of 1776's eight-chapter deck). The description
 still opens each chapter on its divider. Decks of up to four chapters are unchanged.
 
 `build_ti_gen._agenda_headings_only` runs after the shared `assemble_combined.set_agenda`, which is not
@@ -2805,7 +2827,7 @@ Summary: The Transaction Intelligence cut now computes James's v5 interchange fi
 card spend split into PIN and signature, each priced at its own rate (solved so the blend equals the
 client's interchange rate), the signature-share trend, what a PIN-to-signature shift would be worth,
 and the PIN-heavy accounts, by type, age, product and response. Every figure matches v5 for 1776
-CoastHills and 1761 CapEd. Figures only (v5 draws no slide from them); no deck changes.
+Client 1776 and 1761 CapEd. Figures only (v5 draws no slide from them); no deck changes.
 
 `ti/monthly_analysis/interchange.py` is v5's section, unchanged, run through `ti/odd_sections.py` as
 `interchange_odd` (apart from the transaction file's `interchange`). The parity check now fills a blank
@@ -2816,7 +2838,7 @@ priced anything. Parity: 36/36 on 1776 (2026-09) and 1761 (2026-10). DUPLICATES 
 
 Summary: The Transaction Intelligence cut now computes James's v5 debit take-rate and Reg E opt-in
 figures, so the Value chapter can price what a card and an opt-in are worth and where the gaps are
-(next stages). Every figure matches v5 for 1776 CoastHills and 1761 CapEd. The cut draws no
+(next stages). Every figure matches v5 for 1776 and 1761 CapEd. The cut draws no
 take-rate or Reg E slide of its own: those stay on the ARS deck. No deck changes.
 
 `ti/monthly_analysis/dctr.py` and `rege.py` are v5's sections, unchanged, run through
@@ -2847,7 +2869,7 @@ Summary: The Transaction Intelligence cut now reads each ARS client's 2:1 guaran
 as James's v5 engine does: revenue, charges, amount paid, amount deferred, the running deferred
 balance, and whether the guarantee is clear, drawing down or in force. The trackers sit in a new
 input folder, Inputs/Deferred Billing (30 clients today), filled from M:\My Rewards Logistics by
-James's v5 fetch. Every figure matches v5 for 1776 CoastHills and 1761 CapEd. No deck changes yet
+James's v5 fetch. Every figure matches v5 for 1776 and 1761 CapEd. No deck changes yet
 (the guarantee slide ports next); no ARS deck changes.
 
 `ti/guarantee.py` is v5's `ars/guarantee.py`, unchanged, with v5's tests. `ti/deferred_input.py` finds
@@ -2863,7 +2885,7 @@ $140,862 deferred, drawing down, through 2026-09. DUPLICATES row 16.
 
 Summary: The Transaction Intelligence cut now reads the client's ARS Workbook as James's v5 engine
 does: the program P&L life to date and by month, revenue by offer, the Lift Matrix rate card, and the
-current Interchange Rate and NSF Fee. Every figure matches v5 for 1761 CapEd and 1776 CoastHills.
+current Interchange Rate and NSF Fee. Every figure matches v5 for 1761 CapEd and 1776.
 When the client config leaves the Interchange Rate or NSF Fee blank, the workbook's values fill
 them, as in v5. No deck changes yet (the economics slides port next); no ARS deck changes.
 
@@ -2902,11 +2924,11 @@ deck changes. A 1776 deck gains those two stated slides (105 → 107 per lens).
 None and drew nothing is treated as a decline. Found by reconciling the built 1776 deck (95 content
 slides) against v5's slide list (97).
 
-### 2026-10-27 — 1585 First Community Bank of the Heartland added to the roster
+### 2026-10-27 — 1585 added to the roster
 
-Summary: 1585 First Community Bank of the Heartland now appears in CSM Sheila and builds an ARS deck with its CashPlease section; it was missing from the roster.
+Summary: 1585 now appears in CSM Sheila and builds an ARS deck with its CashPlease section; it was missing from the roster.
 
-James Gilmore, 2026-10-27, from Sheila: "1585 - ARS + CP + ILS - missing". The client has an ARS workbook, a DCO, a CashPlease tab (1,324 loans) and James as CSM, but no row in clients.md, so nothing built it. Added to the main table (MM path, ARS) and the CashPlease roster (ARS-CP section). ILS has no monthly deck and is not tracked in this file. 1766 Fort Sill FCU already reads ARS-ICS. The CashPlease summary names 1585 "First Community Bank of Tennessee", which looks like a name mix-up on the data team's side.
+James Gilmore, 2026-10-27, from Sheila: "1585 - ARS + CP + ILS - missing". The client has an ARS workbook, a DCO, a CashPlease tab (1,324 loans) and James as CSM, but no row in clients.md, so nothing built it. Added to the main table (MM path, ARS) and the CashPlease roster (ARS-CP section). ILS has no monthly deck and is not tracked in this file. 1766 already reads ARS-ICS. The CashPlease summary names 1585 "Client 1837", which looks like a name mix-up on the data team's side.
 
 ### 2026-10-27 — Sheila's button glow toned down
 
@@ -2918,13 +2940,13 @@ Aaron, 2026-10-27, from a screenshot: "buttons glow too much, let's tone it down
 
 Summary: When a build finished, Sheila kept showing its button as "Building..." and, for Transaction Intelligence, the previous build's failure notice, beside a result that said Done. The client page now refreshes itself when the build ends.
 
-Aaron, 2026-10-27, from a screenshot of 1075 Austin Bank: the Transaction Intelligence panel showed a greyed "Building..." button and "The last Transaction Intelligence build failed" over a "Done. The Transaction Intelligence decks are in Outputs." result. `follow()` redrew the progress when the job finished but not the page around it, which was drawn before the build started; it now re-reads the client's status (the server drops its cached one when a job ends) and draws it again, then the result. No figure or slide changes.
+Aaron, 2026-10-27, from a screenshot of 1075: the Transaction Intelligence panel showed a greyed "Building..." button and "The last Transaction Intelligence build failed" over a "Done. The Transaction Intelligence decks are in Outputs." result. `follow()` redrew the progress when the job finished but not the page around it, which was drawn before the build started; it now re-reads the client's status (the server drops its cached one when a job ends) and draws it again, then the result. No figure or slide changes.
 
 ### 2026-10-27 — Transaction Intelligence deck: overlapping text and labels fixed
 
 Summary: The Transaction Intelligence deck no longer has titles running into their subtitles or chart labels printing over each other, and the radar chart now shows all six of its axes.
 
-Aaron, 2026-10-27, after reviewing the 1075 Austin Bank deck: "We also need to go through that transaction intelligence check and apply formatting rules. Lots of overlapping text." Found by rendering all 90 slides through PowerPoint, which the validator cannot do (it reads the picture charts as images). Fixed in the renderers, not in the deck:
+Aaron, 2026-10-27, after reviewing the 1075 deck: "We also need to go through that transaction intelligence check and apply formatting rules. Lots of overlapping text." Found by rendering all 90 slides through PowerPoint, which the validator cannot do (it reads the picture charts as images). Fixed in the renderers, not in the deck:
 
 - Titles are sized from the glyph measure of the bold face, with a 5% allowance for PowerPoint setting it wider, instead of a character count that put 98-character titles on two lines that rendered as three (slides 9 and 53). Down to 20 pt, then the lines are counted and the box grows.
 - Block and treemap labels (`charts.fit_text`) wrap or step down to fit their block, and are cut with an ellipsis only at the floor (slides 8 and 63).
@@ -2952,15 +2974,15 @@ Summary: Every deck's cover, section dividers and closing slide now follow the C
 
 Aaron, 2026-10-26: "start the larger template rebuild" (after the orange-only restyle, #62), from "Updated Brand Presentation Sept. 2026.potx".
 
-`build/cover_divider.py` draws all three. The art (the slanted band, the red-to-gold wedge, the gradients, the three logo pictures) is lifted out of the template once by `scripts/extract_brand_art.py` into `build/assets/csi_brand/` with its theme colours made literal, because the shells' theme is the stock Office one and `accent2`..`accent5` mean other colours there; `build/brand_art.py` places it. The client name is now the 60 pt cover title with the "Executive Review  •  <month>" line under it (the line the validator and combiner read), the products are outline chips, and the client's logo sits on a white card at the top right; the 84 pt month and the orange client name are gone. Dividers: the section name at 52 pt, the benefits line at 24 pt, the progress track moved up to 5.65" to clear the wedge. The closing slide is redrawn by `cover_divider.restyle_closing` in the ARS, ICS and MRPC builders and `redraw_closing_in_place` in CashPlease and Transaction Intelligence, keeping the "<client>  •  <month>" line each swapped in; it adds the template's "csiweb.com". **The "| Velocity Solutions" half of the old lockup is gone from these three slide types:** the template's logo is CSI alone. A first render showed two defects, both fixed: the combiner put the product chips straight after the background, which hid them behind the band, and the logo's coloured mark vanished against the orange wedge (the divider uses an all-white version, made by the extractor). Checked by rendering Austin Bank 1075 (ARS+ICS+MRPC) and WesBanco 1632 (ICS+CashPlease) through PowerPoint and looking at the cover, dividers and closing slide; both validate with 0 FAIL. **Not done:** the Contact Us slide, the Executive Summit slide, the content slides' own look, the shells' theme colours, and Sheila and the dashboard pages.
+`build/cover_divider.py` draws all three. The art (the slanted band, the red-to-gold wedge, the gradients, the three logo pictures) is lifted out of the template once by `scripts/extract_brand_art.py` into `build/assets/csi_brand/` with its theme colours made literal, because the shells' theme is the stock Office one and `accent2`..`accent5` mean other colours there; `build/brand_art.py` places it. The client name is now the 60 pt cover title with the "Executive Review  •  <month>" line under it (the line the validator and combiner read), the products are outline chips, and the client's logo sits on a white card at the top right; the 84 pt month and the orange client name are gone. Dividers: the section name at 52 pt, the benefits line at 24 pt, the progress track moved up to 5.65" to clear the wedge. The closing slide is redrawn by `cover_divider.restyle_closing` in the ARS, ICS and MRPC builders and `redraw_closing_in_place` in CashPlease and Transaction Intelligence, keeping the "<client>  •  <month>" line each swapped in; it adds the template's "csiweb.com". **The "| Velocity Solutions" half of the old lockup is gone from these three slide types:** the template's logo is CSI alone. A first render showed two defects, both fixed: the combiner put the product chips straight after the background, which hid them behind the band, and the logo's coloured mark vanished against the orange wedge (the divider uses an all-white version, made by the extractor). Checked by rendering 1075 (ARS+ICS+MRPC) and 1632 (ICS+CashPlease) through PowerPoint and looking at the cover, dividers and closing slide; both validate with 0 FAIL. **Not done:** the Contact Us slide, the Executive Summit slide, the content slides' own look, the shells' theme colours, and Sheila and the dashboard pages.
 
 ### 2026-10-26 — The Sept. 2026 brand orange (#F15D22) on every deck
 
 Summary: Decks are drawn with the new CSI orange from the Sept. 2026 brand template instead of the old one.
 
-Aaron, 2026-10-26: attached "Updated Brand Presentation Sept. 2026.potx" and asked for a full multi-product deck with the branding template; tested on Austin Bank (1075) with the smaller restyle option, then "merge #62 once CI passes".
+Aaron, 2026-10-26: attached "Updated Brand Presentation Sept. 2026.potx" and asked for a full multi-product deck with the branding template; tested on 1075 with the smaller restyle option, then "merge #62 once CI passes".
 
-The template's slide 18 gives the palette: navy 00274C (unchanged), light blue 035B95, orange F15D22, gold F8971D, red EB2A2E. The pipeline's orange was F47A29. This changes the orange only: `brand.ORANGE` and the orange ramps, the literal colours inside the template shells and the five reference decks (`scripts/recolor_shells.py`, 259 literals; `--check` reports any left), and two builders (`build_mrpc_gen`, the ARS Contact slide) that wrote the old orange as their own literal and are now on `brand.ORANGE_RGB`. Light blue, gold and red are defined in `brand.py` (`CSI_LIGHT_BLUE`, `CSI_GOLD`, `CSI_RED`) but nothing uses them yet. **Not done:** the theme colours in the shells (the stock Office theme; much of the shells' fill and text follows `accent1` / `dk1`, and the new template's `dk1` is blue), the template's own cover, divider and closing layouts and its gradients, and the Sheila and dashboard pages, which keep the old orange. Austin Bank 1075 combined deck rebuilt: 67 slides as before, 0 FAIL / 35 REVIEW as before, 0 old-orange literals (126 before), and the 53 chart images are drawn in the new orange. `tests/test_brand_single_source.py` fails if a builder writes the orange itself or a shell holds a retired colour.
+The template's slide 18 gives the palette: navy 00274C (unchanged), light blue 035B95, orange F15D22, gold F8971D, red EB2A2E. The pipeline's orange was F47A29. This changes the orange only: `brand.ORANGE` and the orange ramps, the literal colours inside the template shells and the five reference decks (`scripts/recolor_shells.py`, 259 literals; `--check` reports any left), and two builders (`build_mrpc_gen`, the ARS Contact slide) that wrote the old orange as their own literal and are now on `brand.ORANGE_RGB`. Light blue, gold and red are defined in `brand.py` (`CSI_LIGHT_BLUE`, `CSI_GOLD`, `CSI_RED`) but nothing uses them yet. **Not done:** the theme colours in the shells (the stock Office theme; much of the shells' fill and text follows `accent1` / `dk1`, and the new template's `dk1` is blue), the template's own cover, divider and closing layouts and its gradients, and the Sheila and dashboard pages, which keep the old orange. 1075 combined deck rebuilt: 67 slides as before, 0 FAIL / 35 REVIEW as before, 0 old-orange literals (126 before), and the 53 chart images are drawn in the new orange. `tests/test_brand_single_source.py` fails if a builder writes the orange itself or a shell holds a retired colour.
 
 ### 2026-10-26 — Sheila's build progress: no "Full output" box, and Transaction Intelligence builds show it in their own panel
 
@@ -2984,13 +3006,13 @@ Summary: Reading a large client's ODD extract takes about a minute instead of a 
 
 Aaron, 2026-10-26: "start on oddd_optimize and metrics_gen."
 
-`scripts/oddd_optimize.py`, profiled on 1100 Rally (439 MB extract): 92 s -> 63 s, and `oddd_metrics.json` and `oddd_pack.md` are byte-identical to the old code's on 1100, on 1549 Wellworth and on 1204 First State Bank (1549 and 1204 were 10 -> 9 s and 14 -> 13 s). Two changes: the CSV read uses `dtype=object` instead of `dtype=str` (pandas 3 builds Arrow strings for the latter; 22 s of the read), and `classify_rege` maps through a dict built from the column's unique values instead of a lambda that ran once per cell (12 million calls). `metrics_gen` was profiled but not changed: its time is the per-cell accessors in `odd_rows.py`, already tuned, and the saving would come from fewer calls, not faster ones.
+`scripts/oddd_optimize.py`, profiled on 1100 (439 MB extract): 92 s -> 63 s, and `oddd_metrics.json` and `oddd_pack.md` are byte-identical to the old code's on 1100, on 1549 and on 1204 (1549 and 1204 were 10 -> 9 s and 14 -> 13 s). Two changes: the CSV read uses `dtype=object` instead of `dtype=str` (pandas 3 builds Arrow strings for the latter; 22 s of the read), and `classify_rege` maps through a dict built from the column's unique values instead of a lambda that ran once per cell (12 million calls). `metrics_gen` was profiled but not changed: its time is the per-cell accessors in `odd_rows.py`, already tuned, and the saving would come from fewer calls, not faster ones.
 
 ### 2026-10-26 — A new ARS client builds: blank path reads as MM, the P&L reads three months
 
 Summary: A new ARS client with no path recorded now builds on the Lift Matrix (MM) model instead of stopping on the template's placeholder tabs, and its Financial Performance slides now work with as few as three months of actuals.
 
-Aaron: "All new clients will be on MM revenue calculations. Also we need to work with as few as 3 months of data. Use both revenue labels also (revenue/revenues)." 1805 Texar FCU's build stopped with UNEVALUATED WORKBOOK: its `clients.md` path was `—`, so `build_month` took the SM branch and read the plain `Executive Financials` tab, the template's "Bank Name, October 2007". Its `Executive Financials MM` tab was filled in (3 months, 1 mailing, $3,943).
+Aaron: "All new clients will be on MM revenue calculations. Also we need to work with as few as 3 months of data. Use both revenue labels also (revenue/revenues)." 1805's build stopped with UNEVALUATED WORKBOOK: its `clients.md` path was `—`, so `build_month` took the SM branch and read the plain `Executive Financials` tab, the template's "Bank Name, October 2007". Its `Executive Financials MM` tab was filled in (3 months, 1 mailing, $3,943).
 - `clients.md`: 1805 is MM. Every other ARS row's path was checked against its workbook's `Executive Financials MM` tab (49 clients): all agree.
 - `build_month.read_roster`: an ARS row whose path is blank or `—` is MM. SM is recorded, never assumed, so every consumer of the path (launcher, Sheila's Lift Matrix tab, dashboards) sees it.
 - `actuals_tab.read`: the month header row needs 3 date columns, not 5, and the revenue row is found under "Total Marginal Revenue" as well as "Total Marginal Revenues".
@@ -3002,7 +3024,7 @@ under the verdict instead of only "1 FAIL, 10 REVIEW". The validator no longer r
 such as "2.15 of 4" as the impossible count "15 of 4". A Transaction Intelligence build keeps
 its own log, so its step list no longer replays the Executive Review's steps.
 
-Austin Bank's Transaction Intelligence build (2026-10-26) stopped at "1 FAIL" with nothing in
+Client 1075's Transaction Intelligence build (2026-10-26) stopped at "1 FAIL" with nothing in
 Sheila to say why; the validator's own output had it: slide 26, "mean breadth 2.15 of 4" read as
 "15 of 4". `ars_launcher.run_validator` runs the validator once and returns the verdict and the
 FAIL lines, which both build paths print as STOP lines; the count rule requires whole numbers on
@@ -3012,7 +3034,7 @@ both sides. `tests/test_impossible_count.py` pins the decimal case.
 
 Summary: On the ICS revenue charts, the dollar figure above each bar is written in full unless the
 figures would overlap, in which case every label on that chart is shortened to the $12.3K form. The
-KEMBA CU composition chart Cindy reviewed had three labels running together across twelve cohorts.
+Client 1195 composition chart Cindy reviewed had three labels running together across twelve cohorts.
 
 Aaron, 2026-10-26: "some of the column labels were overlapping. This was due to longer currency
 numbers. If labels are going to overlap we can summarize $17,200 as $17.2k, or M for millions."
@@ -3029,7 +3051,7 @@ Summary: Sheila's count of transaction files on hand now covers the same twelve 
 Transaction Intelligence build reads, ending at the month before the cycle; it had run one month
 ahead. No deck changes.
 
-Running the portfolio analysis for 1615 Cape & Coast on 2026-10-23 showed the builder's window as
+Running the portfolio analysis for 1615 on 2026-10-23 showed the builder's window as
 Oct 25 to Sep 26 (the ODD's newest month is September) while Sheila's check said Nov 25 to Oct 26 and
 reported October missing. `ars_launcher.txn_months_on_hand` now anchors on the month before the
 period, as `ti_build` does through `odd.frame_data_month`.
@@ -3072,7 +3094,7 @@ room. No figure changes; the TI cut only, no ARS deck changes. 1776, both lenses
 
 Summary: The deposits slide that sets money arriving against card money leaving now draws: it needs the
 transaction figures, and the deposits chapter now receives them the way James's v5 engine hands them on.
-1776 CoastHills: the slide drew where it was stated before. No ARS deck changes.
+1776: the slide drew where it was stated before. No ARS deck changes.
 
 v5's run passes the transaction figures to the ODD sections as `config["_txn"]`
 (`monthly_analysis/metrics.py`: `config = dict(config, _txn=txn)`), and `deposit_behaviour` reads them for
@@ -3084,7 +3106,7 @@ v5's run passes the transaction figures to the ODD sections as `config["_txn"]`
 
 Summary: The flight overlay is ported: the accounts whose balance is falling against its average,
 joined to the named competitors and providers their money already goes to. Matches James's v5 engine
-for 1776 CoastHills. With this the transaction side of every chapter is in: the Attrition chapter's two
+for 1776. With this the transaction side of every chapter is in: the Attrition chapter's two
 cross-source slides now draw. No ARS deck changes.
 
 `ti/transaction_intelligence/overlay.py` is ported unchanged; it reads the competitor rows and the
@@ -3096,7 +3118,7 @@ v5's run). v5's overlay tests rejoin `test_ti_txn_sections.py` (now whole) and
 
 Summary: The branch hotspots are ported: each branch's closure rate beside its competitor leakage, so the
 branches losing on both show together. They feed "Where we leak, by branch" and "Where we lose and where we
-leak". Matches James's v5 engine for 1776 CoastHills. No ARS deck changes.
+leak". Matches James's v5 engine for 1776. No ARS deck changes.
 
 `ti/transaction_intelligence/hotspots.py` is ported unchanged with v5's `test_hotspots.py`; it joins the
 attrition and competition figures and recomputes neither (`ti/txn_sections.hotspots`, run after the
@@ -3106,7 +3128,7 @@ stressors and before the family tables, as in v5's run). Parity: 11/11 on 1776 (
 
 Summary: The cross-source stressor count is ported: the ODD's at-risk conditions plus "banking
 elsewhere", which only the transaction file can see, counted per account. Matches James's v5 engine for
-1776 CoastHills. No ARS deck changes.
+1776. No ARS deck changes.
 
 `ti/transaction_intelligence/stressors_txn.py` is ported unchanged with v5's `test_stressors_txn.py`; it
 reads the competitor rows the competition section hands on and the ODD-side conditions, facts,
@@ -3117,7 +3139,7 @@ Parity: 10/10 on 1776 (2026-09).
 
 Summary: The "Competitor spend before closure" figures are ported: whether money paid to competitors
 climbs in the months before an account closes, against open accounts of the same tenure. Matches James's
-v5 engine for 1776 CoastHills. No ARS deck changes.
+v5 engine for 1776. No ARS deck changes.
 
 `ti/transaction_intelligence/leakage.py` is ported unchanged; it reads the competitor monthly series the
 competition section hands on and the ODD's lifecycle curve, as in v5's run (`ti/txn_sections.leakage`,
@@ -3142,7 +3164,7 @@ the label being the slide's title or close to it, and still fixes "1 accounts" a
 Summary: The Transaction Intelligence cut gains the ICS accounts chapter: the accounts the ICS
 programme opened, found in the ODD from the client's direct-mail and referral lists, against the
 rest of the book (activation, cohorts, usage, quality, closure, branches, composition, personas,
-retention). Nothing else in this repo reads ICS accounts from the ODD. Built for 1615 Cape & Coast
+retention). Nothing else in this repo reads ICS accounts from the ODD. Built for 1615
 (241 ICS accounts) in both lenses, 0 FAIL. Opt-in (RPE_TI=1); no deck changes elsewhere.
 
 v5's ICS section (`ti/monthly_analysis/ics.py`) and ICS chapter (`ti/deck/ics_slides.py`) are ported
@@ -3160,7 +3182,7 @@ pass re-parked its note over its value (1615's ICS quality slide). Parity: ICS 4
 
 Summary: The Transaction Intelligence cut gains its Attrition chapter: closure rates by branch, how
 much warning a closure gives, accounts under several stresses, new-account cohorts, where closures
-cluster, where the risk sits, attrition by group and survival by tenure. Built for 1615 Cape & Coast
+cluster, where the risk sits, attrition by group and survival by tenure. Built for 1615
 in both lenses with the Deposits chapter, 0 FAIL from the validator. Opt-in (RPE_TI=1); no ARS deck
 changes.
 
@@ -3179,7 +3201,7 @@ row: 1615's closure-hazard table ended at 7.65in on a 7.5in slide. Real build, 1
 
 Summary: The Transaction Intelligence cut has its first full chapter, Deposits: how money arrives,
 who is paid here, who stopped, income type, tax refunds, overdrafts by how members are paid, who
-banks here first. Built for 1615 Cape & Coast from its own deposits file, in both lenses, 0 FAIL
+banks here first. Built for 1615 from its own deposits file, in both lenses, 0 FAIL
 from the validator. The cut is still opt-in (RPE_TI=1); no ARS deck changes.
 
 v5's deposit-behaviour section (`ti/monthly_analysis/deposit_behaviour.py`, with the deposit streams
@@ -3203,12 +3225,12 @@ else reads it, and the morning watch leaves it alone. No deck changes.
 
 `rpe_env.INPUT_KIND_DIRS["Deposits"]`, added to `NOT_SCANNED_KINDS` so the watcher's copier and pruner
 never touch it. `ti/deposits_input.py` takes only the client's OWN file (the name must start with the
-client id): v5 at a491b5c gave 1776 the only file on disk, 1100 Rally's, and joined 0% of accounts.
+client id): v5 at a491b5c gave 1776 the only file on disk, 1100's, and joined 0% of accounts.
 The CSV is staged out of its zip once into the local cache and parsed by v5's deposits loader
 unchanged; `ti_build.py` attaches it to the config as v5's run does, and a client with no file, or a
 file that parses to nothing, is stated, never attached. The parity check attaches the rows v5's own
 run read, from v5's cache, and only when that file was the client's own. Parity with deposits: 1100
-balance 36/36 and stressors 11/11 (2026-09). 1776's v5 deposit figures were computed on Rally's file
+balance 36/36 and stressors 11/11 (2026-09). 1776's v5 deposit figures were computed on client 1100's file
 and are no reference. Test: `test_ti_deposits_input.py`.
 
 ### 2026-10-23 — Transaction Intelligence: accounts under several stresses, and balances
@@ -3251,7 +3273,7 @@ frame) are ported unchanged with v5's lifecycle tests. Parity: 18/18 on 1761 and
 
 Summary: The retention analysis is ported: which accounts are active, cooling, declining or dormant,
 survival by tenure, and the at-risk cuts behind the attrition chapter. All 34 figures match James's
-v5 engine for 1761 CapEd, 1776 CoastHills and 1100 Rally CU. No deck changes.
+v5 engine for 1761 CapEd, 1776 and 1100. No deck changes.
 
 `ti/monthly_analysis/retention.py` is ported unchanged with v5's retention tests. `ti/odd_sections.py`
 runs v5's ODD sections on the shared context, as `ti/txn_sections.py` runs the transaction ones; its
@@ -3351,7 +3373,7 @@ on 1761 (2026-10); on 1776 (2026-09) all 53 figures v5 wrote match.
 ### 2026-10-23 — Transaction Intelligence: transactions by branch, product and swipe tier, matching v5
 
 Summary: The three family tables are ported (accounts, transactions and dollars per branch, per
-product and per swipe tier). They match James's v5 engine for 1761 CapEd and 1776 CoastHills. No
+product and per swipe tier). They match James's v5 engine for 1761 CapEd and 1776. No
 deck changes.
 
 v5's run builds them from the transaction-side lens (`family_table`, already ported); the closing
@@ -3361,7 +3383,7 @@ block of its run is now `ti/txn_sections.family_tables`. Parity: 6/6 on 1761 and
 
 Summary: The relationship analysis is ported: how many channels each personal account uses, which
 travel together, what a second channel is worth, and the billers paid from the account. Every figure
-matches James's v5 engine for 1761 CapEd and 1776 CoastHills. No deck changes.
+matches James's v5 engine for 1761 CapEd and 1776. No deck changes.
 
 `ti/transaction_intelligence/relationship.py` is ported unchanged; it reads the row classification the
 financial-services section leaves behind, as in v5's run. v5's relationship tests rejoin
@@ -3382,7 +3404,7 @@ the relationship section and comes across with it.
 
 Summary: The card-behaviour analysis is ported: ticket size and intensity bands, recurring payments on
 the card, when the card is used, and how each group behaves. Every figure matches James's v5 engine
-for 1761 CapEd and 1776 CoastHills. No deck changes.
+for 1761 CapEd and 1776. No deck changes.
 
 `ti/transaction_intelligence/card_behavior.py` is ported unchanged, on the personal card base
 (`ti/txn_sections.py`). v5's `test_txn_sections.py` comes across as `test_ti_txn_sections.py` with
@@ -3419,7 +3441,7 @@ fin_category_pairs and their columns) were added to v5 after that run.
 
 Summary: The first transaction analysis is ported: the feed's shape (rows, accounts, channels, card
 spend, months, top merchants, MCC coverage). Its 31 figures match James's v5 engine exactly for
-1761 CapEd and 1776 CoastHills. No deck changes.
+1761 CapEd and 1776. No deck changes.
 
 `ti/transaction_intelligence/portfolio.py` is ported unchanged, with the v5 `core/deposits` package it
 imports a constant from (`ti/core/deposits/`, unchanged; the deposits analysis itself comes later).
@@ -3516,8 +3538,8 @@ the frame v5 computed on (`enriched.parquet`) and the same client config to the 
 and compares every key it returns with v5's `metrics.json` / `txn_metrics.json`, nested values
 included, with a float tolerance of 1e-9. Running on v5's own frame means a difference is a
 porting defect, never a newer extract. `ti/parity.py` holds the compare and `REGISTRY`, which
-each chapter's pull request extends. The account bases match on all 15 keys for 1100 Rally CU
-and 1776 CoastHills (2026-09 runs) and 1761 CapEd (2026-10). Read-only. Test: `test_ti_parity.py`.
+each chapter's pull request extends. The account bases match on all 15 keys for 1100
+and 1776 (2026-09 runs) and 1761 CapEd (2026-10). Read-only. Test: `test_ti_parity.py`.
 
 ### 2026-10-23 — The Transaction Intelligence cut finds its ARS and ICS lens groups
 
@@ -3530,7 +3552,7 @@ v5's account lenses (`ti/core/account_lenses.py`) and its ICS list join
 finds the client's newest lists where RPE files them, `Inputs/ICS Direct Mail/<id>-…` and
 `Inputs/ICS Referrals/<id>_…`, stages them for the join, and returns the lens groups; a lens
 with no accounts raises with the sentence the deck states rather than rendering empty. On
-1615 Cape & Coast (2026-10-23) the direct-mail list matched 241 of 241 rows through the ODD's
+1615 (2026-10-23) the direct-mail list matched 241 of 241 rows through the ODD's
 own hash column; no referral list is on hand yet, so the referral channel is left out, not
 shown as zero. The ICS lens groups in `ti/cut.py` are now v5's lens keys. Tests:
 `test_ti_lens.py`, `test_ti_ics_sources.py`, `test_ti_declining_lens.py`.
@@ -3545,7 +3567,7 @@ Five foundation modules of James Gilmore's ARS v5 engine are ported unchanged in
 facts), with v5's facts tests. `ti/odd.py` reads `Inputs/ODDD/<id>_ODDD.zip` through
 `rpe_env.extract_odd_csv` and detects the header row as v5 does. `ti/config.py` supplies the
 client config the analyses read: a v5-shaped file when one is supplied, else derived from
-`ars_code_tables.json`, and the build says which. The two disagree: 1615 Cape & Coast has
+`ars_code_tables.json`, and the build says which. The two disagree: 1615 has
 22,103 eligible accounts on v5's curated codes and 20,652 on the code tables' active and
 actively offered flags (same extract, 2026-10-23). `ti/PORTING.md` records the porting rules.
 Tests: `test_ti_odd.py`, `test_ti_config.py`, `test_ti_facts.py`.
@@ -3619,7 +3641,7 @@ removed. Readers never named the folder — `mrpc_weekly` and `build_cashplease`
 ### 2026-10-13 — A month that collapses in the middle of an extract is left out, not read as complete
 
 Summary: A month whose NSF/OD (or swipes or spend) collapses and then comes back is now left out of
-every comparison, the same way an unfinished trailing month already was. Marine FCU's August 2026
+every comparison, the same way an unfinished trailing month already was. Client 1539's August 2026
 NSF/OD (390 items against about 19,000) passed as complete once September was loaded, because the
 check only looked at the newest months. It is now named in the slide notes and skipped by the
 NSF/OD year-to-date tile (which reads n/a), the swipe-tier window, before/after, the Lift Matrix
@@ -3635,7 +3657,7 @@ recovering NSF/OD gaps (1529 Jan26, 1539 Aug26, 1615 Jul24, 1637 Oct-Nov25, 1748
 Dec25); the one interior spend fall that did not recover (1200 Jul24) is not flagged. Callers
 changed: `metrics_gen`, `ticket_calc`, `responder_activity`, `james_views`, `lift_values`. The
 swipe-tier caption names a gap inside its three months ("Jun-Sep 2026 (Aug left out)").
-Tests: `tests/test_month_complete.py`, nine cases on Marine's real series.
+Tests: `tests/test_month_complete.py`, nine cases on client 1539's real series.
 
 ### 2026-10-13 — The workbook-only ICS shape counts referrals, and the deck carries the workbook's ROI
 
@@ -3643,9 +3665,9 @@ Summary: An ICS deck built from the workbook alone now shows the ordinary referr
 Power of Referrals, Referral Trend, Results by Branch, with the Charts goals — because the
 workbook's "Accounts Opened via Invitation Checking System" row counts referrals. Every ICS deck
 built from a workbook now carries the workbook's own ROI and Present Value instead of a
-recalculation. KEMBA CU 1195 reads 7.17 to 1 and $6.81M, as its workbook does.
+recalculation. 1195 reads 7.17 to 1 and $6.81M, as its workbook does.
 
-Cindy's review of KEMBA's first deck. The shape shipped earlier today worded its three count
+Cindy's review of client 1195's first deck. The shape shipped earlier today worded its three count
 slides "accounts opened via ICS, not referrals", on the premise that the row was a different
 measure from a referral count (on 1776 it runs above the referral detail export, 2,575 vs 2,280).
 Aaron: "The monthly detail tab in the workbook is counting referrals in the Accounts Opened via
@@ -3668,7 +3690,7 @@ column of the tab with the expense and profit-to-date rows, and `build_ics_gen` 
 like Program Results by Month Opened), placed after the education slides and before Questions &
 Discussion so `assemble_combined` keeps the pages inside the ICS section; the notes carry the
 program-to-date sums across all cohorts. A sheet without the block (a VIP pull not re-extracted)
-gets no appendix. KEMBA's 46 cohorts make five pages.
+gets no appendix. Client 1195's 46 cohorts make five pages.
 
 ### 2026-10-15 — Sheila's ARS dot is readable in dark mode
 
@@ -3682,7 +3704,7 @@ blue the Sent chip already uses there. The header, buttons and the other three d
 ### 2026-10-15 — ICS for every client with a direct mail list: 36 clients added
 
 Summary: Every client with a 2026.10 direct mail list is now an ICS client in Sheila: 17 ARS
-clients gain an ICS section and 19 clients join as ICS only, 1657 Marine Credit Union among them.
+clients gain an ICS section and 19 clients join as ICS only, 1657 among them.
 Those with a current ICS workbook build the workbook-only ICS section with the Direct Mail slide;
 the rest build no ICS section until a current workbook or a referral source lands, and Sheila
 says which.
@@ -3695,9 +3717,9 @@ row reads ICS; 1002, 1514, 1555, 1710, 1731, 1736, 1743, 1764, 1774, 1782, 1796,
 clients. Workbook-only builds are on offer for 1542, 1680, 1746, 1759, 1800, 1710, 1808, 1816 and
 1826, which have 2026.10 workbooks; none of the 36 has a VIP sheet or referral export.
 
-### 2026-10-15 — WesBanco's and Rosedale's sheets re-extracted from their 2026.10 workbooks; the extractor keeps a sheet's mystery-shop block
+### 2026-10-15 — client 1632's and client 1738's sheets re-extracted from their 2026.10 workbooks; the extractor keeps a sheet's mystery-shop block
 
-Summary: WesBanco 1632 and Rosedale Bank 1738 now carry their October ICS workbooks' figures,
+Summary: 1632 and 1738 now carry their October ICS workbooks' figures,
 so their next decks show the full ICS section with the current workbook. The quarterly extractor
 no longer writes its mystery-shop placeholder over a sheet.
 
@@ -3733,9 +3755,9 @@ back to January of the prior year no longer shows n/a. The tile reads "Spend YoY
 like" and compares the months of this year to date that the prior year also carries, with the
 caption naming them ("Feb–Sep 25 → Feb–Sep 26"). A full January-to-date pair is still used first.
 
-"For Brooks Bank how do we have NSF YoY but not Debit card spend?" (Aaron, 2026-10-15). The NSF/OD
+"For client 1537 how do we have NSF YoY but not Debit card spend?" (Aaron, 2026-10-15). The NSF/OD
 tile reads the ODD extract, which carries every month from July 2023; the spend tile reads the
-workbook's Key Trends, which for Brooks start in February 2025, so Jan–Sep 25 had no January and
+workbook's Key Trends, which for client 1537 start in February 2025, so Jan–Sep 25 had no January and
 the rule of 2026-10-12 (every month of both windows complete, else n/a) left the tile empty while
 the opt-in Debit Spend per Cardholder slide beside it already compared Feb–Sep like for like.
 `build_ars_gen._spend_like_for_like` takes the longest run of months ending at the last complete
@@ -3748,7 +3770,7 @@ window was used and why; fewer than three matching months still reads n/a. Same 
 Summary: On Responder Activity: Before vs After (Mean) and Before vs After by Offer, the pair
 of charts now spans the slide instead of sitting narrow in the middle.
 
-"Both charts could be wider on this slide" and "and this one" (Aaron, 2026-10-15, Brooks Bank).
+"Both charts could be wider on this slide" and "and this one" (Aaron, 2026-10-15, client 1537).
 The picture box was already 11.3in wide; the empty space was inside the image — `charts_gen`
 drew both pairs at a 2639x1003 canvas with a legend above the panels and letterboxed the tight
 crop into it, so the panels filled about two thirds of the box. `DIM` image10 / image31 are now
@@ -3759,11 +3781,11 @@ and the box ends above the caption. The ARS shell carries the rule (its placehol
 squarer, so it sits at 10.52 x 4.0) and the layout baseline was re-snapshotted for those two
 slides. `tests/test_slide_geometry.py` pins the rule.
 
-### 2026-10-15 — A prior-period ICS workbook is stamped with its data month, and Brooks Bank's onsite deck
+### 2026-10-15 — A prior-period ICS workbook is stamped with its data month, and client 1537's onsite deck
 
 Summary: When an ICS deck is built with a workbook older than its period (the opt-in
 `ICS_ALLOW_STALE_WORKBOOK` override), the workbook slides now carry the workbook's data month
-("PTD · August 2026" for a September workbook) rather than the workbook's file period. Brooks
+("PTD · August 2026" for a September workbook) rather than the workbook's file period. Client 1537
 Bank's 2026.10 deck was rebuilt that way for the 2026-10-16 onsite review, with the September
 ICS workbook re-extracted so it carries today's fixes.
 
@@ -3771,7 +3793,7 @@ ICS workbook re-extracted so it carries today's fixes.
 we've built since September was produced" (Aaron, 2026-10-15). `ics_workbook_extract` now reads
 the Monthly Detail banner ("August 2026 Data") into `meta.workbook_month` on `--write`, and
 `build_ics_gen`'s override prefers it to `_period_label(workbook period)`, which would have
-stamped August's figures "September 2026". Brooks' VIP sheet was re-extracted from its 2026.09
+stamped August's figures "September 2026". Client 1537' VIP sheet was re-extracted from its 2026.09
 workbook (a backup is in `Build Artifacts/vip_backups/`): twelve cohorts, the workbook's present
 value, the program-to-date benchmark and the full Monthly Detail, referrals untouched. The deck
 was built through the launcher with the override and `RPE_SPEND_SLIDES=1`, as the 2026-10-12
@@ -3804,9 +3826,9 @@ and the Program Results by Month Opened table show the newest twelve cohorts and
 Financial Summary reads "Referral Fees to Date" and "Acquisition Cost"; and Comparisons uses the
 workbook's Program to Date row.
 
-The rest of Cindy's review of KEMBA 1195, decided with Aaron step by step (2026-10-13). (1) "This
+The rest of Cindy's review of 1195, decided with Aaron step by step (2026-10-13). (1) "This
 is YTD data - labeled as PTD. PTD is $573,936.31": the tiles summed `monthly_detail`, the newest
-nine cohorts ($11,044), beside an all-cohort account count — and CoastHills 1776's September deck
+nine cohorts ($11,044), beside an all-cohort account count — and 1776's September deck
 shipped the same way ($26,570 "Interchange PTD" beside 2,575 accounts and a $328,420 profit
 contribution). `build_ics_gen` now reads the tiles from the sheet's revenue components
 (`revenue.components`, every cohort; `revenue.total` for profit contribution) and names the window
@@ -3833,7 +3855,7 @@ until the quarterly step re-runs. `tests/test_ics_local_sheet.py` pins each.
 
 ### 2026-10-13 — An ODD extract the share refuses as a zip is landed as its ODD member alone
 
-Summary: FedChoice FCU 1815's October ODD extract is now in Inputs. The share had been silently
+Summary: 1815's October ODD extract is now in Inputs. The share had been silently
 deleting the zipped extract because of the monthly transaction file packed beside the ODD, so the
 morning copy failed three times while Inputs kept September's. The copier now re-lands such an
 extract as a zip of the ODD member alone, which every deck reads, and says so in the report.
@@ -3859,10 +3881,10 @@ guard rather than retried daily. 1815's October extract was landed this way by h
 Summary: An ICS client with the period's ICS workbook but no VIP sheet and no referral detail
 file now gets a deck. Its three count slides show accounts opened via the Invitation Checking
 System, from the workbook, and every title, label, caption and note says accounts opened, not
-referrals. KEMBA CU 1195 is the first.
+referrals. 1195 is the first.
 
 "Add a workbook-only ICS shape that draws the opening counts from Monthly Detail and the branch
-tab, labelled as accounts opened" (Aaron, 2026-10-13). The two counts differ: on 1776 CoastHills,
+tab, labelled as accounts opened" (Aaron, 2026-10-13). The two counts differ: on 1776,
 the one client with both on file, the workbook's accounts opened run above the referral file every
 month (Aug 26: 128 vs 124; program to date 2,575 vs 2,280), so a workbook figure is never put on a
 slide titled referrals. `ics_local_sheet.available` returns the shape `workbook-only` when the
@@ -3888,14 +3910,14 @@ instead of a referral file. The Charts Goals tab is now found with its name stri
 " Goals"). `tests/test_ics_local_sheet.py` pins the shape, the counts, the branch table, the
 fallbacks, the incomplete month, the deck wording and the build_month log line.
 
-### 2026-10-13 — 1195 KEMBA CU joins the roster as ICS only (Jordan Berkowitz)
+### 2026-10-13 — 1195 joins the roster as ICS only (Jordan Berkowitz)
 
-Summary: KEMBA CU now appears in Sheila's list as an ICS client. Its 2026.10 ICS workbook and
+Summary: Client 1195 now appears in Sheila's list as an ICS client. Its 2026.10 ICS workbook and
 Charts workbook are on file, but there is no VIP ICS sheet and no referral detail file yet, so the
 deck does not build until one lands.
 
-`clients.md` ICS-only table (Aaron: "1195 Kemba should be added for Jordan. They have ILS and ICS";
-"Kemba is listed as KEMBA CU"). ILS has no monthly deck. No ARS, per the Velocity export and Aaron's
+`clients.md` ICS-only table (Aaron: "1195 should be added for Jordan. They have ILS and ICS";
+"Client 1195 is listed as client 1195"). ILS has no monthly deck. No ARS, per the Velocity export and Aaron's
 2026-09-15 confirmation.
 
 ### 2026-10-13 — The watchdog no longer counts "no stuck process" as one blank process
@@ -3948,7 +3970,7 @@ Summary: An ODD extract a CSM copies straight into Inputs (one that never crosse
 counts as current when the member file's own pull stamp names this cycle, instead of reading as
 "previous month" until the share holds a copy.
 
-1509 Texas Bay's October extract came by email and Aaron copied it into `Inputs/ODDD/` on
+1509's October extract came by email and Aaron copied it into `Inputs/ODDD/` on
 2026-10-13; Sheila still said "ODD extract: previous month; no 2026.10 extract at source" ("I just
 copied their ODD to the ODD inputs folder before hitting check again. I think something isn't
 working"). The share had no copy and the watch no record, so nothing vouched for the file — but the
@@ -3996,7 +4018,7 @@ computed with the list, never against the share. `tests/test_ars_launcher_web.py
 Summary: The ODD and Workbook Issues page, the CSM Data Gaps page and Sheila's Data Issues tab no
 longer count a DCO or an MRPCPM analysis dropped into the ARS Workbooks folder as an ARS workbook.
 
-Marine FCU's and Texas Bay's October DCOs (and Marine's MRPCPM analysis) were copied into
+Client 1539's and client 1509's October DCOs (and client 1539's MRPCPM analysis) were copied into
 `Inputs/ARS Workbooks/` by hand on the morning of 2026-10-13; `gaps_matrix.kind_files` globbed
 `<id>-*` in the kind folder and took the DCO for an October workbook, so both clients' real "no
 2026.10 ARS workbook" blocker vanished from the refreshed pages. `common.KIND_TOKEN` /
@@ -4010,16 +4032,16 @@ Summary: Sheila and the delivery dashboard no longer call a client's ODD extract
 month" when the share no longer holds the file the 08:00 watch copied for this period. The
 watch's own landing record now vouches for the copy when the size matches.
 
-1539 Marine FCU's 2026.10 extract landed in Aaron's folder on 2026-10-06, the watch copied it,
+1539's 2026.10 extract landed in Aaron's folder on 2026-10-06, the watch copied it,
 and by 2026-10-13 the file was gone from the share; Sheila read the copy (the same 65,794,434
 bytes) as "previous month (2026-10-06); no 2026.10 extract at source" and stopped the build
 (Aaron, 2026-10-13: "I think the file checker in Sheila isn't checking the share, because
-Marine has those files"). It was checking the share; the share had changed. `deck_status.watch_landing`
+Client 1539 has those files"). It was checking the share; the share had changed. `deck_status.watch_landing`
 reads `source_watch.json` for an ODDD record of that client and period, and `requirements`
 reports the copy PRESENT with "the 2026.10 extract the watch copied on 2026-10-06, since removed
 from the share" when the sizes agree. A record of a different file, a damaged inventory or no
 inventory vouches for nothing, so the stale rule is otherwise unchanged. `tests/test_deck_status.py`
-pins it. The ARS workbook stop was right: no 2026.10 Marine workbook has landed.
+pins it. The ARS workbook stop was right: no 2026.10 client 1539 workbook has landed.
 
 ### 2026-10-12 — CashPlease rides on every Sheila deck of a client who ships it as a section
 
@@ -4029,7 +4051,7 @@ ARS + CP" for those clients and the deck is tagged ARS-CP; the checks list says 
 the deck" or why it was left out.
 
 "Add the CashPlease slides into Sheila decks" (Aaron, 2026-10-12). Until now CashPlease joined a
-launcher build only with `--combined`, so a CSM who chose "ARS only" for 1192 Ascend, 1681 First
+launcher build only with `--combined`, so a CSM who chose "ARS only" for 1192, 1681 First
 Financial or any other ARS-CP client shipped a deck with no CashPlease section, and nothing on
 the page said so. `ars_launcher.build_programs` is the one place a build's program list is made:
 ARS, plus CP when `cashplease_availability` says the roster ships it as a section and the weekly
@@ -4043,18 +4065,18 @@ follow Overall Debit Swipes & Spend when a build asks for them (`RPE_SPEND_SLIDE
 compare the months of this year to date that the prior year also carries, so a client whose series
 is too short for the YTD tile still gets a true year-on-year read.
 
-Aaron, 2026-10-12: "Let's look at the debit card spend trend for Brooks Bank. The YoY says we don't
+Aaron, 2026-10-12: "Let's look at the debit card spend trend for client 1537. The YoY says we don't
 have enough data. How are they trending on spend per cardholder? how are they trending on spend per
 eligible account? Is there a good story we can tell there?" and then "add the new debit card spend
-slides to the Brooks deck. We may include those permanently."
+slides to the client 1537 deck. We may include those permanently."
 
-Brooks Bank's workbook series starts in February 2025, so the Jan–Sep windows cannot be matched
+Client 1537's workbook series starts in February 2025, so the Jan–Sep windows cannot be matched
 and the Spend YTD YoY tile reads n/a — correctly. `spend_trend.windows` finds the months both years
-share (Feb–Sep for Brooks; Jan–Sep for a full series; nothing, stated, for a series with no
+share (Feb–Sep for client 1537; Jan–Sep for a full series; nothing, stated, for a series with no
 prior-year month) and `spend_trend.compare` averages each window. Slide 1 is the workbook's monthly
-spend over accounts with a card — the figure to quote (Brooks: $1,690 to $1,832 a month, +8.4%, on a
+spend over accounts with a card — the figure to quote (Client 1537: $1,690 to $1,832 a month, +8.4%, on a
 flat card base). Slide 2 reads the ODD's per-account monthly Sig $ + PIN $ for the shape: cards in
-use (+10.6% for Brooks), spend per card in use (+4.8%) and spend per ARS-eligible account open in the
+use (+10.6% for client 1537), spend per card in use (+4.8%) and spend per ARS-eligible account open in the
 month (+4.9%). The ODD is today's book, so earlier months are understated and the notes say so.
 Wording follows the +/-2% band; every number on both slides comes from `spend_trend`, with the
 month-by-month table in the notes. `tests/test_spend_trend.py` pins the windows, the averages, the
@@ -4064,10 +4086,10 @@ the monthly build and the golden deck are unchanged until the default is flipped
 ### 2026-10-12 — build_month builds a CashPlease section for the clients whose roster row says so
 
 Summary: The monthly driver now adds the CashPlease slides to a client's deck when the CashPlease
-roster says they ship as a section (WesBanco and Altamaha as ICS-CP, Marine as ARS-ICS-MRPC-CP),
+roster says they ship as a section (Client 1632 and client 1734 as ICS-CP, client 1539 as ARS-ICS-MRPC-CP),
 instead of building the deck without them.
 
-Found while building the standalone decks (Aaron, 2026-10-12): 1632 WesBanco and 1734 Altamaha came
+Found while building the standalone decks (Aaron, 2026-10-12): 1632 and 1734 came
 out as plain ICS decks. `read_roster` read the Active, MRPC-only and ICS-only tables and nothing read
 the CashPlease roster's "Ships as" column, so `build_cashplease_section` was never reached for
 anyone; only the launcher (through `cashplease_availability`) ever added a CashPlease section. The
@@ -4099,8 +4121,8 @@ share's folders only for a client the list does not name.
 Aaron, 2026-10-12: "point the dashboard CSM at the Client CSM List."
 
 The share came first until now, and the share is where the data team files reports, not where
-clients are assigned: after Gregg Miller left on 2026-10-02, 1811 Dutch Point, 1816 Beginnings CU
-and 1817 The County FCU were still being filed under his folder, so the page listed him as their
+clients are assigned: after Gregg Miller left on 2026-10-02, 1811, 1816
+and 1817 were still being filed under his folder, so the page listed him as their
 CSM ten days after the list had reassigned them. `refresh_performance_dashboard.csm_list` reads
 the list once; `csm_assignments` takes it first, then the share (or its last answer, off the
 VPN), then the CashPlease roster column in clients.md, then the settings record, else Unassigned
@@ -4161,20 +4183,20 @@ year earlier, in `build_ars_gen`; the notes carry both sums in $M, and a series 
 hold every month of both windows reads n/a. The two YoY tiles on a deck now use one convention.
 
 Client-facing effect, every ARS deck: the NSF/OD and Spend YoY tiles' percentages, labels and
-captions change; the charts and the other tiles do not. On True Sky the single-month NSF/OD
+captions change; the charts and the other tiles do not. On client 1676 the single-month NSF/OD
 figure was -2%; year to date it is -8%.
 
 ### 2026-10-12 — One program-to-date profitability ratio on every slide that states it
 
 Summary: The ARS section divider, the overview bullets and the ARS Financial Performance P&L could
-print different profitability ratios from the same figures (True Sky: 2.1 : 1 and 2.2 : 1). Every
+print different profitability ratios from the same figures (Client 1676: 2.1 : 1 and 2.2 : 1). Every
 slide now prints the one unrounded quotient the same way, and the gate fails a deck whose slides
 disagree.
 
-Aaron, 2026-10-12: "Profitability disagrees on True Sky between ARS Financial Performance and the
+Aaron, 2026-10-12: "Profitability disagrees on client 1676 between ARS Financial Performance and the
 ARS segment slide."
 
-True Sky's program-to-date revenue is $2,026,429 against $941,929 of fees: 2.1513 : 1. The
+Client 1676's program-to-date revenue is $2,026,429 against $941,929 of fees: 2.1513 : 1. The
 extractors (`extract_base_gen`, `base_tab_extract`) stored `profitability` rounded to two
 decimals, 2.15, and the slides that print that value formatted it to one decimal —
 `f"{2.15:.1f}"` is "2.1", because the float is 2.1499… The P&L formatted the unrounded quotient
@@ -4197,13 +4219,13 @@ against 2.2 : 1 on the P&L.
 - `validate_deck.ptd_ratio_findings` (standing rule: add the check that would have caught it)
   reads every place a deck states the program-to-date ratio — the P&L's Profitability row, last
   column; the divider stat labelled "revenue to fees, program to date"; any "N.N : 1
-  profitability" sentence — and FAILs when they are not one string. The shipped True Sky deck
+  profitability" sentence — and FAILs when they are not one string. The shipped client 1676 deck
   fails it; the month and year-to-date columns are not mistaken for the program figure.
-- `tests/test_ptd_ratio.py` pins the double-rounding trap on True Sky's own numbers, the
+- `tests/test_ptd_ratio.py` pins the double-rounding trap on client 1676's own numbers, the
   formatter, the extractor change, the divider's source and the gate check.
 
 Client-facing effect: a divider or bullet ratio moves by 0.1 for any client whose quotient sits
-on a rounding boundary (True Sky 2.1 → 2.2 : 1); the P&L figure is unchanged. True Sky's 2026.10
+on a rounding boundary (Client 1676 2.1 → 2.2 : 1); the P&L figure is unchanged. Client 1676's 2026.10
 deck was rebuilt.
 
 ### 2026-10-08 — Deck assembly is about 2.5 times faster on a large client
@@ -4212,7 +4234,7 @@ Summary: Assembling a large client's ARS deck takes about 1.5 minutes instead of
 
 Aaron, 2026-10-08: "continue to work on optimizations for presentation creation."
 
-Profiled `build_ars_gen` on 1100 Rally (439 MB ODD extract): 216.8 s before, 88.4 s after, and the deck's text,
+Profiled `build_ars_gen` on 1100 (439 MB ODD extract): 216.8 s before, 88.4 s after, and the deck's text,
 tables, notes and shape geometry compare identical (1,019 items). Four changes:
 - `rpe_env.extract_odd_csv` unzips a given ODD once per process. `build_ars_gen`, Product Mix and Excluded
   Accounts each unzipped the same 2 GB member (about 21 s each).
@@ -4230,7 +4252,7 @@ SM path, with exactly the same figures, so builds start sooner.
 Aaron, 2026-10-08: "continue to work on optimizations for presentation creation."
 
 `base_tab_extract.py` (SM clients) read the workbook cell by cell through openpyxl's read-only mode,
-which streams the sheet from the top on every `ws.cell(r, c)` call. Profiled on 1038 Sugar River:
+which streams the sheet from the top on every `ws.cell(r, c)` call. Profiled on 1038:
 2.7 million cells parsed to read a few hundred. `build/ars_pipeline/xl_cache.py` reads each sheet once
 into rows and serves the same cell, `max_row`, `max_column` and `iter_rows` calls from them;
 `base_tab_extract`, `extract_base_gen` and `extract_lift` use it. Output checked byte-for-byte
@@ -4240,7 +4262,7 @@ already 3 to 4 seconds. No figure on any slide moves.
 ### 2026-10-08 — The all-clients ICS referrals query stops at the last completed month
 
 Summary: The all-clients ICS referrals query now returns referrals only through the end of the last
-completed month, and WesBanco's ICS launch (November 2025) is recorded in clients.md.
+completed month, and client 1632's ICS launch (November 2025) is recorded in clients.md.
 
 Aaron, 2026-10-08: "I need the query to run only through the end of the last completed month."
 
@@ -4251,7 +4273,7 @@ is not capped. A capped run does not remove later referrals already merged into 
 (the merge only adds and replaces), and the launcher runs the released copy, so this takes effect
 at the next release.
 
-Found while checking 1632 WesBanco: the all-clients pull held no referral issued before the November
+Found while checking 1632: the all-clients pull held no referral issued before the November
 2025 launch, so the query needed no launch bound. The per-client query that undercounted (2,333
 against the view's 2,482 and VIP's 2,472) was a hand-run query, replaced by a rewrite that returns
 2,482. The launch month is recorded on the 1632 row of `clients.md`.
@@ -4305,7 +4327,7 @@ Free personal account cannot protect a branch.
 ### 2026-10-07 — The monthly driver can assemble a combined deck with no ARS section
 
 Summary: `build_month` can now build a two-program deck for a client that has no ARS — the
-first such client is 1439 Horizon Bank NA (ICS + MRPC). It used to stop with an error before the
+first such client is 1439 (ICS + MRPC). It used to stop with an error before the
 assembler ran.
 
 Found while preparing the 1439 build (Aaron, 2026-10-07: "build the 1439 deck once the sheets
@@ -4375,7 +4397,7 @@ processes (one, two, none); the single-process case failed against the old scrip
 Summary: The Debit Card Penetration and New Checking Balances slides compared open accounts with the book but
 counted closed accounts among the new ones, which made new accounts look worse. They now compare open with open.
 
-First State Bank's Debit Card Penetration slide read 67.0% for new checking against 78.2% for the book while its
+Client 1204's Debit Card Penetration slide read 67.0% for new checking against 78.2% for the book while its
 12-Month Eligible Take Rate slide read 76.3% for the same new accounts (Aaron, 2026-10-07). `metrics_gen` built
 the new-checking group from every personal checking account opened in the window, closed or charged-off ones
 included, and 119 of the 990 were closed. A closed account's current-state fields are blank, so it read as no
@@ -4387,7 +4409,7 @@ the balance and funded-share figures that cite them. The October decks were rebu
 
 ### 2026-10-07 — CashPlease client 1825 has a full name
 
-Summary: The CashPlease tab for client 1825 now reads as "Mutual Savings Association" instead of the cut-off
+Summary: The CashPlease tab for client 1825 now reads as "Client 1825" instead of the cut-off
 "Mutual Savings Associatio".
 
 The CashPlease workbook caps sheet names at 30 characters, so 1825's tab is `1825-Mutual Savings Associatio`.
@@ -4401,24 +4423,24 @@ CashPlease roster, so no deck changes today; the entry is there for when it is.
 Summary: The MRPC Revenue by Month and Revenue by Year slides now run through August 2026 for every client in
 Accounting's new MRPC Revenue workbook, instead of stopping at May.
 
-The VIP revenue dashboard trails the rest of the program: Austin Bank's series ended May 2026 in an October deck,
+The VIP revenue dashboard trails the rest of the program: Client 1075's series ended May 2026 in an October deck,
 and VIP MRPC revenue is stale for every client (Aaron, 2026-10-06). Accounting's `Inputs/MRPC Analyses/MRPC
 Revenue.xlsx` carries April to August 2026 per client. `mrpc_revenue_file` (read by `build_mrpc_gen` before
 `complete_series`) keeps VIP's months before the workbook's first month, takes the workbook's from there on, and
 cuts the result to the last 12 months, which is what the Avg Monthly and Trailing-12 tiles say they are. The
 "<year> YTD" bar on Revenue by Year is recomputed from the extended series (VIP's own YTD is exactly the sum of its
-months), so the projection's YTD and monthly series end on the same month, and life-of-program (the prior years plus the YTD) moves by the same amount, so VIP's and Accounting's figures for a month are never both counted (Aaron: the two do not stack; Accounting's is used). Austin Bank's life-of-program goes from $2,385,808 to $2,490,234. `complete_series` judges the extended
+months), so the projection's YTD and monthly series end on the same month, and life-of-program (the prior years plus the YTD) moves by the same amount, so VIP's and Accounting's figures for a month are never both counted (Aaron: the two do not stack; Accounting's is used). Client 1075's life-of-program goes from $2,385,808 to $2,490,234. `complete_series` judges the extended
 months against the workbook's date, not the VIP pull date, which predates them. A client the workbook does not list
-is unchanged. Months at about twice the series median would be shown as the workbook states them and named in the notes of both revenue slides. Accounting's first file did have two: Austin Bank's May at $66,606 and Isabella Bank's April and July at about double. Accounting sent a corrected file on 2026-10-07 (MRPC Revenue Shares April-August.xlsx, installed as MRPC Revenue.xlsx) with Austin's May at $33,302.75, VIP's own figure, and Isabella's months fixed, so nothing is called out now and Austin's projected 2026 is not inflated. The corrected file has title rows above its header and a second sheet of customer refunds, so the reader takes the sheet named Sheet1 and the row that starts "Client". The workbook lives with the MRPCPM analyses but has no
+is unchanged. Months at about twice the series median would be shown as the workbook states them and named in the notes of both revenue slides. Accounting's first file did have two: Client 1075's May at $66,606 and client 1554's April and July at about double. Accounting sent a corrected file on 2026-10-07 (MRPC Revenue Shares April-August.xlsx, installed as MRPC Revenue.xlsx) with client 1075's May at $33,302.75, VIP's own figure, and client 1554's months fixed, so nothing is called out now and client 1075's projected 2026 is not inflated. The corrected file has title rows above its header and a second sheet of customer refunds, so the reader takes the sheet named Sheet1 and the row that starts "Client". The workbook lives with the MRPCPM analyses but has no
 `<id>-<period>` in its name, so the daily prune leaves it alone.
 
 ### 2026-10-06 — The money cross-check accepts a one-dollar rounding difference
 
 Summary: The validation gate no longer fails a correct deck because the P&L's program-to-date total is
-one dollar away from the extract's rounding. Rally CU's October deck was rejected on it and now passes.
+one dollar away from the extract's rounding. Client 1100's October deck was rejected on it and now passes.
 
 `validate_deck.extract_findings` requires each headline money figure from `base_extract.json` to appear in
-the deck. Rally CU's ARS Financial Performance table states program-to-date revenue as the sum of its own
+the deck. Client 1100's ARS Financial Performance table states program-to-date revenue as the sum of its own
 rounded lines, $35,733,424, while the extract's unrounded total is 35,733,424.51, which rounds to
 $35,733,425: one figure, two correct renderings, and the check accepted only one (Aaron, 2026-10-06; the
 build was rejected with 1 FAIL and delivered after the check was corrected). A dollar either side of the
@@ -4430,7 +4452,7 @@ changed: rounding it to the extract's figure would stop its lines adding up.
 Summary: If a build is killed or crashes, the next build of that client now takes over at once instead
 of being refused for up to three hours with "Someone is already building this client".
 
-Austin Bank and Sugar River Bank could not be rebuilt after a build was stopped, because the build's
+Client 1075 and client 1038 could not be rebuilt after a build was stopped, because the build's
 `.launcher.lock` stayed behind and only expired after `LOCK_STALE_HOURS` (3). The lock now records the
 holder's machine and process (`host H, pid N, started T`). `lock()` takes over immediately when the lock
 names THIS machine and that process is gone (`_holder_is_gone`); the start time is compared too, so a
@@ -4439,7 +4461,7 @@ no process on it, is judged by its age as before, and a live holder still stops 
 process check uses `OpenProcess` / `GetExitCodeProcess` on Windows and never `os.kill`, which would
 terminate the process there.
 
-### 2026-10-06 — Slide fixes from the Austin Bank 2026.10 review
+### 2026-10-06 — Slide fixes from the client 1075 2026.10 review
 
 Summary: Four slide corrections. Product Mix and Excluded Accounts now show the same smaller callout
 subtext; the Business take-rate slide hides a Historical Take Rate that has nothing behind it; a month
@@ -4452,7 +4474,7 @@ All four from Aaron's review of the 1075 deck (2026-10-06).
   now keep the smaller size: `shapes.tile(small_label=True)` names the label and
   `restyle_fonts.SMALL_TILE_LABEL` leaves it alone. Every other tile is unchanged. STYLE.md lists the
   exception.
-- **Business Historical Take Rate.** It read 0.0% because Austin has no ARS-eligible business accounts:
+- **Business Historical Take Rate.** It read 0.0% because client 1075 has no ARS-eligible business accounts:
   the rate was 0 / 0, not zero. `shapes.drop_kpi_tile` removes that tile and spreads the other three
   evenly; the notes already say no business account is eligible and now say no historical rate is shown.
   A client with eligible business accounts is unchanged.
@@ -4471,13 +4493,13 @@ Summary: ARS decks for October were failing the validation gate and could not re
 "PTD · September 2026" pill now widens to fit its text, and a P&L with many cost lines now fits
 above the logo band.
 
-All three October builds (1075 Austin Bank, 1204 First State Bank - Michigan, 1537 Brooks Bank)
+All three October builds (1075, 1204, 1537)
 failed with 4 to 5 FAILs (Aaron, 2026-10-06). Two causes. (1) The upper-right pill is 2.35 in wide,
 sized for "PTD · June 2026"; "PTD · September 2026" needs 2.50 in at 16 pt and wrapped onto the
 slide title on four slides (the "September 2026 Data" pill on a fifth). `shapes.widen_pill_to_text`
 now widens any one-line pill in that corner to its measured text, right edge fixed, and
 `build_ars_gen` runs it over every slide before the layout pass. Every deck whose data month is
-September needed it. (2) Austin Bank carries nine cost lines, so the P&L table at a fixed 0.46 in
+September needed it. (2) client 1075 carries nine cost lines, so the P&L table at a fixed 0.46 in
 row height ended at 8.15 in on a 7.5 in slide. `pnl_slide` now tightens the row height to the room
 above the logo band, never below `ROW_MIN` (one 16 pt line plus the cell margins), and leaves a
 short table at 0.46 in as before.
@@ -4488,7 +4510,7 @@ Summary: Sheila and Build ARS Deck now run from a local copy of the launcher cod
 network share, so builds no longer crawl or hang on file lookups. The first launch after each
 release copies the code, which takes under a minute.
 
-Austin Bank's 2026.10 combined build ran for over an hour and never finished (Aaron, 2026-10-06).
+Client 1075's 2026.10 combined build ran for over an hour and never finished (Aaron, 2026-10-06).
 A stack trace showed the build inside `import summit_slide`, and a file lookup on the share costs
 about 50 ms when the file is not there, which Python does constantly while importing; the same
 build ran from a local checkout in about three minutes. `runtime.cmd` already put Python on each PC;
@@ -4531,7 +4553,7 @@ Summary: The 08:00 source check now copies DCOs, workbooks and analyses into `In
 before any ODD extract, and the extracts smallest first. A new workbook is on hand minutes
 into the run instead of behind a month of extracts.
 
-Aaron, 2026-10-05: "I see Austin Bank and Sugar River in the source but not inputs."
+Aaron, 2026-10-05: "I see client 1075 and client 1038 in the source but not inputs."
 
 The copy went by kind — DCO, then ODDD, then Workbook — so on 2026-10-05 about 2 GB of
 October ODD extracts for all five books stood between the start of the copy and the seven
@@ -4554,7 +4576,7 @@ left. Gregg now holds nothing.
 
 Aaron, 2026-10-05: "I think those clients are inactive. Label them as Unassigned."
 
-1088, 1092 Premier Bank, 1119, 1122, 1139, 1447, 1455 and 1664. Their `csm_source` says why —
+1088, 1092, 1119, 1122, 1139, 1447, 1455 and 1664. Their `csm_source` says why —
 left off the reassignment sheet, believed inactive — so the label is not mistaken later for a
 CSM nobody recognises.
 
@@ -4658,8 +4680,8 @@ from heading slides"; "if we have just one fee line, we don't need that and a to
 
 - **`shapes.data_logo`** is the one placement, because the box was stated in six slide modules
   and four builders. The logo is FITTED and centred in the 1.70 x 0.54 box, never stamped at
-  the box's size: client logos run 1.50 to 8.77 wide-to-tall, so Marine comes out 1.70 x 0.52
-  and Wellworth 1.70 x 0.19. Cropped to its ink first; a client with no logo, or an unreadable
+  the box's size: client logos run 1.50 to 8.77 wide-to-tall, so client 1539 comes out 1.70 x 0.52
+  and client 1549 1.70 x 0.19. Cropped to its ink first; a client with no logo, or an unreadable
   one, falls back to the CSI | Velocity lockup and never fails a build. Wired into the ARS
   branding pass (which re-stamps every data slide, so it covers the slide modules too), the
   ICS builder and the CashPlease builder. Section dividers keep the lockup top-left.
@@ -4672,7 +4694,7 @@ from heading slides"; "if we have just one fee line, we don't need that and a to
   slides.
 - **No "SECTION" kicker** on the dividers: the slide is full-bleed navy with the section name
   at 52 pt, so a label announcing that it is a section said nothing.
-- **A lone fee line is its own total.** Marine carries only a Respondent Fee, so the itemised
+- **A lone fee line is its own total.** Client 1539 carries only a Respondent Fee, so the itemised
   row and Total costs were the same three figures twice. The surviving row keeps the fee's
   NAME, which "Total costs" never said, and is styled as the total; two or more lines still
   get a total row to add them up. The notes read both kinds, or a one-fee client would have
@@ -4695,9 +4717,9 @@ them interim, the rest permanent.
   `rpe_env.client_outputs` reads to file a deck and `rpe_env.csm_contact` reads to draw the
   Contact card, so this one column moves both. The previous file is in
   `Build Artifacts/csm-reassignment/`.
-- `clients.md`: the CashPlease roster's CSM column for 1526 Create CU and 1652 Security CU.
-- **Six clients build decks**: 1147 Sutton, 1487 Orsa CU, 1526 Create CU, 1637 Ouachita Valley
-  FCU and 1652 Security CU to Max Willett; 1156 BancFirst to James Gilmore.
+- `clients.md`: the CashPlease roster's CSM column for 1526 and 1652.
+- **Six clients build decks**: 1147, 1487, 1526, 1637 Valley
+  FCU and 1652 to Max Willett; 1156 to James Gilmore.
 - `CSM Contacts.csv`: a row for Max Willett, from his signature block. **Five builds were
   blocked without it** — the Contact card is the managing CSM and never falls back to another
   one, so `csm_contact` raises rather than drawing the wrong person. His row carries a cell and
@@ -4723,7 +4745,7 @@ Summary: Asked for a combined deck, the launcher and CSM Sheila now include Cash
 clients who ship it as a section. They did not before, so a combined rebuild produced a deck
 without it and archived the four-product one as "replaced by a different program mix".
 
-Found by rebuilding 1539 Marine FCU, whose deck is ARS-ICS-MRPC-CP: the rebuild came out
+Found by rebuilding 1539, whose deck is ARS-ICS-MRPC-CP: the rebuild came out
 ARS-ICS-MRPC and the four-product deck went to the archive. `program_availability` reads the
 programs in clients.md's MAIN roster row, and CashPlease is not there — it has its own table in
 that file, because the weekly workbook carries every Velocity CashPlease client across all CSMs
@@ -4746,7 +4768,7 @@ way. Two of them (1632, 1734) have no ARS at all.
 - The launcher carried clients.md's own token for each extra program (`ICS-REFERRALS`);
   CashPlease has no token in the main row, so it now falls back to its own name.
 
-Marine's deck was rebuilt by hand through the pipeline before this landed; the fix is what makes
+Client 1539's deck was rebuilt by hand through the pipeline before this landed; the fix is what makes
 the next one come out right without that.
 
 ### 2026-10-02 — The cover and the section dividers are redrawn, left-aligned, with the section's figures
@@ -4811,7 +4833,7 @@ that slide. The Revenue Guarantee slide no longer repeats the table.
 Aaron, 2026-10-02: "i wanted a P&L slide that makes it easier to see the full financial
 picture", "replace the current [slide] with this format", "name it ARS Financial Performance".
 
-The tiles stated four figures and could not show where the money went. Marine FCU's read
+The tiles stated four figures and could not show where the money went. Client 1539's read
 $144,999 of revenue and $144,999 of profit for August — the same number twice, because August
 carried no respondent fee at all — and nothing on the slide said so. The P&L shows the cost
 line, the zero, and a chart in which that month is a bar with no cost in it.
@@ -4821,9 +4843,9 @@ line, the zero, and a chart in which that month is a bar with no cost in it.
   guarantee arithmetic cannot disagree.
 - **Year to date is new** (`pnl`): the complete months of the last complete month's own
   calendar year. On a 97-month program a month beside the lifetime total says nothing about
-  how this year is running — Marine's 2026 is $1,217,922 of revenue against $131,040 of cost.
+  how this year is running — client 1539's 2026 is $1,217,922 of revenue against $131,040 of cost.
 - **Profitability is a row, per column.** The program ratio was the only one the deck stated
-  anywhere; Marine's year runs at 9.3 : 1 against the program's 5.4 : 1. A column with no cost
+  anywhere; client 1539's year runs at 9.3 : 1 against the program's 5.4 : 1. A column with no cost
   has no ratio and reads as a dash — never infinity, never zero, which would say a program
   returned nothing in a month it simply was not charged for. The orange highlight is bound to
   the PROFIT row, so it did not slide onto the ratio when that row was added.
@@ -4872,7 +4894,7 @@ at 49, which is the point.
 
 Summary: In CSM Sheila and the launcher, a client whose deck is already built now says so on
 the first line, and the input, Lift Matrix and other-program checks are skipped — nothing is
-going to read those inputs. Austin Bank went from eight lines to four, and from seconds of
+going to read those inputs. Client 1075 went from eight lines to four, and from seconds of
 share reads to 0.01s.
 
 Aaron, 2026-10-02: "I'd think the BUILT check would be first. We don't need to check for
@@ -4929,7 +4951,7 @@ test's one tokenless POST. `do_POST` now reads the body first, capped at `MAX_PO
 ### 2026-10-02 — Product Mix and Excluded Accounts count one book, and it adds up
 
 Summary: The two account slides disagreed. Product Mix counted every account except closed
-(71,466 on Marine FCU) while Excluded Accounts counted only the open ones (66,462), and the two
+(71,466 on client 1539) while Excluded Accounts counted only the open ones (66,462), and the two
 eligible counts were two apart. Both slides now count the same accounts, and on Excluded
 Accounts the outside-ARS and ARS-eligible figures add up to the total above them.
 
@@ -4949,7 +4971,7 @@ The excluding-closed population wins, per Aaron, and Excluded Accounts now count
 - Its population is every account the shared classifier does not call closed — the same
   population, through the same classifier, that Product Mix counts.
 - "Account not open" joins product code, debit card and other as a REASON, first in the
-  waterfall, so the other three bars read exactly as before (Marine FCU: not open 5,002,
+  waterfall, so the other three bars read exactly as before (Client 1539: not open 5,002,
   product 22,473, no debit card 5,454, other 908 — 33,837 outside ARS, plus 37,629 eligible,
   = 71,466).
 - Its eligible tile counts eligible accounts in that book, so it matches Product Mix's. The
@@ -5011,7 +5033,7 @@ Aaron: "what's the gap between Active Enrollments and Total Cards billed? Create
 Program to Date Totals and another with current program status." Then: "go ahead with the two
 new MRPC slides using the weekly."
 
-The gap could not be explained, because neither figure was current. For Marine FCU 1539:
+The gap could not be explained, because neither figure was current. For 1539:
 - Key Metrics' "Active Enrollments" (VIP `key_metrics.active_enrollments`, 4,396) carried no
   date or source.
 - Card Portfolio's "Total Cards Billed" (VIP "Total Fees by Fee Charged", 6,729) counts
@@ -5023,7 +5045,7 @@ The weekly's own figures reconcile: 7,942 cardholders and 7,408 accounts enrolle
 
 - **Program to Date** (`status_slides.fill_program_to_date`): cardholders and accounts
   enrolled, and the take rate over open debit accounts (19.1%). Also the Platinum / Gold /
-  Business mix from the weekly's TOTAL row (6,808 / 1,134 for Marine). A "Who enrolled" panel
+  Business mix from the weekly's TOTAL row (6,808 / 1,134 for client 1539). A "Who enrolled" panel
   shows primary / joint, new / existing account and employees (each pair sums to the
   cardholders), and new accounts opened that enrolled (3,019 of 26,898).
 - **Current Program Status** (`status_slides.fill_current_status`): active accounts and
@@ -5092,7 +5114,7 @@ MRPC Card Portfolio: "increase chart label font sizes here too."
   comparison to the prior year, worded by the +/-2% band. There is no projection when fewer
   than 6 complete months are on hand, or when the YTD bar does not end on the same month as
   the monthly series. The notes give the reason, and that the projection assumes the trend
-  holds. Marine FCU 1539: $94.8K projected ($37.8K actual through May + $57.1K
+  holds. 1539: $94.8K projected ($37.8K actual through May + $57.1K
   Jun–Dec), up 16.3% on 2025. VIP revenue currently ends at May, so Jun–Sep are projected
   though they have ended; the notes say so. Tests: `tests/test_revenue_projection.py`.
 - **Chart text** (`mrpc_charts_gen.SLOT_IN`). Each figure was drawn 1.2–1.9x larger than its
@@ -5110,8 +5132,7 @@ into Non-User and Threshold offers, mailing by mailing.
 
 - **MRPC Retention** (`mrpc_charts_gen.chart_retention`). The line read `still_active_approx`, a
   True/False flag, where it needed the `still_active` counts. Because that flag is False on
-  every current sheet, the line fell back to 60% of enrolled on EVERY MRPC deck. For Marine FCU
-  1539, Jun'26 showed about 92 still active where the sheet says 124 of 153. It now draws
+  every current sheet, the line fell back to 60% of enrolled on EVERY MRPC deck. For 1539, Jun'26 showed about 92 still active where the sheet says 124 of 153. It now draws
   `still_active`. A sheet without a count for every cohort month stops the build instead of
   getting an invented line. The notes list still-active / enrolled for each cohort. Found while
   answering Aaron's 90-day retention question; he approved the fix 2026-10-02. Tests in
@@ -5223,19 +5244,19 @@ inputs land the ARS rows read 2026.09 and the deck roster shows October as not b
 `derive_period` stays for anything that needs the newest workbook month. Test:
 `tests/test_refresh_performance_dashboard.py`.
 
-### 2026-09-29 — Two James views that broke on clients other than Marine
+### 2026-09-29 — Two James views that broke on clients other than client 1539
 
 Summary: Two James review slides now handle clients with no respondent fees or only one measured mailing, so every sample client builds.
 
-Building the Aaron & James mashups for 1549 Wellworth and 1800 First American (the new views had only
-been built for 1539 Marine):
+Building the Aaron & James mashups for 1549 and 1800 (the new views had only
+been built for 1539):
 
 - **Revenue per Fee Dollar by Mailing** stopped both builds: neither workbook books a respondent
   fee against any mailing, so the ratio was empty and the caption crashed formatting it. The
   slide now states "the workbook books no respondent fees against any mailing" instead, never an
   empty chart. Test: `tests/test_james_views.py`.
 - **Responders vs Non-Responders by Mailing** read "In 1 of 1 mailings … runs from X to X" for
-  Wellworth, which has one mailing old enough to measure; the validator failed it ("1 mailings").
+  Client 1549, which has one mailing old enough to measure; the validator failed it ("1 mailings").
   One mailing now gets its own sentence with its one figure.
 
 The four mashups (1539, 1038, 1549, 1800) all build at 0 FAIL.
@@ -5248,7 +5269,7 @@ Aaron: "i added a folder for test builds. Push the Aaron & James mashup tests he
 
 Every reader of `Outputs/` treats each subfolder as a CSM's (`rpe_env.output_decks`). A test deck
 is named like a real one (`1539-2026.09-ARS-...`), so in a folder of its own it would have read
-as Marine's delivered September deck: "In Outputs" in Sheila, Built on the dashboard, and a
+as client 1539's delivered September deck: "In Outputs" in Sheila, Built on the dashboard, and a
 candidate for `promote_month`'s archiving. `rpe_env.TEST_BUILDS_DIRNAME` ("Test Builds") joins
 `_OUTPUT_SKIP_DIRS` with the archive folders. Test: `tests/test_outputs_by_csm.py`.
 
@@ -5325,7 +5346,7 @@ verbatim instructions."
 Summary: Sheila's client status checks are about twice as fast (a workbook is read once and remembered), and the monthly batch build now builds three clients at a time.
 
 Aaron: "continue to find ways to optimize Sheila and the entire RPE build process." A profiling pass
-(1705 CoastLife and 1156 BancFirst, the largest extract, 251 MB) found a client build is mostly CPU
+(1705 and 1156, the largest extract, 251 MB) found a client build is mostly CPU
 in about twelve child processes that each read the ODD again, not share I/O (metrics_gen: 118 s
 from a local copy of 1156's extract against 126 s from the share), and that Sheila opened each
 workbook twice through two readers. Two changes now; the in-build ones wait for the James-slides
@@ -5537,7 +5558,7 @@ When the matrix is approved it'll allow you to download the file with the lift m
   file** appear, and the server serves it only for exactly the approved rates from the ODD now in
   Inputs. Change a rate after approving and it has to be approved again.
 - The file is **downloaded, no longer written to `Outputs/`**, which holds finished decks only.
-  Its layout matches the CoastLife example cell for cell (text, number formats, bold, merges), now
+  Its layout matches the client 1705 example cell for cell (text, number formats, bold, merges), now
   including the accounting format on the empty half of the lift triangle.
 - Negative lift between segments is allowed (Aaron), so the page no longer warns about it.
 
@@ -5555,10 +5576,10 @@ Revenue Segmentation DDA values its newest workbook carries, with the window and
 and, once the client's ODD has been read, the matrix calculated from it. A client's page shows the
 calculated segmentation beside the current one, the lift triangle, and three editable rates, and
 **Save the Lift Matrix** writes `<id>-<yyyy.mm>-ARS-<Client> ARS Lift Matrix.xlsx` to the client's
-`Outputs/<CSM>/` folder in the layout of the file Bradford loads (CoastLife CU Lift Matrix
+`Outputs/<CSM>/` folder in the layout of the file Bradford loads (Client 1705 CU Lift Matrix
 Values.xlsx). What it was made from goes to `Build Artifacts/lift_values/<id>-<period>-saved.json`.
-SM clients are listed as "SM model: no Lift Matrix" and are never read or saved (Aaron: "Austin and
-Sugar River are on the SM model that doesn't use the lift matrix"); their workbooks carry an empty
+SM clients are listed as "SM model: no Lift Matrix" and are never read or saved (Aaron: "Client 1075 and
+Client 1038 are on the SM model that doesn't use the lift matrix"); their workbooks carry an empty
 template Lift Matrix MM tab, which now reads as no matrix rather than a current one.
 
 The valuation is `build/ars_pipeline/lift_values.py`, one definition:
@@ -5581,10 +5602,10 @@ None of the 83 extracts in `Inputs/ODDD/` on 2026-09-25 carries a `Fees1` column
 transaction file), so every client is valued from the workbook's NSF Fee today. The reader takes
 either a dated `<Mon> Fees1` per month or one undated `Fees1`.
 
-The calculated matrix is NOT smoothed. A segment valued below the one before it (CoastLife 11-15 at
+The calculated matrix is NOT smoothed. A segment valued below the one before it (Client 1705 11-15 at
 $11.57 under 6-10 at $12.55: fewer NSF/OD items per account) puts a negative lift in the file, and
 that is allowed (Aaron: "Negative lift between segments is allowed"). Live workbook matrices carry
-the same thing (Foothills 16-20 under 11-15, FNB Alaska 26 Plus under 21-25).
+the same thing (client 1765 16-20 under 11-15, client 1441 26 Plus under 21-25).
 
 ### 2026-09-25 — The source watch fires once a morning
 
@@ -5650,7 +5671,7 @@ Aaron: "round swipes down into the nearest segment."
 
 `metrics_gen.tier` bands an account on its THREE-MONTH MEAN swipe count, against inclusive
 integer ranges (`1..5`, `6..10`, …). An average between two bands — 5.5, 10.4, 20.2 — matched
-none of them and fell through to the `26+` catch-all at the end of the loop. On 1539 Marine
+none of them and fell through to the `26+` catch-all at the end of the loop. On 1539
 that is **1,381 of the 15,676 accounts in `26+`, 8.8% of the top tier**, averaging fewer than
 26 swipes, with the middle tiers short by those same accounts. The Lift Matrix reads its
 per-tier values off these buckets, so the effect is not confined to the tier table.
@@ -5674,7 +5695,7 @@ about issues").
 **One defect found that moves client-facing numbers, and needs a decision.** The swipe-tier
 bands in `metrics_gen` are inclusive integer ranges (`1..5`, `6..10`) tested against a
 THREE-MONTH MEAN, so an account averaging 5.5 swipes matched no band and fell through to the
-`26+` catch-all at the end of the loop. On 1539 Marine that is **1,381 of the 15,676 accounts
+`26+` catch-all at the end of the loop. On 1539 that is **1,381 of the 15,676 accounts
 in `26+` — 8.8% of the top tier — averaging fewer than 26 swipes**, with the middle tiers short
 by those same accounts. The Lift Matrix reads its per-tier values off these buckets. Fixed
 by flooring the mean into its segment — the 2026-09-22 entry above, which reached main ahead of
@@ -5805,7 +5826,7 @@ Both tasks re-registered on this machine 2026-09-21.
 ### 2026-09-17 — A branch named Marshall is not March (correction)
 
 `periods.parse_month` accepted any 3-9 letter word with a year and checked only its first three
-letters, so "Marshall" read as March. With branch names now on the charts, Leading Edge CU's label
+letters, so "Marshall" read as March. With branch names now on the charts, client 1745's label
 "Marshall\n74" parsed as Mar'74 and the month-axis guard stopped the build (`charts_gen`,
 2026-09-17). A word must now be a month name (abbreviation, full name, or "Sept"). Nothing that
 parsed as a real month before parses differently. Test: `tests/test_periods.py`.
@@ -5915,9 +5936,9 @@ itself through `rpe_env.use_font`, which raises rather than substitute.
 ### 2026-09-17 — Reg E "Anything else" reads as opted out (correction)
 
 **A client-facing number moves.** Aaron: "Reg E Anything Else assigned to Opt-Out, Accepted = Opt-In,
-Declined = Opt-Out." `odd_rows.rege_label` counted 1217 Pioneer FCU's "Anything else" as not
+Declined = Opt-Out." `odd_rows.rege_label` counted 1217's "Anything else" as not
 applicable, which left those card holders out of the opt-in rate's base; they now count as opted
-out, so Pioneer's opt-in rate falls. "Accepted" and "Declined" were already read that way by
+out, so client 1217's opt-in rate falls. "Accepted" and "Declined" were already read that way by
 pattern; they are now exact entries. Test: `tests/test_rege_label.py`.
 
 ### 2026-09-17 — No trend line over a partial month; white space under the CashPlease Overview tiles
@@ -5960,8 +5981,7 @@ wraps gone; qa_all GATE PASS.
 
 ### 2026-09-17 — Comparisons use complete months only
 
-Aaron: "Don't calculate YoY or comparisons on partial months, only use complete months." Marine FCU
-1539's 2026.09 NSF/OD Activity slide said "-98% Items YoY (Aug 25 → Aug 26)". Its ODD extract was pulled
+Aaron: "Don't calculate YoY or comparisons on partial months, only use complete months." 1539's 2026.09 NSF/OD Activity slide said "-98% Items YoY (Aug 25 → Aug 26)". Its ODD extract was pulled
 09/04/26 and carried whole August swipes and spend (1,104,224 swipes against 1,103,258 in July), but only
 390 NSF/OD items on 290 accounts for August against 19,451 on 4,480 in July. The YoY, both NSF/OD tiles and
 the chart's last bar all read that half-loaded month as a collapse.
@@ -5997,7 +6017,7 @@ except 1539 (2%) and 1774 (5%), both August NSF/OD.
 - ICS: Results by Branch notes state that the YTD referrals include the month to date. VIP's branch counts
   cannot be split by month, so the pace figure is unchanged; this is the one comparison still on a partial month.
 
-**Marine 1539, 2026.09 extract (rebuilt metrics in `Build Artifacts/complete_months_check_2026-09-17/`):**
+**1539, 2026.09 extract (rebuilt metrics in `Build Artifacts/complete_months_check_2026-09-17/`):**
 Items YoY -98% (Aug 25 → Aug 26) → +10% (Jul 25 → Jul 26); tiles 390 items / 290 accounts → 19,451 / 4,480
 (July 2026); swipe-tier window Jun–Aug → May–Jul 2026 (NSF/OD column 10,944 → 15,872); Average Ticket window
 Jun–Aug → May–Jul; Reg E vintage items per participant up 0.02-0.10 per band. Before/after, dot plot and
@@ -6042,7 +6062,7 @@ A Charts file is tied to a client only when exactly one client's whole name fits
 `charts_files.csv`. `branch_names.client_map(id)` reads it back: the Charts name wins, VIP fills
 numbers the Charts file lacks, and a number one source names two different ways is left unnamed
 ("North Shore" and "North Shore Branch" count as one). First run: 1,638 names for 78 clients;
-Marine FCU gets names for all 18 branch numbers its ODD uses, where its Charts file had 15.
+Client 1539 gets names for all 18 branch numbers its ODD uses, where its Charts file had 15.
 Nothing in the monthly decks reads it yet. Tests: `tests/test_branch_name_dataset.py`.
 
 ### 2026-09-17 — The morning source check keeps the ICS referrals query current
@@ -6093,7 +6113,7 @@ The subtitles on "Interchange Revenue per Account per Month", "NSF/OD & Other Fe
 Month" and "Spread Revenue per Account per Month" explain the chart with one cohort. Its label,
 account count and months open were literals from the reference client — "Nov 25 ... / 19 / 8" — on
 every full (non-referrals-only) ICS deck; the interchange one was literal down to "$398.47 = $2.62",
-and the other two put the client's own dollars over the literal divisors. 1776 CoastHills (2026.08)
+and the other two put the client's own dollars over the literal divisors. 1776 (2026.08)
 printed "Nov 25: $3,693.10 / 19 / 8 = $24.30" while its first cohort was Dec 25 with 103 accounts.
 New `build_ics_gen.cohort_example` reads the label, accounts opened and months open from the sheet's
 first cohort (months open is `ics_charts_gen._months_open`, what the chart divides by), with each
@@ -6126,10 +6146,10 @@ ARS decks in Outputs for other CSMs' clients carried Aaron's card and were rebui
 **ICS direct mail** (Aaron: "Direct mail should get its own slide"). A sheet's `direct_mail` block (from
 `Inputs/ICS Direct Mail/`) renders as "Direct Mail New Accounts" after Results by Branch: a monthly chart,
 program-to-date and latest-month callouts, and the top branches. Those accounts are a different channel and
-are never added to referral figures (1776 CoastHills CU: 384 accounts, Apr'25 – Aug'26). VIP decks without
+are never added to referral figures (1776: 384 accounts, Apr'25 – Aug'26). VIP decks without
 direct-mail data are unchanged (1676, 1549, 1075 rebuilt before and after).
 
-### 2026-09-16 — ICS section from local files when there is no VIP sheet (1776 CoastHills CU)
+### 2026-09-16 — ICS section from local files when there is no VIP sheet (1776)
 
 New `build/ics_pipeline/ics_local_sheet.py` builds the ICS client sheet from the referral detail export
 (`Inputs/ICS Referrals`), the current-period ICS workbook, the ICS Charts Goals tab and the direct-mail
@@ -6163,12 +6183,12 @@ only build offered (an ARS-only deck must not replace his combined one). A combi
 the package-integrity check before it goes to Outputs, and delivering either kind archives the
 client's other ARS-bearing deck for the month, so a client has one deck per period.
 
-**1776 CoastHills CU is on ICS** in clients.md (Aaron: "Add ICS, but don't pull from VIP"), built from
+**1776 is on ICS** in clients.md (Aaron: "Add ICS, but don't pull from VIP"), built from
 James Gilmore's ICS workbook, referral detail and direct-mail files rather than a VIP sheet.
 
 ### 2026-09-16 — The last two build files left in the temp folder are removed too
 
-A 1539 Marine FCU build died in `build_ars_gen.py` with "OSError: [Errno 28] No space left on
+A 1539 build died in `build_ars_gen.py` with "OSError: [Errno 28] No space left on
 device" while saving its phase deck, with C: at about 6 MB free and several ARS builds running.
 The fix below covered the scratch *directories*, but two scratch *files* were still written
 straight into `%TEMP%`, where `temp_dir` never sees them and `sweep_temp` (directories only)
@@ -6207,7 +6227,7 @@ They were cleared by hand (older than 2 hours only).
 
 **A client-facing number was wrong.** `metrics_gen.regd` recognised only "opt in / opt-in / optin",
 so extracts worded "Opted In" / "Opted Out" put every open personal card holder in "no election".
-1776 CoastHills shipped Reg E opt-in at 0.0% on all five Reg E slides and Program Overview (the
+1776 shipped Reg E opt-in at 0.0% on all five Reg E slides and Program Overview (the
 extract's latest month has 12,967 opted in, 30,941 opted out, 8,892 default); James Gilmore's deck
 for the same client showed 21.1%, which is how it surfaced. `oddd_optimize.classify_rege` read the
 same files correctly: two definitions of one rule that had drifted. 16 decks in Outputs carried a
@@ -6257,7 +6277,7 @@ shows a red **Error 2026.09** pill (the cycle period) and the client's button re
 (or **Retry rebuild** when a deck is already in Outputs). `last_build_failed` decides it: a job this
 server ran and still remembers wins (running or queued is never an error); otherwise the launcher's
 `_launcher_result.json` for the period, unless a deck for the period reached Outputs after that record
-was written. On the first run it flagged 1121 Timberland, 1615 Cape & Coast and 1748 Clearview.
+was written. On the first run it flagged 1121, 1615 and 1748.
 A failed build followed live also turns its button back on as Retry. No deck output changes.
 
 ### 2026-09-16 — ARS Deck Builder: a second build queues instead of being refused
@@ -6303,8 +6323,8 @@ covers the name, the skip of both names and the two writers.
 
 ### 2026-09-15 — client logos were clipped on the slide
 
-**`rpe_env.trim_logo` cut into 26 of 122 client logos** (Aaron: "CoastHills needs a corrected
-logo"). The logo file was fine. The CoastHills site's SVG renders pixel-identical to
+**`rpe_env.trim_logo` cut into 26 of 122 client logos** (Aaron: "Client 1776 needs a corrected
+logo"). The logo file was fine. The client 1776 site's SVG renders pixel-identical to
 `Inputs/Logos/1776.png`, but the deck's agenda slide carried a 1600x294 slice of the 1600x384 logo,
 with the tops of the letters gone.
 
@@ -6334,7 +6354,7 @@ What changed on the way in:
 - `missing_wb_history.py` is new. Nothing in the scratchpad had written that file; it scans every
   month on the client-reports share for the Missing Workbook clients.
 - The ODD page no longer carries a separate "Missing Workbook" table above the CSM sections. A
-  Missing Workbook client is listed in its CSM's section only (Aaron: "Jordan's missing Texar
+  Missing Workbook client is listed in its CSM's section only (Aaron: "Jordan's missing client 1805
   workbook should be in his section").
 - Stale one-day patches came out: the "recalculated, rebuild in progress" note for 1192 and 1673,
   the hand-added uncalculated-workbook finding for 1673 (it has since built clean) and an empty
@@ -6367,8 +6387,8 @@ matrix 2026-09-15)". Nothing was deleted. They are rebuilt once a new Lift Matri
 then the launcher refuses to build them.
 
 **The launcher and the builder name a client from `clients.md`**, as its deck does. The Client CSM
-List name comes from a workbook filename and had picked up the flag: 1780 read "LM EXPIRED-USF CU /
-USF CU". That list entry is now "USF CU" (backup in `Build Artifacts/`). The builder's list also
+List name comes from a workbook filename and had picked up the flag: 1780 read "LM EXPIRED-Client 1780 /
+Client 1780". That list entry is now "Client 1780" (backup in `Build Artifacts/`). The builder's list also
 drops the program tags and dates its Outputs tag: "In Outputs 2026.09".
 
 **ARS Deck Builder caches what it has checked** (Aaron: "can we speed up the UI by caching
@@ -6385,7 +6405,7 @@ and opening the workbook for its Lift Matrix (0.4-2s). Now:
 **A deck already in Outputs asks before it is rebuilt** (Aaron: "The deck is already in Outputs, but
 it says Build and put in Outputs. It should ask if we need to rebuild"). The rebuild question used
 to follow the delivery log, and only Aaron records sends, so another CSM's client with a deck in
-Outputs (1815 FedChoice) was offered a plain build. It now follows Outputs: any ARS-bearing deck
+Outputs (1815) was offered a plain build. It now follows Outputs: any ARS-bearing deck
 for the client and period in any CSM folder. The builder says "This month's deck is already in
 Outputs", the console marks it `[built]`, and the .bat asks "Rebuild it and replace it".
 
@@ -6435,7 +6455,7 @@ Archive. Every other deck replaced its copy through `promote_month`. SM decks (1
 have no lift matrix slide and were left alone. The original 1539 deck stays beside its v2 until
 the person who has it open closes it.
 
-**1676 True Sky was rebuilt in full on a re-pulled ODD** (`1676_ODDD_Code updated.zip`, 09/15
+**1676 was rebuilt in full on a re-pulled ODD** (`1676_ODDD_Code updated.zip`, 09/15
 13:13). It carries the same 52,848 rows and columns as the 09/01 pull. The difference is the 6 open
 accounts whose `Business?` flag was blank (product codes CBMM and BMM1); all 6 now read "Yes".
 The zip also drops the monthly debit-card transaction file, which no reader opens: every reader
@@ -6445,7 +6465,7 @@ replaced the title-batch v2 built on the old extract.
 
 ### 2026-09-15 — the four-program agenda hid its "1"
 
-**Row 1's number was drawn under an orange circle on the Marine FCU 1539 ARS-ICS-MRPC-CP deck**
+**Row 1's number was drawn under an orange circle on the 1539 ARS-ICS-MRPC-CP deck**
 (Aaron: "the first bullet on the Agenda is missing the number 1"). The template's agenda has
 four rows, so a fourth program clones a fifth. `set_agenda` cloned the number, then the badge
 circle, so the circle sat above its number. During layout it then looked each row's circle
@@ -6461,7 +6481,7 @@ repeats. No earlier test assembled more than three programs.
 ### 2026-09-15 — 1615's empty debit-usage base stops with a named cause
 
 `metrics_gen` averaged spend over the card holders who swiped in the latest month, for new
-accounts and for the open book. 1615 Cape & Coast has no such open card holders: 18,912 personal
+accounts and for the open book. 1615 has no such open card holders: 18,912 personal
 accounts carry Stat Code `0` with a blank Stat Desc, so only 720 read as open, and none of
 those 287 card holders swiped in Aug26. `mean()` of nothing crashed the build with a
 `StatisticsError` that named no cause. It now stops with POSSIBLE DATA ISSUE, giving the counts
@@ -6565,15 +6585,15 @@ ARS clients and follows the CSM, product and client filters.
 ### 2026-09-15 — an ARS workbook a month behind is shown the same way for every client
 
 **Seven clients lost their ARS row for want of this month's workbook** (Aaron: "if that's the
-case for austin isn't the same with others? make sure that behavior is consistent"). 1075
-Austin Bank has no 2026.09 ARS workbook on the share. It is on the clients.md roster, so the
+case for 1075 isn't the same with others? make sure that behavior is consistent"). 1075
+Client 1075 has no 2026.09 ARS workbook on the share. It is on the clients.md roster, so the
 page showed its 2026.08 workbook tagged "workbook 2026.08". A client not on the roster had its
-programs inferred from THIS month's share files only, so 1100 Rally, 1121 Timberland, 1126
-Legend, 1147 Sutton, 1403 Adirondack, 1554 Isabella and 1743 Mid American all had a 2026.09
+programs inferred from THIS month's share files only, so 1100, 1121, 1126
+1126, 1147, 1403, 1554 and 1743 all had a 2026.09
 DCO, a 2026.08 workbook in Inputs, and no ARS row at all.
 - **The rule now.** `page_clients` also puts an inferred client on ARS when Inputs holds its
   ARS workbook from the last two months (`ARS_WORKBOOK_LAG`). The row carries that workbook's
-  period and the page tags it, exactly as for Austin Bank. An older lone workbook (the pruner
+  period and the page tags it, exactly as for client 1075. An older lone workbook (the pruner
   never removes the last one) does not bring a client whose ARS ended back onto the page.
 - **MRPC rows get the same tag.** A row whose VIP sheet is for an earlier period than the
   cycle now says "VIP <period>". ICS and the Client overview already tagged theirs;
@@ -6605,10 +6625,10 @@ client tabs were not current clients.
 **A program with no activity in six complete months is no longer shown as current.**
 `inactive_since` looks at the six months before the weekly report's month: loans for
 CashPlease, enrollments for MRPC.
-- **Inferred from data.** The program is dropped and the refresh logs it. 1487 Orsa CU's
+- **Inferred from data.** The program is dropped and the refresh logs it. 1487's
   CashPlease last booked a loan in Sep 2025.
 - **Listed in `clients.md`.** The program stays, because that file decides, tagged "no loans
-  since …". 1770 Central State Bank's CashPlease last booked a loan in Dec 2025.
+  since …". 1770's CashPlease last booked a loan in Dec 2025.
 
 ### 2026-09-14 — the workflow page describes Outputs by CSM
 
@@ -6627,7 +6647,7 @@ had no open account at all, and `metrics_gen` stopped with POSSIBLE DATA ISSUE:
 Aaron-confirmed `STAT_CODE_MAP` (O / A = Open). An unmapped code (D, I, F, 0, word codes) is not
 guessed open. `metrics_gen` now loads Stat Code.
 
-**One delivered client's figures move: 1509 Texas Bay.** 1,755 of its accounts read `inactive` in
+**One delivered client's figures move: 1509.** 1,755 of its accounts read `inactive` in
 lower case. `Inactive` is in the open vocabulary, so the Product Mix slide already counted them open.
 The ARS metrics did not, until now. The other roster ARS clients (1038, 1075, 1204, 1537, 1539,
 1549, 1676, 1705) do not change by a single account. **1509's September deck has not been rebuilt.**
@@ -6643,7 +6663,7 @@ confirmed codes only, the description winning over the code, and no fallback whe
 
 Found in the all-client ARS trial builds.
 
-- **1147 Sutton died in `oddd_optimize`.** Three of its 28,930 ODD rows have one extra field,
+- **1147 died in `oddd_optimize`.** Three of its 28,930 ODD rows have one extra field,
   from an unquoted comma in a text cell. pandas keeps a row like that and shifts its cells,
   so "Customer Opt In" landed in `Sep23 OD Limit`. The fast (pyarrow) money path cast
   strictly and died, while the pandas fallback had always treated such a cell as missing.
@@ -6651,9 +6671,9 @@ Found in the all-client ARS trial builds.
   the pack's `flags.non_numeric_cells` records how many there were and in which columns, so
   the defect is visible rather than silent. A well-formed extract gives identical figures.
   (`index_col=False` was tried first and does not stop the shift, so it was reverted.)
-- **1226 Ellafi died dividing by zero** in the Reg E rate. Its Stat Desc is blank on every
+- **1226 died dividing by zero** in the Reg E rate. Its Stat Desc is blank on every
   row, and the status is only in Stat Code (ACTIVE / DORMANT / INACTIVE), so no account read
-  as open. **1121 Timberland died on an empty `mean()`**: its newer accounts carry numbers
+  as open. **1121 died on an empty `mean()`**: its newer accounts carry numbers
   (`1`, `39`) in Prod Desc, so no new checking account was found. Neither is fixed by
   guessing. `metrics_gen` now stops with a `POSSIBLE DATA ISSUE` message that names the
   missing base and what the extract carries instead. Mapping word-valued Stat Codes is
@@ -6689,9 +6709,9 @@ now expect delivery into the CSM folder.
 
 ### 2026-09-14 — credit-union checking accounts count as checking
 
-**`metrics_gen` found no new checking accounts at 1200 Guardians Credit Union and crashed.**
+**`metrics_gen` found no new checking accounts at 1200 and crashed.**
 It counted an account as checking only when `Prod Desc` contained "checking". A credit
-union's checking account is a *share draft* (Guardians: "Share Draft", "Share Draft
+union's checking account is a *share draft* (Client 1200: "Share Draft", "Share Draft
 Aspire"), so the new-checking pool was empty and `mean()` of nothing stopped the build. The
 match is now "checking" or "share draft", for both the new-checking pool and the top
 checking product. **At a bank the figures do not change. At a credit union, the New Checking
@@ -6727,7 +6747,7 @@ neither extractor defaults a blank month any more.
 `REPORTS` became a LIST of per-kind folders when Inputs were sorted by kind, and the string
 of a list is not a folder, so the pattern matched nothing and `base_tab_extract` ran with no
 DCO argument. Nothing failed — the DCO is optional to the extractor — so it went unseen:
-1038 Sugar River's three staged builds on 2026-09-14 all carry `dco_eligible: null`. Found
+1038's three staged builds on 2026-09-14 all carry `dco_eligible: null`. Found
 while preparing staged ARS builds for every CSM's clients. No slide figure moves (the deck's
 ARS eligibility comes from the ODD); the DCO's `Eligible ARS Accounts` now reaches
 `base.json` again.
@@ -6738,12 +6758,12 @@ legacy folder, and that `build_client` no longer joins a pattern onto a list.
 
 ### 2026-09-14 — a blank Key Trends month is called out as a possible data issue, not a crash
 
-**1657 Marine Credit Union's ARS extraction crashed, and the crash hid the real problem.**
+**1657's ARS extraction crashed, and the crash hid the real problem.**
 `base_tab_extract.py` read each Key Trends month with `round(spend.get(m, 0), 2)`, which
 defaults only a month that is ABSENT; a blank cell came back as None and raised
 TypeError. The crash came before `base_guard`, so the performance page showed a Python
 traceback for 1657 when the workbook was simply never calculated — one month, dated Sep
-2007 (the template's), with no revenue: the same shape as 1192 Ascend and 1673
+2007 (the template's), with no revenue: the same shape as 1192 and 1673
 Neighborhood, which the guard did name (Aaron: "that should be called out as a possible
 data issue").
 
@@ -6868,7 +6888,7 @@ like this month's. For 2026.09 a current extract ends in Aug 2026.
 
 Reading 83 extracts (3.9 GB) over the share is slow, so each result is cached in
 `Build Artifacts/perf_dashboard/odd/<id>.json`, keyed on the zip's size and time. A refresh
-reads only an extract that changed. A client with no extract (1002 Republic, 1095 Landmark
+reads only an extract that changed. A client with no extract (1002, 1095
 Bank) says so. Tests: `tests/test_perf_overview.py`, plus new cases in
 `tests/test_refresh_performance_dashboard.py`.
 
@@ -6878,7 +6898,7 @@ for 1204 (19,933 open: 3,403 business, 16,465 personal, 65 unmarked). They also 
 1549 (31,949: 4,155 / 27,794 / 0), whose core leaves `Stat Desc` blank.
 `test_open_counts_match_the_product_mix_slide` pins that agreement, so the two cannot drift.
 
-The first pass read 78 extracts in 571 s. Seventy-seven end in Aug 2026. **1195 KEMBA CU's
+The first pass read 78 extracts in 571 s. Seventy-seven end in Aug 2026. **1195's
 extract ends in Apr 2026** even though it was filed as 2026.09, and the page tags its row.
 
 ### 2026-09-14 — filter chip colors: white for a whole row, blue for a pick, gray for off
@@ -6967,7 +6987,7 @@ all three rows and the reload.
 to show ALL current clients, and then be able to filter by CSM"). It lists the
 `clients.md` roster plus every client with reports filed on `Velocity_clientreports` for
 the newest month at or before the cycle, except the clients `clients.md` marks as stopped.
-1437 Canandaigua is one of those and still lands reports. `scripts/perf_clients.py` reads
+1437 is one of those and still lands reports. `scripts/perf_clients.py` reads
 the share, and its last answer is kept in `Build Artifacts/perf_dashboard/current.json` for
 mornings off the VPN.
 
@@ -7017,8 +7037,8 @@ individual period per client, and organize them into folders per client").
 
 - **A folder per client.** `promote_month` archives a superseded deck to
   `Archive/<id> <client>/`. The id is the key: an existing folder for that id is reused
-  whatever its name, because delivery names differ by program ("Marine FCU" on the
-  Executive Review, "Marine Federal Credit Union" on the CashPlease module).
+  whatever its name, because delivery names differ by program ("Client 1539" on the
+  Executive Review, "Client 1539 Federal Credit Union" on the CashPlease module).
 - **The newest deck of each kind per period is kept** — kind being the program tags, so a
   client's September CP module and its September ICS-CP deck both survive (Aaron's choice
   over one deck per period). Newest is the deck's own build time.
@@ -7079,7 +7099,7 @@ Berkowitz — overridable with `RPE_SRC_ODDD` in the same format; a bare path st
   stopped set is unknown and the copy falls back to the roster rule, which copies nothing
   rather than everything.
 - **A client in two folders.** Same client and month in two CSM folders (a handover —
-  1808 Summit Choice sits in both James's and Jordan's) takes the more recent write.
+  1808 sits in both James's and Jordan's) takes the more recent write.
 - **One unreachable folder is off VPN.** The run exits 2 and saves nothing, and the
   report names which folder failed. Scanning the four that answered would have reported
   every extract in the fifth as gone.
@@ -7150,7 +7170,7 @@ instructions describe the exception.
 
 ### 2026-09-14 — the Mailing Response Summary lists a mailing still in progress
 
-**A mailing whose response is not yet measured was on no slide.** 1549 Wellworth's
+**A mailing whose response is not yet measured was on no slide.** 1549's
 September deck showed "The program's first mailing" — Jun 2026 — while its ODD extract
 (Mar26–Aug26) also carries an Aug 2026 mailing on 9,643 accounts with `Aug26 Resp`
 blank for every one. `metrics_gen` keeps only "mature" mailings (those with a following
@@ -7186,9 +7206,9 @@ it is listed as in progress with the completed rows and total unchanged.
 **The CashPlease section gains a Program Settings slide** for a client whose production
 settings are on file (Aaron: "add those to the CashPlease section of the RPE review").
 The record is the client's row on the CashPlease page of the Velocity Product Settings
-Power BI app, first pulled for 1632 WesBanco on 2026-09-14 for their ops meeting. It now
+Power BI app, first pulled for 1632 on 2026-09-14 for their ops meeting. It now
 lives at `Inputs/Product Settings/<id>_cp_settings.json` (a copy of
-`C:\Data Pipelines\Product Settings\Inputs\1632 WesBanco\wesbanco_cp_settings.json`),
+`C:\Data Pipelines\Product Settings\Inputs\1632\wesbanco_cp_settings.json`),
 resolved by `rpe_env.cp_settings_file` — never read from the other project's tree.
 `build_cashplease.py` passes it to `build_cp_gen.py`, which places the slide after the
 Program Overview: loan terms beside eligibility and controls, and a program strip. The
@@ -7224,28 +7244,28 @@ pill) and is not made here. The settings pill uses the short month ("As of Sep 1
 
 ### 2026-09-14 — the first four-program deck: a cover that overflowed, and a client with two names
 
-Marine FCU's September deck is the first combined Executive Review with all four programs
-(ARS-ICS-MRPC-CP), assembled alongside ICS-CP decks for 1632 WesBanco and 1734 Altamaha
-(Aaron). WesBanco and Altamaha passed the gate; Marine failed it three times, on two
+Client 1539's September deck is the first combined Executive Review with all four programs
+(ARS-ICS-MRPC-CP), assembled alongside ICS-CP decks for 1632 and 1734
+(Aaron). Client 1632 and client 1734 passed the gate; client 1539 failed it three times, on two
 defects no earlier combined deck could reach.
 
 **The cover listed four products in a box that seats three.** `set_title_products` adds a
 paragraph per program at the shell's 40pt, and the product box is 2.0" deep — exactly three
-lines. Four ran about 2.7" deep and drew over "Marine FCU / Executive Review" beneath them.
+lines. Four ran about 2.7" deep and drew over "Client 1539 / Executive Review" beneath them.
 `_fit_product_lines` now shrinks the product lines only when they cannot fit at their own
 size, so two- and three-product covers keep exactly 40pt and no existing deck changes.
 
-**The leak checks treated one client's two names as two clients.** Marine FCU (1539) is the
-old reference client, so both "Marine FCU" and "Marine Federal Credit Union" are on
+**The leak checks treated one client's two names as two clients.** 1539 is the
+old reference client, so both "Client 1539" and "Client 1539 Federal Credit Union" are on
 `validate_deck.REFERENCE_CLIENTS`. A name is skipped only when it appears on the deck's own
-filename or cover — and the cover says "Marine FCU" while the CashPlease workbook, and so
-the CashPlease section's source notes, say "Marine Federal Credit Union". Slides 42 and 46
+filename or cover — and the cover says "Client 1539" while the CashPlease workbook, and so
+the CashPlease section's source notes, say "Client 1539 Federal Credit Union". Slides 42 and 46
 failed as "a different client's provenance". `REFERENCE_ALIASES` now groups the two names,
 and both `reference_leak_findings` and `source_note_findings` count a name as the deck's own
 when any name in its group is. A genuinely different client still fails.
 
 `tests/test_combined_cover_and_names.py` pins both: four products fit, two and three keep
-40pt, the alias works in both directions, and True Sky's deck naming Marine is still a leak.
+40pt, the alias works in both directions, and client 1676's deck naming client 1539 is still a leak.
 
 ### 2026-09-14 — the Build readiness table sorts by every column
 
@@ -7313,7 +7333,7 @@ same all-or-nothing group.
 
 ### 2026-09-11 — promote_month could not see a colour change, and skipped the delivery
 
-**The navy Summit banner was silently not delivered.** True Sky was rebuilt with the
+**The navy Summit banner was silently not delivered.** Client 1676 was rebuilt with the
 recoloured banner, passed the gate at 0 FAIL, and `promote_month` reported it
 `unchanged` and left the old deck in `Outputs/`. `same()` compared slide TEXT and IMAGE
 blobs only — a shape's FILL is neither, so a rebuild whose only change is a colour was
@@ -7412,7 +7432,7 @@ corpus, not evidence of dead code. Deleting them would delete the checks that ke
 corpus clean.
 
 **Known and NOT changed:** the ARS build streams the ODD three times — `oddd_optimize`
-(10s), `metrics_gen` (9s) and `build_ars_gen` again, on True Sky's 49 MB extract out of a
+(10s), `metrics_gen` (9s) and `build_ars_gen` again, on client 1676's 49 MB extract out of a
 70s build. Consolidating is a real refactor: these were re-implemented standalone once
 before and drifted, which is why they now share `odd_rows.py`. It needs a decision, not a
 drive-by.
@@ -7582,11 +7602,11 @@ June deck. On the 2026.09 decks delivered this week the last row is Aug 2026, ma
 
 | Client | Deck said | Aug'25 → Aug'26 |
 | --- | --- | --- |
-| 1038 Sugar River | −10% | **−1%** |
-| 1204 FSB Michigan | −3% | **+1%** (wrong sign) |
-| 1509 Texas Bay | +16% | **+13%** |
-| 1676 True Sky | −22% | **−26%** |
-| 1705 CoastLife | +13% | **+4%** |
+| 1038 | −10% | **−1%** |
+| 1204 | −3% | **+1%** (wrong sign) |
+| 1509 | +16% | **+13%** |
+| 1676 | −22% | **−26%** |
+| 1705 | +13% | **+4%** |
 
 And a client whose series began after Jun 2025 found no row at all and fell to an `else 0`
 branch, shipping a **phantom 0%**. The comparison is now the same month a year earlier by
@@ -7639,7 +7659,7 @@ exists to prevent.
 beside `read_roster`. Two parsers over one `clients.md` diverge, and these two already
 proved it: the CashPlease table sits between the ICS-only table and Status changes, and
 `read_roster` classifies a row by the section above it, so every CashPlease client was
-briefly read as an ICS client — 1658 Truliant included, which has no RPE program at all
+briefly read as an ICS client — 1658 included, which has no RPE program at all
 and is the exact row `clients.md` exists to keep unbuilt. A test now holds that shut.
 
 **CashPlease is WEEKLY**, the only program in the cadence table that is not monthly, and
@@ -7830,7 +7850,7 @@ BUILT; what is in front of you at the start of a cycle is what CAN be built and 
 missing. Each row now reads ready or blocked, names what it is blocked on, and shows one
 chip per required input — carrying that product's colour, red with a cross when missing,
 amber when stale, with the detail in its tooltip. The header counts `N of M ready · K
-built`. Austin reads "blocked: ARS workbook", which is the true answer for that client
+built`. Client 1075 reads "blocked: ARS workbook", which is the true answer for that client
 today.
 
 The readiness comes from `deck_status.collect()`, not a second implementation, so this
@@ -7850,7 +7870,7 @@ because the page can be refreshed several times a day; `content_hash` already ex
 ### 2026-09-09 — branch-chart rate labels moved into a band above the line
 
 They rode their own markers, which put them in the gap between the rate line and the
-bars — and that gap closes exactly where a branch is both large and typical. True Sky's
+bars — and that gap closes exactly where a branch is both large and typical. Client 1676's
 377-account branch topped out a hair under its own 81% label on the personal take-rate
 slide, shipped this morning.
 
@@ -7996,7 +8016,7 @@ restating it", and differed in four ways at once:
 | winsorizing | ONE cap over before+after | a separate cap per window |
 | headline | pooled over responder-observations | mean of the per-mailing means |
 
-Every difference pushed the same way. On True Sky 1676, measured against the same
+Every difference pushed the same way. On 1676, measured against the same
 extract on the same day:
 
 | | one-pager (was) | deck, and one-pager now |
@@ -8038,14 +8058,14 @@ months does not show it:
 
 | Client | Threshold gain, 3 mo | 6 mo | all months after |
 | --- | --- | --- | --- |
-| 1038 Sugar River | +50% | +44% | +39% |
-| 1075 Austin | +50% | +45% | +40% |
-| 1204 FSB Michigan | +77% | +68% | +63% |
-| 1509 Texas Bay | +93% | +83% | +71% |
-| 1537 Brooks Bank | +83% | +73% | +69% |
-| 1539 Marine | +81% | +71% | +63% |
-| 1676 True Sky | +97% | +86% | +78% |
-| 1705 CoastLife | +71% | +62% | +55% |
+| 1038 | +50% | +44% | +39% |
+| 1075 | +50% | +45% | +40% |
+| 1204 | +77% | +68% | +63% |
+| 1509 | +93% | +83% | +71% |
+| 1537 | +83% | +73% | +69% |
+| 1539 | +81% | +71% | +63% |
+| 1676 | +97% | +86% | +78% |
+| 1705 | +71% | +62% | +55% |
 
 Six months still shows the lift holding well clear of baseline, which is the durable
 claim; three months reads closest to a spike. **"All months after" was rejected**: each
@@ -8053,20 +8073,20 @@ bar's window is a different length — the oldest mailing averages 30-plus month
 newest one — so the bars decline left to right partly by arithmetic. That is the defect
 the fixed window was introduced to fix.
 
-Cost: the newest one or two mailings drop out (True Sky 14 → 12; the axis now ends Jan
+Cost: the newest one or two mailings drop out (Client 1676 14 → 12; the axis now ends Jan
 2026, not Mar 2026). A young program falls back down a ladder that shrinks the AFTER
 side first — the baseline is what the comparison is anchored to, so it gives ground
 last — and both lengths are recorded (`ba_before_months` / `ba_after_months`) and stated
 on the slide, so a 3-and-1 comparison is never passed off as a 3-and-6 one. The chart
 legend derives from them too; it read "After (3-mo window)" as a constant.
 
-True Sky 1676: pooled Threshold **$548 → $1,078 (+97%)** becomes **$547 → $1,015
+1676: pooled Threshold **$548 → $1,078 (+97%)** becomes **$547 → $1,015
 (+86%)**; the Mean slide's headline **$467 → $947 (+103%)**.
 
 ### 2026-09-08 — "NSF/OD activity stayed roughly flat" was canned; it now carries figures
 
 That clause sat, as fixed template text, beside the NSF/OD panel of the very chart that
-measures it. It is the sentence behind the Marine FCU correction and Aaron's +/-2% rule
+measures it. It is the sentence behind the client 1539 correction and Aaron's +/-2% rule
 (2026-08-31) — the rule was written, the sentence was not fixed.
 
 It now follows the data and states the figures: within +/-2% reads "almost flat", a rise
@@ -8074,12 +8094,12 @@ states the increase, a fall says the mailings did not have an impact on NSF/OD a
 `metrics_gen` pools NSF/OD items per responder per month across every responder-mailing
 observation, unwinsorized, so the clause agrees with the panel beside it.
 
-**True Sky 1676 was not flat**: 0.33 → 0.36 items per responder per month, **+9%**. The
+**1676 was not flat**: 0.33 → 0.36 items per responder per month, **+9%**. The
 slide had been saying otherwise.
 
 Also derived: "Debit spend rose after every mailing" is a claim about all of them, so it
 is now made only when it is true of all of them, and states the count when it is not.
-(True Sky: 12 of 12.)
+(Client 1676: 12 of 12.)
 
 ### 2026-09-08 — branch charts: no program-average line
 
@@ -8102,7 +8122,7 @@ percentage. Accounts opened now set the bar height and the rate is a line on its
 axis. (The program average was kept as a dashed reference at first and removed the
 same day — see the entry above.)
 
-What it surfaces: on True Sky 1676, branch **1004 is the largest by a distance — 513
+What it surfaces: on 1676, branch **1004 is the largest by a distance — 513
 of the last twelve months' accounts, roughly twice the next branch — and the worst on
 new-account Reg E opt-in at 8%** against a 14% book. The old chart drew it as the
 shortest bar on the slide and said nothing about its size.
@@ -8161,7 +8181,7 @@ producing a base of zeros; the dashboard refresh imports the same function and r
 the row. `tests/test_base_guard.py` pins that every ARS entry point uses it.
 
 Why: the guard the dashboard got earlier today would have caught 1539's $0 page and
-let the same workbook build a deck saying Marine FCU has run ARS for 1 month with $0
+let the same workbook build a deck saying client 1539 has run ARS for 1 month with $0
 in revenue, in prose, on slide 6. Nothing on the deck would have flagged it — a
 month-1, $0 client is a shape the builder accepts.
 
@@ -8169,12 +8189,12 @@ month-1, $0 client is a shape the builder accepts.
 
 ### 2026-09-08 — the copy step overwrote a recalculated workbook; it no longer can
 
-The first `--copy` run replaced Drive's `1539-2026.08-Marine FCU-Workbook_v2_1_0.xlsx`
+The first `--copy` run replaced Drive's `1539-2026.08-Client 1539-Workbook_v2_1_0.xlsx`
 with the share's copy because the two differed in size. The share's copy had never
 had its formulas evaluated — Executive Financials MM read "Months in the Program: 1,
 Mailings to date: 0" and every revenue cell 0 — while the Drive copy had been opened
 and saved in Excel, which is what gives the extractors values to read. The dashboard
-rebuilt from it showed Marine FCU with $0 revenue; a deck built from it would have
+rebuilt from it showed client 1539 with $0 revenue; a deck built from it would have
 too. Recovered by recalculating the Drive copy in Excel (COM, `CalculateFullRebuild`,
 save): months 96, mailings 38, current revenue $154,881.24, matching the shipped deck.
 
@@ -8236,7 +8256,7 @@ Why: Aaron found 26 September files sitting in his `Velocity_clientreports` fold
 watch had recorded at its baseline and nobody had copied; Drive held zero 2026.09 files
 and the performance dashboard was still on 2026.08. The first `--copy` run moved 37
 files (13 DCOs, 7 workbooks, 4 MRPCPM analyses, 13 ODD extracts) for the 15 roster
-clients; 1437 Canandaigua's files were left on the share because `clients.md` ends it.
+clients; 1437's files were left on the share because `clients.md` ends it.
 
 **A client-facing figure can move as a result** — that is the point: the next build and
 the next dashboard refresh read this month's inputs instead of last month's.
@@ -8290,7 +8310,7 @@ started from `ars_template.pptx` as a bare shell and stripped 42 slides and 33 m
 files on every build, and the CashPlease look had no template of record to diff
 against. The shell now goes through the gate like the other three, and the layout
 baseline carries it. `build_all_cp.py` points at it. Verified: the dummy pack and
-1734 Altamaha both rebuild from the new shell at 0 FAIL, and an ICS-CP deck
+1734 both rebuild from the new shell at 0 FAIL, and an ICS-CP deck
 assembles from the shells.
 
 **No client-facing figure moves, nothing renders differently.** The five CashPlease
@@ -8303,11 +8323,11 @@ masters, embedded fonts and the five shell slides it always did.
 Reviews, the CashPlease module, the ILS review prep slides, the Summit one-pager),
 an enforcement map naming the file behind every rule, and a dated decision log
 replacing the per-date reversal notes that had accreted through the body. Stale
-content went: the 2026-07-10 Austin per-chart to-do list (all fixed by 07-24),
+content went: the 2026-07-10 client 1075 per-chart to-do list (all fixed by 07-24),
 `style_tables.py` and `kickoff_lib` (retired), `build_gen`/`build_gen_b`, the
 two contradictory MRPC tier-color sections, and a divider line the shells never
 carried ("Program Performance Review" — the ARS shell reads "Mailings · Debit Card ·
-Reg E"). `templates/TEMPLATES.md` lost the superseded 67-slide Marine map and now
+Reg E"). `templates/TEMPLATES.md` lost the superseded 67-slide client 1539 map and now
 tables the three shells with their slide counts, plus the two families that have no
 shell (CashPlease, ILS prep). `tests/test_style_doc.py` fails the suite if either
 document cites a repo path that does not exist.
@@ -8380,7 +8400,7 @@ Promoted two things to their own sections because they are the mistakes that act
 recur: **the two months** (reporting vs data, the distinction behind several defects) and
 **enforcement** (what runs, in what order, and the three rules learned the hard way).
 
-Dropped the nine "Known per-chart fixes (Austin 1075 review, 2026-07-10)" — one-off bug
+Dropped the nine "Known per-chart fixes (1075 review, 2026-07-10)" — one-off bug
 reports rather than style rules, and the builders have moved past them. Added this week's
 rules: Excluded Accounts is open-only, the ICS one-decimal comparison, chart striding and
 label halos, and a note that Product Mix, Excluded Accounts and Reg E by Branch are
@@ -8398,8 +8418,8 @@ real counts sit in `new_accounts` and the real goal in `goal`, present in every
 sheet. Because the goal line was derived from those invented bars, every month's
 goal was wrong too.
 
-On Austin 1075 the fabrication drew 1,036 new accounts for a month that actually
-had 873; on Marine 1539 it drew 236 where the truth was 341. **Figures move on
+On 1075 the fabrication drew 1,036 new accounts for a month that actually
+had 873; on 1539 it drew 236 where the truth was 341. **Figures move on
 every MRPC deck.** There is no fallback now — absent keys raise, because a chart
 that cannot be drawn from the client's data must not be drawn from a constant.
 
@@ -8411,8 +8431,8 @@ Retention (Aaron).
 The Enrollment-vs-Goal caption was resolved by POSITION: `txt_at(S[4], top=6.7)`
 with a 0.15" tolerance, against a box that sits at **6.40"**. `txt_at` returned
 `None`, the `if` fell through, and the caption was never swapped — silently, with
-no swap gate in the MRPC builder to catch it. Austin, Ideal, Summit, Capital and
-Marine all shipped the same sentence: *"averages ~55% of goal, peaking at 72% in
+no swap gate in the MRPC builder to catch it. Clients 1075, 1218, 1477, 1502 and
+1539 all shipped the same sentence: *"averages ~55% of goal, peaking at 72% in
 Feb 2026"* — Union Financial's numbers.
 
 It would not have worked anyway: the replacement read `penetration_summary` from
@@ -8420,7 +8440,7 @@ the client sheet with a `''` default, and no sheet carries that key, so a captio
 that DID match would have read "Enrollment penetration ."
 
 Now resolved by CONTENT, derived from `pct_of_goal` (which is present), and it
-raises if either the shape or the series is missing. Marine reads "averages 58%
+raises if either the shape or the series is missing. Client 1539 reads "averages 58%
 of goal, peaking at 78% in Jun 26". Geometry drifts; the words do not.
 
 ### 2026-09-01 — the ICS 12-month close rate was the client's NON-ICS rate
@@ -8429,7 +8449,7 @@ The Comparisons row was inverted. `client` carried the client's **non-ICS**
 close rate program-to-date, while the client's own **ICS** rate sat in the
 *Velocity average* column — so the row compared a client against themselves and
 labelled neither side correctly. It went unnoticed because the first client it
-was checked against, CoastLife 1705, happened to have a 6.7% ICS rate identical
+was checked against, 1705, happened to have a 6.7% ICS rate identical
 to the Velocity benchmark.
 
 The Velocity average is a **constant**, like the 29% of openings and $1,828
@@ -8442,12 +8462,12 @@ ICS deck with a current workbook:**
 
 | Client | Row was | Row now | Footnote was | now |
 | --- | --- | --- | --- | --- |
-| 1075 Austin | 5.4 vs 51.7 | 6.7 vs 5.4 | 51.7% | 6.5% |
-| 1509 Texas Bay | 8.3 vs 44.5 | 6.7 vs 8.3 | 44.5% | 15.3% |
-| 1539 Marine | 6.9 vs 35.5 | 6.7 vs 6.9 | 35.5% | 10.4% |
-| 1734 Altamaha | 7.9 vs 13.8 | 6.7 vs 7.9 | 13.8% | 9.0% |
+| 1075 | 5.4 vs 51.7 | 6.7 vs 5.4 | 51.7% | 6.5% |
+| 1509 | 8.3 vs 44.5 | 6.7 vs 8.3 | 44.5% | 15.3% |
+| 1539 | 6.9 vs 35.5 | 6.7 vs 6.9 | 35.5% | 10.4% |
+| 1734 | 7.9 vs 13.8 | 6.7 vs 7.9 | 13.8% | 9.0% |
 
-Austin's deck previously showed a 51.7% close rate for their ICS programme; it is
+Client 1075's deck previously showed a 51.7% close rate for their ICS programme; it is
 5.4%, against a 6.7% benchmark. The stored `benchmark` block is written by
 `ics_workbook_extract`, so the client JSONs were re-extracted — the diff was
 exactly these three fields on all four clients.
@@ -8455,10 +8475,10 @@ exactly these three fields on all four clients.
 ### 2026-09-01 — life-of-account metrics use Last 12 Months only
 
 Program-to-date spans the whole programme and answers a different question: on
-Austin it reports a 51.66% non-ICS close rate against 6.45% over the last year.
+Client 1075 it reports a 51.66% non-ICS close rate against 6.45% over the last year.
 Mixing the two windows in one table compares figures that are not comparable, so
 every metric off the *Life of Account Data* sheet now reads the **Last 12
-Months** row (Aaron). *% of Total Openings* moves with it — Austin from 25% to
+Months** row (Aaron). *% of Total Openings* moves with it — client 1075 from 25% to
 32% (3,609 of 11,109 openings).
 
 ### 2026-09-01 — "a program high" was asserted, not found
@@ -8466,12 +8486,12 @@ Months** row (Aaron). *% of Total Openings* moves with it — Austin from 25% to
 Two ICS captions declared a record without testing for one. The Power-of-
 Referrals line called the PREVIOUS month a programme high unconditionally, and
 the Referral Trend caption said the same of whatever sat at `[-2]`. Both were
-**false on every client checked**: Marine's July was 103 against a June of 129,
-Austin's July 363 against 423, Texas Bay's July 40 against a March of 73.
+**false on every client checked**: Client 1539's July was 103 against a June of 129,
+Client 1075's July 363 against 423, client 1509's July 40 against a March of 73.
 
 The claim is now earned or dropped, and scoped to what the data can support —
 `trend` is a 14-month window, not the whole programme, so nothing there can prove
-a *programme* high. Marine reads "July brought 103; the last 13 months peaked at
+a *programme* high. Client 1539 reads "July brought 103; the last 13 months peaked at
 129 in Jun 26." This is also the "no superlatives or unsupported claims" rule in
 CLAUDE.md.
 
@@ -8481,7 +8501,7 @@ An audit of every string the three builders write into a deck, bucketed by how i
 goes stale: fully canned, fixed-index, and interpolated-but-unearned. Three MRPC
 sentences asserted something no one had checked:
 
-- *"Revenue has grown across the life of the program"* — Capital Bank 1502 peaked
+- *"Revenue has grown across the life of the program"* — 1502 peaked
   at $8.4K and has fallen for three years. Now tested against the annual series;
   1502 reads "Life-of-program revenue reached".
 - *"Monthly MRPC revenue has held around $XK"* — 1502 swings ±15% around its
@@ -8694,17 +8714,17 @@ year and only for attendees (Aaron, 2026-08-29). This heading is the monthly one
 
 ### 2026-08-29 — clients.md decides a client's name, and 1204 is renamed
 
-1204 is **First State Bank - Michigan** (Aaron). It shipped as "FSB Michigan" while its
-workbook said "First State Bank-MI" — three names for one client, none of them agreeing.
+1204 is **Client 1204** (Aaron). It shipped as "Client 1204" while its
+workbook said "Client 1204" — three names for one client, none of them agreeing.
 
 The roster's `Client` column is now the delivery name: it goes in the filename AND
 overrides what the workbook carries, so the cover and every source note match. Renaming a
 client is a delivery decision, so it belongs in the file where such decisions are recorded,
-not inferred from a previous filename (which is how "FSB Michigan" survived a cycle) or
+not inferred from a previous filename (which is how "Client 1204" survived a cycle) or
 read off a workbook nobody chose.
 
-Six other roster entries carried short forms that had never reached a deck — "Texas Bay
-CU", "CoastLife CU", "Ideal CU", "WesBanco Bank", "FNB&T Chickasha", "Altamaha Bank and
+Six other roster entries carried short forms that had never reached a deck — "Client 1509
+CU", "Client 1705 CU", "Client 1218 CU", "Client 1632", "client 1537", "Client 1734 and
 Trust". They are aligned to the delivered names, so making the roster authoritative renames
 1204 and nothing else. 1204's 2026.08 deck was rebuilt and reissued; the old file is
 archived as `(renamed 2026-08-29)`.
@@ -8757,10 +8777,10 @@ one fact is the problem. Every active ICS and MRPC client was confirmed present 
 *Monthly Summary — Last 12 Months.* The orange average label was drawn with `va='center'`
 on the dashed average line, so the dash ran through the text. It now sits just above the
 line. The same dash also struck through any bar label near the average — `$284K`, `$282K`
-and `$298K` on Austin — so bar labels carry a white halo and the line passes behind them.
+and `$298K` on client 1075 — so bar labels carry a white halo and the line passes behind them.
 
 *Responder Activity: Before vs After by Offer.* The axis labels the newest mailing on top
-of a strided tick list, and appended it blindly. Austin 1075 has ten mailings and a stride
+of a strided tick list, and appended it blindly. 1075 has ten mailings and a stride
 of two, so ticks ran `... 8, 9` and "Nov25"/"Feb26" printed on top of each other. The
 neighbouring tick is dropped rather than crowded.
 
@@ -8787,7 +8807,7 @@ intermediates that feed `assemble_combined` — one client, one deck (Aaron, 202
 
 ### 2026-08-29 — ICS Comparisons header fits the client name
 
-"Altamaha Bank and Trust Company Data" is 4.64in of Montserrat 16pt in a 3.7in box: it
+"Client 1734 Data" is 4.64in of Montserrat 16pt in a 3.7in box: it
 wrapped onto the value below. Shrinking is not available — `enforce_min_font` floors every
 run at `MIN_PT`, which its own comment warns about. The header band now grows upward and
 anchors to its bottom edge, so the values never move; a name that fits keeps the original
@@ -8795,12 +8815,12 @@ geometry and anchor exactly, and no other client's deck changes.
 
 ### 2026-08-29 — a missing MRPC channel count is not the same fact as a zero
 
-Re-running all 15 2026.08 decks crashed Marine 1539's MRPC build: `chart_channel`
+Re-running all 15 2026.08 decks crashed 1539's MRPC build: `chart_channel`
 plotted `counts["Paper"] = None` and died on `vals + max(vals)`.
 
 A channel count can be absent for two reasons and the chart must not conflate them. The
 client may genuinely have no enrolments on that channel — a real zero, and a normal
-state. Or VIP may decline to surface the number: Marine's Paper bar is too small to
+state. Or VIP may decline to surface the number: Client 1539's Paper bar is too small to
 trigger a tooltip, and the sheet records `None` with the note "~3 implied by 0.04%".
 Writing `0` there would be false precision; the share is not zero.
 
@@ -8810,11 +8830,11 @@ readable. The totals chart is kept either way. A first attempt fell back to the 
 chart whenever any count was missing, which threw away three good counts because of one
 and read a genuine zero as a gap.
 
-Affects Marine 1539 only: slide 58's Paper bar is now labelled `n/a` rather than `0`.
+Affects 1539 only: slide 58's Paper bar is now labelled `n/a` rather than `0`.
 
 ### 2026-08-29 — figure provenance sidecar: a measure renders one value, or the build fails
 
-The 2026-08-28 Wellworth defect — the Jun 2026 drop reading 1,077 on the mailing slides and
+The 2026-08-28 client 1549 defect — the Jun 2026 drop reading 1,077 on the mailing slides and
 1,026 on Reach/Depth/Ranking/Sustained — got past two guards. The builder's swap gate fails a
 build whose swap string matched NOTHING, but here both swaps landed; they just wrote
 different numbers. And `validate_deck.figure_identity_findings` has to INFER from wording
@@ -8853,7 +8873,7 @@ exactly one file, and a failed one leaves it empty.
 ### 2026-08-29 — build from the template shell, never from a client deck
 
 CLAUDE.md contradicted itself: one paragraph said each program "clones-and-swaps from the
-latest Marine FCU (1539) reference deck", while its own file listing and every builder said
+latest 1539 reference deck", while its own file listing and every builder said
 the input is the stripped `templates/*_template.pptx` shell. The builders were right — that
 is what `build_ars_gen.py` takes as argv[1].
 
@@ -8935,14 +8955,14 @@ Nearly every entry above this one is a wrong-number bug, but `validate_deck` was
 geometry linter. Added, with the calibration each needed to stay quiet on a correct deck:
 
 * **figure identity** (REVIEW) — one labelled measure carrying two different values across
-  slides, the shape of the Wellworth 1,077/1,026 split. Labels are discovered from the deck
+  slides, the shape of the client 1549 1,077/1,026 split. Labels are discovered from the deck
   rather than hardcoded to four words. REVIEW, not FAIL: proving two renderings are the same
   measure needs a builder-emitted sidecar, and inference should not block a ship.
 * **period consistency** — FAIL on a span whose stated month count contradicts its own
   endpoints, and on a caption naming a month after the data snapshot. REVIEW on an earlier
   month, which is sometimes correct (carried-forward ICS financials).
 * **source-note provenance** — FAIL on a data slide with no note or no Source line, and on a
-  note naming a different client. That last is the CoastLife-defaults defect;
+  note naming a different client. That last is the client 1705-defaults defect;
   `reference_leak_findings` reads slide text only, so a leak in the NOTES was invisible.
 
 `pytest tests/` (277 tests) now runs as step 0 of `qa_all.py` and a failure fails the gate,
@@ -8974,7 +8994,7 @@ returned the stale one.
 
 `_tile` drew every tile label in GREYB (#CFDBE8), the muted grey picked for a NAVY tile.
 Against ORANGE that pairing carries almost no contrast and the label reads as grey text on
-the fill — Aaron flagged it on FNB&T 1537's Reg E Opt-In by Branch slide.
+the fill — Aaron flagged it on 1537's Reg E Opt-In by Branch slide.
 
 The label is now white on an orange tile and unchanged on navy. Affects every slide with an
 orange tile: Reg E Opt-In by Branch, Excluded Accounts, Product Mix & ARS Eligibility, and
@@ -9004,7 +9024,7 @@ nine 2026.08 decks; that subtitle was the only on-slide mention.
 ### 2026-08-28 — ICS financial detail is absent when the workbook predates the deck
 
 Replaces the carry-forward rule. A monthly build carried the last ICS workbook's financial
-sections forward and stamped the DECK's period on them: 1537 FNB&T and 1676 True Sky both
+sections forward and stamped the DECK's period on them: 1537 and 1676 both
 showed "PTD · August 2026" over an ICS Financial Summary built from a 2026.06 and a 2026.07
 workbook respectively.
 
@@ -9026,7 +9046,7 @@ The Age Profile slide already wrote the right sentence when DOB is absent — "D
 not carried in this client's data extract" — and then drew the chart anyway: an empty axis
 with a row of twelve zeros. Missing data is stated and never zeroed; only the text half of
 that rule was implemented. The plot is removed, the statement takes its place, and the
-Selection line no longer promises an age mix that is not shown. 1537 FNB&T is the case: the
+Selection line no longer promises an age mix that is not shown. 1537 is the case: the
 DOB column is present and blank on all 29,852 rows, which is a data-sourcing question for
 CSI, not a pipeline defect. The PNG is still generated — skipping it would leave the
 template's image19 in place and display the REFERENCE client's age chart.
@@ -9038,7 +9058,7 @@ Selection line.
 ### 2026-08-28 — Before vs After by Offer chart was unreadable at mailing volume
 
 Every mailing month was labelled with an "(n=…)" second line beneath it. At fifteen mailings
-(Sugar River 1038) the axis rendered as overlapping mush and the per-bar dollar labels
+(1038) the axis rendered as overlapping mush and the per-bar dollar labels
 overprinted each other. The axis now labels every Nth mailing capped at 8 ticks, always
 including the newest; "(n=…)" moves to the speaker notes as NU / TH per mailing, so the count
 behind each bar stays auditable rather than dropped; per-bar dollar labels are drawn only
@@ -9046,20 +9066,20 @@ below 8 mailings, above which the y-axis carries the scale.
 
 Affects the seven 2026.08 clients with more than 8 mailings: 1038, 1075, 1204, 1509, 1539,
 1676, 1705. Slide 19's Mean chart needed nothing — its rotated labels handle fifteen. Same
-shape as the excluded-accounts footnote bug: correct on Wellworth's single mailing, wrong at
+shape as the excluded-accounts footnote bug: correct on client 1549's single mailing, wrong at
 volume, and passed by the gate because nothing overflows a box.
 
 ### 2026-08-28 — clients.md decides what gets built, not the presence of a data file
 
 Program membership was inferred from whether input files happened to exist. That is how
-CoastLife 1705 kept producing an ICS section after cancelling — their ICS data was still on
+1705 kept producing an ICS section after cancelling — their ICS data was still on
 disk. `clients.md` now records intent and is the authority; leftover program data and a
 2026.08 DCO file are explicitly not signals to build.
 
-Confirmed by Aaron the same day: PointBank 1174 off the books entirely; Truliant FCU 1658 has
-no RPE at all; CoastLife 1705 ICS cancelled with ARS continuing; Canandaigua 1437 ends
+Confirmed by Aaron the same day: 1174 off the books entirely; 1658 has
+no RPE at all; 1705 ICS cancelled with ARS continuing; 1437 ends
 2026-10-31 with no further reviews; 1218, 1477 and 1502 MRPC-only; 1632, 1734 and 1738
-ICS-only. Building the roster surfaced that 1204 FSB Michigan had 2026.08 inputs and no deck.
+ICS-only. Building the roster surfaced that 1204 had 2026.08 inputs and no deck.
 
 ### 2026-08-28 — Excluded Accounts footnote is measured, not assumed
 
@@ -9071,20 +9091,19 @@ the speaker notes, so nothing is lost, only moved. The mail-funnel sentence is s
 one line.
 
 The stale-caption check also stopped flagging derived pills. It compared any
-template-identical dated text and caught "PTD · June 2026" on four of CoastLife's ICS slides,
+template-identical dated text and caught "PTD · June 2026" on four of client 1705's ICS slides,
 correct at the time because ICS financials carried forward. It now covers caption prose over
 40 characters, which still guards all 21 real template captions and exempts three pill forms
 that each have their own swap guard.
 
 ### 2026-08-28 — responder counts now agree across slides
 
-The same mailing reported different responder counts on different slides: Wellworth
-1549's Jun 2026 drop read 1,077 on the mailing slides and 1,026 on Program Reach,
+The same mailing reported different responder counts on different slides: 1549's Jun 2026 drop read 1,077 on the mailing slides and 1,026 on Program Reach,
 Depth of Engagement, Ranking and Sustained.
 
 Cause: those four counted a HISTORICAL mailing's responders through the CURRENT
 eligibility snapshot (`<latest> Elig`), which drops anyone who responded and has since
-closed or gone ineligible — 51 accounts on Wellworth. Slides 18/19 already used the
+closed or gone ineligible — 51 accounts on client 1549. Slides 18/19 already used the
 personal cohort for exactly this reason (2026-08-27); the rest now match.
 
 Affects every ARS deck. Reach, depth and ranking figures rise.
@@ -9095,7 +9114,7 @@ Sustained compared the extract's trailing 3 months against the ask, for every ma
 For a recent mailing that window includes months from before the customer responded, so
 it reported attrition that had not happened.
 
-A response is recorded in the month AFTER the offer — Wellworth confirms it: 44% of the
+A response is recorded in the month AFTER the offer — client 1549 confirms it: 44% of the
 Jun 2026 responders cleared their ask in June, 100% in July. The window now starts at
 mailing+2. A mailing with no month after its response month reads 100% by definition and
 is drawn grey with the caption saying attrition cannot appear yet.
@@ -9106,12 +9125,12 @@ The median twin (slide 19) is replaced by the same mean, split into Non-User and
 Threshold respondents. The two offers ask for different behaviour and pooling them hid
 which one moved. Grouping keys on `<mon> Mail`, as mail_summary does.
 
-A Non-User's baseline is near zero, so its percentage change is meaningless (Wellworth
+A Non-User's baseline is near zero, so its percentage change is meaningless (Client 1549
 computes +9,018% off $13); below a $25 baseline the narrative states dollars instead.
 
 ### 2026-08-28 — Stat Code fallback in the shared status classifier
 
-`classify_status` only ever read `Stat Desc`. 1549 Wellworth populates `Stat Code`
+`classify_status` only ever read `Stat Desc`. 1549 populates `Stat Code`
 (O/C/X) and leaves `Stat Desc` BLANK on every non-open account, so 18,274 of 50,218 rows
 classified as "Other". `oddd_optimize.STAT_CODE_MAP` now maps O/A -> Open, C -> Closed,
 X -> Charged Off (Aaron-confirmed); the description still wins when it carries text.
@@ -9122,7 +9141,7 @@ Affects the account-status mix on any client whose core fills the code, not the 
 
 `set_table` trimmed surplus template ROWS but not COLUMNS, so a client with fewer
 activity months than the template's eleven kept the reference client's remaining
-columns. Wellworth's table carried a second Apr/May/Jun and a second Cards/Elig/Take%
+columns. Client 1549's table carried a second Apr/May/Jun and a second Cards/Elig/Take%
 block from Union Financial. Columns are now trimmed to the data and the width
 re-spread. The table also fills the slide (10 branches, was a fixed 6).
 
@@ -9138,7 +9157,7 @@ month so a genuinely fixed window (the Kaplan-Meier cohort) is not flagged.
 ### 2026-08-28 — ICS branch goals pro-rated
 
 Branch goals in the VIP export are ANNUAL, but a program that started partway through the
-year has not had a year to hit them. Wellworth began in May; its Main branch read 24
+year has not had a year to hit them. Client 1549 began in May; its Main branch read 24
 against a 204 annual goal (12%), which reports the calendar rather than the branch. The
 goal is now pro-rated to the months the program has run — Main reads 24 of 68 (35%), and
 the top-8 total moves from 14% to 41%. Falls back to the annual goal when the run length
@@ -9176,14 +9195,14 @@ The table was built on every open personal card holder — a view dominated by d
 legacy elections that says nothing about how branches are asking today. It now uses the
 same trailing-12-month cohort and >=15 threshold as the new-account chart beside it, and
 reconciles to `rege_new_pct`. The heading states the window ACTUALLY used: an extract
-carrying fewer than twelve activity months yields a shorter one (Wellworth's is
+carrying fewer than twelve activity months yields a shorter one (Client 1549's is
 Mar-Jul 2026), and "Last 12 Months" over five would be false.
 
 ### 2026-08-28 — referrals-only ICS agenda listed absent sections
 
 The section divider correctly dropped to "Referrals", but the agenda still listed
 Performance of ICS Accounts, ICS Revenue & Revenue Detail, ICS Financial Summary and
-Comparisons — four sections a referrals-only build deliberately OMITS. Wellworth 1549
+Comparisons — four sections a referrals-only build deliberately OMITS. 1549
 shipped that way. Rows are now removed, not blanked, for the same reason
 `assemble_combined` removes them: an empty numbered row reads as a section that failed
 to render. A full workbook-driven build still lists all eight.
@@ -9245,9 +9264,9 @@ in the 2026-08-20 entry.
 
 Affects: all nine 2026.08 ARS decks. None had been sent when this was found.
 
-CoastLife 1705 v3 was patched by hand on 2026-08-26 as a stopgap, sourcing the
+1705 v3 was patched by hand on 2026-08-26 as a stopgap, sourcing the
 rates from the workbook rather than the ODD. The generator fix has since landed,
-so v3 is superseded — regenerate CoastLife rather than referring to it.
+so v3 is superseded — regenerate client 1705 rather than referring to it.
 
 ---
 
@@ -9257,14 +9276,14 @@ so v3 is superseded — regenerate CoastLife rather than referring to it.
 
 Slide 12 read tier response percentages out of the workbook while slide 14
 computed the latest mailer from the ODD, and the two disagreed on the same drop
-— 16.3% vs 10.7% on Wellworth 1549. Both now use one definition: offers sent =
+— 16.3% vs 10.7% on 1549. Both now use one definition: offers sent =
 personal accounts carrying a `<mon> Mail` value; responders = those whose
 `<mon> Resp` reached a goal tier.
 
 The rationale recorded in `build_ars_gen.py` states the workbook's denominator
 is not the mailed population. That reasoning does not hold for every client —
-CoastLife's workbook denominators reconstruct the mailed population exactly
-(2,015 NU + 2,756 TH = 4,771 offers sent, Jun 2026). Wellworth has a single
+Client 1705's workbook denominators reconstruct the mailed population exactly
+(2,015 NU + 2,756 TH = 4,771 offers sent, Jun 2026). Client 1549 has a single
 mailing and no lift matrix, so it was a thin case to generalize from.
 
 Single-sourcing to the ODD was still correct. The denominator was the separate

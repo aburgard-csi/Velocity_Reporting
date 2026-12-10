@@ -21,7 +21,7 @@ from ti.transaction_intelligence import competition as comp  # noqa: E402
 from ti.transaction_intelligence import financial_services as fs  # noqa: E402
 
 CONFIG = dictionaries.folder()
-CLIENT = {"SelfNames": ["FirstLight FCU"], "LocalCompetitors": ["First National Bank"]}
+CLIENT = {"SelfNames": ["Brightwater FCU"], "LocalCompetitors": ["First National Bank"]}
 
 
 @pytest.fixture(scope="module")
@@ -132,14 +132,14 @@ def test_a_false_positive_cancels_only_the_match_it_overlaps(fin_spec):
 # ---------------------------------------------------------------------------
 
 def test_self_names_carry_every_depository_spelling(fin_spec, comp_spec):
-    for spelling in ("FIRSTLIGHT FCU", "FIRSTLIGHT CU", "FIRSTLIGHT CREDIT UNION",
-                     "FIRSTLIGHT FEDERAL CREDIT UNION"):
+    for spelling in ("BRIGHTWATER FCU", "BRIGHTWATER CU", "BRIGHTWATER CREDIT UNION",
+                     "BRIGHTWATER FEDERAL CREDIT UNION"):
         assert spelling in fin_spec["self_names"]
         assert spelling in comp_spec["self_names"]
-    assert fin_spec["self_names_configured"] == ["FIRSTLIGHT FCU"]
+    assert fin_spec["self_names_configured"] == ["BRIGHTWATER FCU"]
 
 
-@pytest.mark.parametrize("descriptor", ["FIRSTLIGHT CU LOAN PMT", "FIRSTLIGHT FEDERAL CREDIT UNION",
+@pytest.mark.parametrize("descriptor", ["BRIGHTWATER CU LOAN PMT", "BRIGHTWATER FEDERAL CREDIT UNION",
                                         "TO LOAN 1234"])
 def test_the_members_own_loan_is_never_leakage(fin_spec, comp_spec, descriptor):
     assert _fin(fin_spec, descriptor)[0] is None
@@ -229,7 +229,7 @@ def test_growth_and_winback_need_six_months(comp_spec):
 
 
 def test_self_name_rows_are_counted_by_position_not_label(fin_spec):
-    df = _frame(["FIRSTLIGHT CU TRANSFER", "ROCKET MORTGAGE LOAN"])
+    df = _frame(["BRIGHTWATER CU TRANSFER", "ROCKET MORTGAGE LOAN"])
     df.index = np.arange(len(df)) * 10 + 5          # labels that are not 0..n-1
     out, _ = fs.compute(df, None, fin_spec, pd.Timestamp("2026-09-30"), None, lambda m: None)
     by_name = out["fin_self"]["by_name"]

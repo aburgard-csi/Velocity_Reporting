@@ -78,7 +78,7 @@ def test_the_after_window_is_fixed_not_to_the_end_of_the_extract():
 
 
 def test_a_short_program_shrinks_the_after_side_first():
-    """Wellworth 1549: one mailing, one month of extract after it. The baseline
+    """1549: one mailing, one month of extract after it. The baseline
     is what the comparison is anchored to, so it gives ground last."""
     months = MONTHS[:5]                     # Jan..May25, mailing in Apr25
     out = BA.compute(cohort(10, 100, 200), ODD, months, ["Apr25"])
@@ -97,7 +97,7 @@ def test_no_usable_mailing_warns_rather_than_inventing_a_window():
 def test_the_cohort_is_every_personal_responder_not_the_still_eligible():
     """A present-tense eligibility filter on a historical cohort is a
     survivorship filter: it drops exactly the accounts that closed or went
-    quiet, which is what lifted Austin 1075 from +53% to +62%."""
+    quiet, which is what lifted 1075 from +53% to +62%."""
     live = cohort(10, 100, 400)
     lapsed = cohort(10, 100, 100, elig="No")     # responded, since gone quiet
     out = run(live + lapsed)

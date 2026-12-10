@@ -124,8 +124,8 @@ def test_the_lift_endpoints_check_the_client_number(monkeypatch):
 
 
 def test_an_sm_client_is_shown_but_never_scanned_or_saved(lift, monkeypatch):
-    # Aaron, 2026-09-25: "Austin and Sugar River are on the SM model that doesn't use the lift matrix."
-    monkeypatch.setattr(W, "_roster_entry", lambda cid: (cid, "Austin Bank", "SM", ["ARS"]))
+    # Aaron, 2026-09-25: "Client 1075 and client 1038 are on the SM model that doesn't use the lift matrix."
+    monkeypatch.setattr(W, "_roster_entry", lambda cid: (cid, "Client 1075", "SM", ["ARS"]))
     queued = []
     monkeypatch.setattr(W, "lift_queue_scan", lambda cid, force=False: queued.append(cid))
     assert W.lift_client_doc("1075")["scan_state"] == "sm"

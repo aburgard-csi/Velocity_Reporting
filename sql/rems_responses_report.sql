@@ -13,7 +13,7 @@
 -- Name match is case-insensitive (Oracle string compare is case-sensitive).
 --
 -- To report on specific clients, add a corporation filter inside the
--- remote SELECT, e.g. WHERE CORPORATIONID IN (3375) (3375 = WesBanco).
+-- remote SELECT, e.g. WHERE CORPORATIONID IN (3375) (3375 = Client 1632).
 
 WITH responses AS (
     SELECT

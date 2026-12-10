@@ -131,7 +131,7 @@ def analyse(path):
     # which is a question about NOW. `responders` answers "who has ever responded",
     # which is history — filtering that through today's eligibility silently drops
     # everyone who responded and has since closed, and made the one-pager count 51
-    # fewer responders than the deck for the same Wellworth mailing.
+    # fewer responders than the deck for the same client 1549 mailing.
     personal_pop = [r for r in rows if odd.personal(r)]
     elig = [r for r in personal_pop if g(r, f"{latest} Elig") == "Yes"]
     responders = [r for r in personal_pop

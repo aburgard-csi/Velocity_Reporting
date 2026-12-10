@@ -4,7 +4,7 @@ base_guard.py — refuse an ARS workbook whose formulas were never evaluated.
 The data team's workbook can land with its formulas unevaluated. openpyxl reads
 cached values only, so what comes out is the template's defaults — "Months in the
 Program: 1", "Mailings to date: 0", every revenue cell 0 — and nothing downstream
-can tell that from a client with no revenue. 1539 Marine FCU's 2026.08 workbook
+can tell that from a client with no revenue. 1539's 2026.08 workbook
 arrived that way (2026-09-08); the performance dashboard rebuilt from it showed
 $0 and a deck built from it would have said the same, in prose, on slide 6.
 

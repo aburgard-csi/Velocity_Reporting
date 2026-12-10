@@ -68,30 +68,30 @@ Report each claim as: page text, source file and period, the value read, PASS / 
 - **Year over year, never month over month** (2026-10-30). ICS and MRPC: the same months this year against last year, state both windows
   (Jan-Sep 2026 against Jan-Sep 2025), also last 12 months against the prior 12 when the series allows. A new client has no prior year: say
   totals since launch, never "grew from X in May to Y in September".
-- **A short window can be a base effect.** Marine's "+38% referrals Aug-Sep" was a weak Aug-Sep 2025; year to date it was +6.3% and the last
+- **A short window can be a base effect.** Client 1539's "+38% referrals Aug-Sep" was a weak Aug-Sep 2025; year to date it was +6.3% and the last
   12 months were -2.5%. Check the longer window before quoting a short one, and tell Aaron when the longer window is negative.
 - **Complete months only.** The last complete month is the month before the pull; a pull that includes the current month to date
-  (VIP, the CashPlease weekly) is not a complete-month figure. A restated month wins (Wellworth/WesBanco September 357 became 356).
+  (VIP, the CashPlease weekly) is not a complete-month figure. A restated month wins (Client 1549/client 1632 September 357 became 356).
 - **Border around the client logo** (2026-10-30): the white badge carries a 1.25 pt navy line so it does not vanish on the white page.
   `kpm_page.py` draws it; do not turn it off.
 - **Do not claim what a list cannot show.** "All 15 branches referring" was the top 15 of about 220 on the VIP sheet; "all 39 branches" was 38
   plus Online Account Opening. Count from the member-level referral file, or do not state a count.
 - **Name the basis.** Cards enrolled, not cardholders; personal accounts, not all accounts; "since March", not "new". If two figures use
-  different bases (Austin's 35,526 enrolled), print the one you can name.
-- **A figure with no data behind it is left off**, not zeroed: Wellworth sends no charge-off data, so no loss rate.
+  different bases (Client 1075's 35,526 enrolled), print the one you can name.
+- **A figure with no data behind it is left off**, not zeroed: Client 1549 sends no charge-off data, so no loss rate.
 - **Put the vintage on an old figure.** If the newest ILS review is a year old, the bullet says "(November 2025 review)" and the window.
-- **Remove a number when Aaron says to** (2026-10-30: the survey respondent count on WesBanco). Do not put it back in the next page.
-- **A return ratio he dislikes is replaced, not argued** (2026-10-30: WesBanco's 7.17 : 1). Offer candidates from verified data, pick one,
+- **Remove a number when Aaron says to** (2026-10-30: the survey respondent count on client 1632). Do not put it back in the next page.
+- **A return ratio he dislikes is replaced, not argued** (2026-10-30: Client 1632's 7.17 : 1). Offer candidates from verified data, pick one,
   and list the others.
 - **Equal gaps between sections** (2026-10-30). Use `"measure": true` and `"accurate": true` in the spec; the builder then counts wrapped lines with the
   bundled Montserrat and uses the rendered line pitch, so a section with more bullets does not get a bigger gap. `"bottom"` (inches)
-  sets where content must end; Marine, with five sections, uses 9.5 so the last line clears the contact line.
+  sets where content must end; client 1539, with five sections, uses 9.5 so the last line clears the contact line.
 - **The velocity average $1,828** (ICS lifetime value) is a constant in `ics_workbook_extract.py`, not computed. It is on the page as the
   house benchmark; say so in the notes.
 - **Positive results only** is Aaron's brief for Fort Lauderdale; the negatives you found go in your hand-over message, not the page.
-- **White space on a short page** (2026-10-30, WesBanco): fill it with verified material from the client's other products, such as a conversion chart
+- **White space on a short page** (2026-10-30, client 1632): fill it with verified material from the client's other products, such as a conversion chart
   beside the Account Engagement bullets and one ICS profit line, never with padding. Offer a short list of options first and build the ones Aaron agrees to.
-- **A thin client is built thin** (2026-10-30, Dutch Point: ICS only, no workbook, no VIP sheet). Lead with the window that two sources agree on
+- **A thin client is built thin** (2026-10-30, client 1811: ICS only, no workbook, no VIP sheet). Lead with the window that two sources agree on
   (May-August), leave out a month that has one source or unmatched records, and say in the hand-over what the longer window would show.
 - **Only attending clients, mapped from the attendee list** (2026-10-30). The Cvent attendee list lives on the event's registration page; map each company to the
   Client CSM List by name, check its products, and tell Aaron which attendees are not RPE-only or not clients of the CSM he named.
@@ -112,11 +112,11 @@ Run them from a script file (never a heredoc into `python -`: it hangs), without
 ### Spec
 
 ```
-{"id": "1075", "name": "Austin Bank", "measure": true, "accurate": true, "bottom": 9.62, "min_gap": 0.0,
+{"id": "1075", "name": "Client 1075", "measure": true, "accurate": true, "bottom": 9.62, "min_gap": 0.0,
  "band": {"title": "ROI & Year-over-Year Growth", "chip": "Jan-Sep 2026 vs Jan-Sep 2025", "chart": "<scratch>/out/m1075.png",
           "tiles": [["3.9 : 1", "ARS return, program to date"], ... four tiles, the first is orange]},
  "sections": [{"title": "Account Revenue Solution|®| (ARS)", "chip": "ARS since February 2009", "bullets": ["...", "..."]}],
- "notes": "Client 1075 Austin Bank. Verified <date>. ARS: <file, tab, period> ...  Positive results only."}
+ "notes": "Client 1075. Verified <date>. ARS: <file, tab, period> ...  Positive results only."}
 ```
 
 - `notes` is required and must name the file, tab or page and period behind every figure (the builder refuses fewer than 150 characters).

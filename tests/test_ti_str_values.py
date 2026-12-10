@@ -1,4 +1,4 @@
-"""Issue #161: 1100 Rally's Transaction Intelligence build stopped with
+"""Issue #161: 1100's Transaction Intelligence build stopped with
 "financial_services failed: MemoryError: Unable to allocate 8.39 GiB for an array with
 shape (46941130,) and data type <U48".
 

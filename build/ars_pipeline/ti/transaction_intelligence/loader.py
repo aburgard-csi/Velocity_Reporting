@@ -19,7 +19,7 @@ Design rules, learned from where v4 fell over:
   - each raw file is cached once as parquet, LOCALLY under 03-Output/_cache,
     keyed by name + mtime + size; a re-delivered file misses and re-reads
   - only the columns the analysis needs are kept; every text column is read as codes (a category), the
-    account and the description included: one RALLY month is 104 MB held that way and 1,069 MB as text
+    account and the description included: one client 1100 month is 104 MB held that way and 1,069 MB as text
   - the raw file's line count is kept beside the rows, so a parsed month is checked without the raw file
   - nothing here touches a network drive; the files are wherever 01-Data is
 """
@@ -88,7 +88,7 @@ class LoadReport:
 def file_date(path: Path) -> pd.Timestamp | None:
     """The delivery date in the file's name, in either shape we have seen.
 
-    The bracketed [YYYY.MM.DD] form is the core's own. RALLY sends
+    The bracketed [YYYY.MM.DD] form is the core's own. Client 1100 sends
     `1100_507_combined transaction_9-8-25.txt` instead -- M-D-YY, no brackets
     -- and twelve of those were skipped as undated, which left the whole
     transaction chapter empty.
@@ -341,7 +341,7 @@ def source_lines(path: Path) -> int:
 # A parse that loses more than this share of the file's DATA lines is not a
 # parse with some bad rows in it, it is a parse that stopped. Both tests have
 # to pass: a share AND an absolute floor, because on a five-line fixture one
-# skipped row is 20% and means nothing, while on RALLY the shortfall was 3.3
+# skipped row is 20% and means nothing, while on client 1100 the shortfall was 3.3
 # to 4.0 million rows a file.
 SHORT_READ_TOLERANCE = 0.02
 SHORT_READ_FLOOR = CHUNK_ROWS
@@ -354,7 +354,7 @@ def field_widths(path: Path, delim: str, skip: int = 0) -> tuple[int, int, int]:
     WIDER line as a bad line, which on_bad_lines="skip" then drops. A file
     stitched from two extracts, the second with an extra column or a trailing
     tab, therefore parses to exactly the first extract and stops, silently
-    (#256: nine of RALLY 1100's files, all at 1,500,004 rows). Knowing the
+    (#256: nine of 1100's files, all at 1,500,004 rows). Knowing the
     widest line lets the read declare that width, so nothing is a bad line.
     """
     sep = delim.encode("latin-1")
@@ -453,7 +453,7 @@ def read_parsed(cached: Path, name: str, rpt: LoadReport) -> pd.DataFrame | None
             # Does the cache actually account for the file it claims to be?
             # The key is name + mtime + size, which says the FILE has not
             # changed -- it says nothing about whether the parse that built
-            # the parquet finished. On RALLY nine files of 4-5m lines each sat
+            # the parquet finished. On client 1100 nine files of 4-5m lines each sat
             # in cache at exactly 1,500,000 rows and were served that way on
             # every subsequent run, reported only as "12 cached, 0 read".
             why = (f"cached parquet holds {len(frame):,} rows but the source file had {lines:,} lines. "
@@ -512,7 +512,7 @@ def read_file(path: Path, cache_dir: Path, rpt: LoadReport) -> pd.DataFrame:
     # punctuation inside merchant names (`H-E-B 12" PIZZA`). Under the default
     # QUOTE_MINIMAL a `"` at the START of a field opens a quoted field, and
     # every line up to the next `"` in the file is swallowed into it as one
-    # value. On RALLY's 1100 that turned 5,533,493 lines into 1,500,004 rows
+    # value. On 1100 that turned 5,533,493 lines into 1,500,004 rows
     # -- silently, because a swallow is not a bad line and on_bad_lines never
     # sees it. An unbalanced quote at EOF raises instead; a balanced pair
     # loses everything between them and says nothing.
@@ -568,7 +568,7 @@ def read_file(path: Path, cache_dir: Path, rpt: LoadReport) -> pd.DataFrame:
     # 1,500,004, four rows past six chunks, which is why the guard that
     # matters is the source-line comparison underneath it.
     #
-    # On RALLY nine of twelve monthly files came back at ~1,500,004 rows from
+    # On client 1100 nine of twelve monthly files came back at ~1,500,004 rows from
     # 4.8-5.5m lines and were cached that way. Every later run read the cache,
     # reported "12 cached, 0 read", and nothing said the parse had stopped
     # short. Cause, found by probe_txn_file.py: a quoted-field swallow, fixed

@@ -162,18 +162,53 @@ AI_PHRASES = ["onboarding opportunity", "clear opportunity", "unlock", "empower"
 # 2026.08 ICS decks shipped at 0 FAIL carrying "Union Financial  •  July 2026" on
 # the Questions & Discussion slide (found 2026-08-21). A deck naming someone
 # else's client is the worst thing we can hand a client, so it FAILs.
-REFERENCE_CLIENTS = ["Union Financial", "Marine FCU", "Marine Federal Credit Union",
-                     "Sugar River", "CoastLife", "Wellworth", "Canandaigua",
-                     "Bank Name"]
+# The real reference clients' names are in the share's client_names.json, never in git
+# (Aaron, 2026-12-09); "Union Financial" (the template dummy) and "Bank Name" (the SM
+# workbook placeholder) are not clients and stay here. Without the file (CI, off VPN) only
+# those two are checked, and main() says so.
+# With the data root reachable, a missing or unreadable file is a FAIL (names_file_findings):
+# the hardcoded list it replaced could never go missing, so its loss must not pass quietly.
+_NAMES_PROBLEM = None
+try:
+    import rpe_env as _rpe_env
+    _NAMES = _rpe_env.client_names()
+except Exception as _e:                 # a checkout with only validation/, or a damaged file
+    _NAMES = {}
+    _NAMES_PROBLEM = f"client_names.json could not be read ({type(_e).__name__}: {_e})"
+if _NAMES_PROBLEM is None and not _NAMES.get("_found"):
+    try:
+        _np = _rpe_env.client_names_file()
+        if _np is not None and _np.parent.is_dir():
+            _NAMES_PROBLEM = f"client_names.json is missing from the data root ({_np})"
+    except Exception:
+        pass
+REFERENCE_CLIENTS = ["Union Financial", "Bank Name"] + list(_NAMES.get("reference_clients", []))
 
 # One institution can reach a deck under more than one name, and the reference list has
-# to know they are ONE client. Marine FCU (1539) is the old reference client, so both of
-# its names are on the list above; the CashPlease workbook calls it "Marine Federal Credit
-# Union" while the roster, filename and cover say "Marine FCU". The first four-program
+# to know they are ONE client. 1539 is the old reference client, so both of
+# its names are on the list above; the CashPlease workbook calls it "Client 1539 Federal Credit
+# Union" while the roster, filename and cover say "Client 1539". The first four-program
 # deck (ARS-ICS-MRPC-CP, 2026-09-14) therefore failed on its OWN CashPlease source notes
 # as "a different client's provenance". A name counts as the deck's own when any name in
 # its group is on the filename or cover; a genuinely different client still fails.
-REFERENCE_ALIASES = [("Marine FCU", "Marine Federal Credit Union")]
+REFERENCE_ALIASES = [tuple(g) for g in _NAMES.get("reference_aliases", [])]
+
+
+def names_file_findings():
+    """FAIL when the data root is reachable but client_names.json is missing or unreadable: the
+    reference-client checks would then cover only the template placeholders. With no data root at
+    all (CI, off VPN) main() prints a note instead."""
+    if _NAMES_PROBLEM and "could not be read" in _NAMES_PROBLEM and not _names_root_reachable():
+        return []
+    return [("FAIL", 0, _NAMES_PROBLEM + " - the reference-client checks cannot run; restore the file")] if _NAMES_PROBLEM else []
+
+
+def _names_root_reachable():
+    try:
+        p = _rpe_env.client_names_file()
+        return p is not None and p.parent.is_dir()
+    except Exception:
+        return False
 
 
 def _is_own_name(name, own):
@@ -484,8 +519,7 @@ def stale_template_caption_findings(prs, deck_path=None, template_path=None):
     """FAIL a dated caption still byte-identical to the TEMPLATE's.
 
     The builder swaps numbers into captions but for a dozen date phrases it never
-    swapped anything, so the reference client's month shipped verbatim: 1549
-    Wellworth ran on a Jul 2026 extract and its deck read "Monthly debit spend
+    swapped anything, so the reference client's month shipped verbatim: 1549 ran on a Jul 2026 extract and its deck read "Monthly debit spend
     (June 2026)", "opt-in status as of June 2026" and "Jul 2023 – Jun 2026 (36
     months)" — on a client with five months of data (Aaron, 2026-08-28).
 
@@ -597,7 +631,7 @@ def _title_key(slide):
 def figure_identity_findings(prs):
     """One labelled measure carrying two different values (REVIEW).
 
-    The 2026-08-28 Wellworth defect: the Jun 2026 responder count rendered as
+    The 2026-08-28 client 1549 defect: the Jun 2026 responder count rendered as
     1,077 on the mailing slides and 1,026 on Reach / Depth / Ranking /
     Sustained. The labelled-metric rule could not see it — "responder" was not
     among its four hardcoded label words and the values are not percentages.
@@ -666,7 +700,7 @@ def find_period_pack(deck_path):
 
     Only an ARS-ONLY deck. `oddd_metrics.json` is an ARS artifact: its
     `latest_month` is the ODD snapshot, which says nothing about when an ICS,
-    MRPC or CashPlease deck's figures are current. Marine 1539's MRPC deck reads
+    MRPC or CashPlease deck's figures are current. 1539's MRPC deck reads
     "as of August 2026" against a Jul 2026 ODD and is right to — those are
     different data with different cadences. Combined decks are excluded for the
     same reason: one pack cannot arbitrate captions belonging to several
@@ -798,8 +832,8 @@ def source_note_findings(path, prs):
 
       * a data slide with NO speaker note, or a note with no Source line — FAIL;
       * a note naming a reference client that is not this deck's own — FAIL.
-        This is the CoastLife defaults defect: build_ars_gen defaulted its source
-        strings to CoastLife 1705, so every other client inherited CoastLife's
+        This is the client 1705 defaults defect: build_ars_gen defaulted its source
+        strings to 1705, so every other client inherited client 1705's
         provenance, and reference_leak_findings only ever read slide TEXT.
     """
     if _is_template_shell(path):
@@ -993,7 +1027,7 @@ def _empty_cell_pt(cell, default_pt):
 def table_growth_overlap_findings(prs):
     """FAIL when a table, grown by its wrapped cells, runs into a shape placed below it.
 
-    THE GAP THIS CLOSES: the ILS matrix appendix (Dannemora FCU, 2026-11-16) listed nine overrides in a narrow
+    THE GAP THIS CLOSES: the ILS matrix appendix (Client 1781, 2026-11-16) listed nine overrides in a narrow
     panel; one return value wrapped to three lines, and the last two rules were drawn under the "Trend Settings"
     bar. python-pptx reports row heights as set, so no rule saw the table grow.
 
@@ -1029,7 +1063,7 @@ def table_growth_overlap_findings(prs):
                     mb = Emu(cell.margin_bottom).inches if cell.margin_bottom is not None else 0.05
                     if not text:
                         # An EMPTY cell is drawn at its end mark's size (an empty run's size is ignored), else the
-                        # deck's default text size: RBFCU's 8 pt override rows with no Returns drew at 14 pt (2026-11-25).
+                        # deck's default text size: Client 1125's 8 pt override rows with no Returns drew at 14 pt (2026-11-25).
                         h = max(h, _empty_cell_pt(cell, default_pt) * 1.2 / 72 + mt + mb)
                         continue
                     size, bold = 14.0, False
@@ -1045,7 +1079,7 @@ def table_growth_overlap_findings(prs):
                         continue
                     lines = max(1, math.ceil(text_width_in(text, size, "Carlito", bold) / avail))
                     # A row is never drawn shorter than its text: one line counts too, not only a wrapped cell
-                    # (RBFCU's 10 pt override rows were set to 0.14", under one line, 2026-11-25).
+                    # (client 1125's 10 pt override rows were set to 0.14", under one line, 2026-11-25).
                     h = max(h, lines * size * 1.2 / 72 + mt + mb)
                 grown += h
             if grown <= nominal + 0.05:
@@ -1066,7 +1100,7 @@ def table_growth_overlap_findings(prs):
 def table_word_break_findings(prs):
     """FAIL when one WORD in a table cell is wider than the cell, so PowerPoint breaks it mid-word.
 
-    THE GAP THIS CLOSES: the ILS Program Analysis eligibility table (Dannemora FCU, 2026-11-16) printed its
+    THE GAP THIS CLOSES: the ILS Program Analysis eligibility table (Client 1781, 2026-11-16) printed its
     "Open/Active" header as "Open/Activ" over "e" in a 1.5" column, and "Reg E Opt-In" as "Opt-" over "In".
     Wrapping at a space is fine; a broken word is not, and nothing in the gate measured single words.
 
@@ -1224,7 +1258,7 @@ def figure_sidecar_findings(deck_path):
 
 
 # ================================================================ claims
-# A claim about MOVEMENT is checkable arithmetic. Marine FCU's responder
+# A claim about MOVEMENT is checkable arithmetic. Client 1539's responder
 # commentary read "NSF/OD activity stayed roughly flat" while NSF/OD had risen
 # 27% in the very extract the slide was built from; every other rule passed it.
 #
@@ -1423,7 +1457,7 @@ def text_rule_findings(prs, texts=None):
                             f"threshold claim contradicts the ratio: {got} : 1 described as "
                             f"'{word} the {thr} : 1 threshold'"))
 
-        # Whole numbers only: "mean breadth 2.15 of 4" is a decimal, not "15 of 4" (Austin Bank's
+        # Whole numbers only: "mean breadth 2.15 of 4" is a decimal, not "15 of 4" (Client 1075's
         # Transaction Intelligence deck, 2026-10-26), and "3 of 4.5" is not a count either.
         for m in re.finditer(r"(?<![\d.])([\d,]+)\s+of\s+([\d,]+)(?!\d|\.\d)", joined):
             n, tot = int(m.group(1).replace(",", "")), int(m.group(2).replace(",", ""))
@@ -1921,7 +1955,7 @@ _MONTH_HDR = re.compile(r"^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( \d
 def take_month_sum_findings(prs):
     """FAIL when a branch table's month columns do not add up to its Cards column.
 
-    Added 2026-11-30. Austin Bank 1075's 2026.11 "Appendix: Take Rate by Branch" split a 12-month cohort
+    Added 2026-11-30. 1075's 2026.11 "Appendix: Take Rate by Branch" split a 12-month cohort
     (Nov 2025 to Oct 2026) into only 11 month columns, Dec to Oct: the Total's months summed to 6,383 against
     6,755 cards, and November's 372 cards were on no column. Every other rule read the page as a correct table.
     Reads the branch-detail tables the builder writes (shape "Branch Detail Table", branch_appendix_slides) whose
@@ -1958,7 +1992,7 @@ def take_month_sum_findings(prs):
 def ptd_ratio_findings(prs):
     """FAIL when the deck states the program-to-date profitability ratio two different ways.
 
-    Added 2026-10-12, with the fix. True Sky's ARS divider read "2.1 : 1 revenue to fees,
+    Added 2026-10-12, with the fix. Client 1676's ARS divider read "2.1 : 1 revenue to fees,
     program to date" and its ARS Financial Performance P&L read "2.2 : 1" in the same
     column, from the same $2,026,429 over $941,929. The extractor had rounded the quotient
     to 2.15 before storing it, and f"{2.15:.1f}" is "2.1" because the float is 2.1499...;
@@ -2065,7 +2099,7 @@ def extract_findings(prs, extract, texts=None):
         """
         forms = [_usd(v), f"${v:,.0f}", f"${abs(v):,.0f}"]
         # The P&L table states a total as the sum of its own rounded lines, so it can differ from the
-        # extract's unrounded total by one dollar (Rally CU 2026.10: lines add to $35,733,424, the extract
+        # extract's unrounded total by one dollar (Client 1100 2026.10: lines add to $35,733,424, the extract
         # is 35,733,424.51 = $35,733,425). That is the same figure rendered two correct ways: a dollar
         # either side of the extract's rounding is accepted, and nothing wider.
         whole = round(abs(v))
@@ -2113,6 +2147,7 @@ def run(path, extract=None):
     texts = slide_texts(prs)
     findings = []
     findings += package_findings(path)
+    findings += names_file_findings()
     findings += reference_leak_findings(path, prs)
     findings += single_line_overflow_findings(prs)
     findings += pill_wrap_findings(prs)
@@ -2172,6 +2207,9 @@ def main(argv=None):
     findings = run(path, extract)
     fails = [f for f in findings if f[0] == "FAIL"]
     print(f"validate_deck: {path}")
+    if not _NAMES.get("_found") and not names_file_findings():
+        print("  note: client_names.json not reachable — reference-client checks cover only "
+              "the template placeholders (Union Financial, Bank Name)")
     print(f"  {len(fails)} FAIL, {len(findings)-len(fails)} REVIEW\n")
     for lvl, idx, msg in findings:
         where = f"slide {idx}" if idx else "deck-wide"

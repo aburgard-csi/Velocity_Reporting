@@ -3,7 +3,7 @@
 
 `usable_series` is the page's one use of `month_complete` (CLAUDE.md, "Comparisons use complete
 months only"): trailing months through `month_complete.assess` (the calendar and the activity rule),
-and a collapse in the MIDDLE of a series (Marine FCU's Aug 2026 NSF/OD, 390 items against about
+and a collapse in the MIDDLE of a series (Client 1539's Aug 2026 NSF/OD, 390 items against about
 19,000 either side, which stopped being a trailing month when September loaded) through
 `month_complete.usable_months` when that module has it, else through the same thresholds here. A month
 left out is returned as a sentence; the page states it and never zeroes it.

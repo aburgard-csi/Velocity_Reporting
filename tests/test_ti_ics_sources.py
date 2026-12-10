@@ -50,7 +50,7 @@ def _write_dm(folder, ids, extra_hash=()):
         mask = "******" + str(a)[-4:] if a not in extra_hash else "******0000"
         rows.append([i + 1, 1, f"HOLDER {i}", mask,
                      "2024-02-16", h])
-    p = folder / "1615-2026.08-ICS-Cape & Coast Bank-Direct Mail New Accounts Opened PTD.xlsx"
+    p = folder / "1615-2026.08-ICS-Client 1615-Direct Mail New Accounts Opened PTD.xlsx"
     pd.DataFrame(rows).to_excel(p, index=False, header=False)
     return p
 

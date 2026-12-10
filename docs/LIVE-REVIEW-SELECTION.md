@@ -11,7 +11,7 @@ Candidates: the 38 ARS Companion views (`combined_insights.compute`, `companion_
 
 ## The storyline
 
-| # | Section | Screen | Decision it supports | Compared with | Data it needs | Marine FCU 1539 | CoastHills 1776 |
+| # | Section | Screen | Decision it supports | Compared with | Data it needs | 1539 | 1776 |
 |---|---|---|---|---|---|---|---|
 | 1 | The program | ars:summary | Is the program paying its way? | the 2:1 guarantee | ARS workbook pack, metrics | ready | ready |
 | 2 | The program | ars:financial | Does the guarantee hold, and by how much? | the 2:1 minimum | workbook Actuals tab | ready | ready |
@@ -242,8 +242,8 @@ A slide PR #106 draws as one of a pair (`ti/deck/combine.py`) is listed under it
 ## What is real and what needs a run first
 
 - **Real on both test clients:** every ARS screen and every ARS analysis view (their packs are in `Build Artifacts/launcher/2026.10/<id>/companion/<id>/`).
-- **Marine FCU 1539** has a TI pack but no transaction files and no deposits extract, so *Where members spend elsewhere*, *Who else members borrow from* and *Where deposit inflow is falling* show a *run the TI build* state with the command, never an empty chart. Its attrition, deposits-at-risk, value and branch-gap screens are real.
-- **CoastHills 1776** (the TI cleanup's sample client) has the transaction files and deposits, so all 20 screens are real; it was used to develop and check the competition, leakage and deposits screens.
+- **1539** has a TI pack but no transaction files and no deposits extract, so *Where members spend elsewhere*, *Who else members borrow from* and *Where deposit inflow is falling* show a *run the TI build* state with the command, never an empty chart. Its attrition, deposits-at-risk, value and branch-gap screens are real.
+- **1776** (the TI cleanup's sample client) has the transaction files and deposits, so all 20 screens are real; it was used to develop and check the competition, leakage and deposits screens.
 - Branch names come from the ARS pack's mapping; a branch the deck has no name for reads as *Branch <number>*.
 
 ## Other programs and peer comparisons

@@ -45,9 +45,9 @@ The deck differs only in the performance-detail slide; everything else is shared
 - **MM path (default).** Use when the client's ARS workbook has a populated **Lift Matrix
   MM tab**. Includes the **ARS Lift Matrix** slide (per-account monthly value by baseline
   vs current swipe tier) and the swipe-tier segmentation. This is the path for most
-  clients (Marine 1539, Texas Bay 1509, First State 1204, CoastLife 1705, True Sky 1676).
+  clients (1539, 1509, 1204, 1705, 1676).
 - **SM path.** Use when there is no usable Lift Matrix MM tab. Substitute the **"Monthly
-  Summary — Last 12 Months"** slide in that slot (e.g. Sugar River 1038).
+  Summary — Last 12 Months"** slide in that slot (e.g. 1038).
 
 Selection rule: MM if the workbook's Lift Matrix MM tab is populated and usable; SM
 otherwise. Aaron may override the path explicitly — honor that.
@@ -68,7 +68,7 @@ swaps, product-mix insert, source notes, contact slide, and font restyle itself 
 `build_gen`/`build_gen_b`/`build_swipepct`/`style_tables`/`swap_imgs` recipe is retired to
 `archive/`). See `build/README.md`.
 
-### Verified build recipe (client-agnostic; re-ran on Sugar River 1038 SM, 2026-07-24)
+### Verified build recipe (client-agnostic; re-ran on 1038 SM, 2026-07-24)
 
 **MM vs SM detection from the workbook:** open the `Executive Financials MM` tab — if
 its client cell (row 4, col 2) reads a real name it's **MM**; if it's the blank template
@@ -158,16 +158,16 @@ The pipeline is client-agnostic — **no client names in file/folder names or as
 deviation is documented here and applied at build time, not hardcoded:
 
 - **MM vs SM** — per client, auto-detected from the workbook / `lift.json` (see the recipe above).
-- **Sugar River Bank (1038) — Reg E value mapping.** Its ODD carries `Failed to Respond` +
+- **1038 — Reg E value mapping.** Its ODD carries `Failed to Respond` +
   `Revoked` (→ **Reg E Default**) and `Exempt` + `Ineligible` (→ **excluded**). These are not in
   the shared classifier; re-apply/confirm each build (patch `metrics_gen.regd` + `oddd_optimize.classify_rege`).
   `oddd_optimize.py` surfaces any unmapped value in the pack `flags` block — confirm before building.
-- **Austin Bank (1075) — big ODD** (271k rows): run `metrics_gen` in its 2-stage checkpoint mode
+- **1075 — big ODD** (271k rows): run `metrics_gen` in its 2-stage checkpoint mode
   (`MG_DUMP=...`), and pre-extract the ODD CSV once and pass the `.csv` (not the `.zip`) to
   `build_ars_gen`. SM path.
-- **First State Bank-MI (1204) — winsorized debit $** (extreme business accounts) — handled in the
+- **1204 — winsorized debit $** (extreme business accounts) — handled in the
   perf/metrics layer; no deck change.
-- **Canandaigua (1437) — NOT the standard pipeline.** Its checking products (Essentials/Traditional/
+- **1437 — NOT the standard pipeline.** Its checking products (Essentials/Traditional/
   Optimum) have no "checking" keyword, so `metrics_gen` new-checking analysis is empty. Build a custom
   lift-matrix revenue calc as a one-off; do not force the standard ARS flow.
 
@@ -176,9 +176,9 @@ data-pack caches are not kept in the repo — they go to `archive/` (the data pa
   derives the note source strings per-client (ODD extract + pull stamp from `oddd_metrics.json`,
   workbook filename, client id/name) — pass `ARS_WB_FILE` (workbook basename) so the workbook
   note names the file, and it honors `ARS_ODD_SRC` / `ARS_WB_SRC` overrides. **Verify before
-  delivery:** grep the built deck's notes for the reference client ("CoastLife" / "1705") — must
+  delivery:** grep the built deck's notes for the reference client ("Client 1705" / "1705") — must
   be zero — and confirm the notes show THIS client's id, pull stamp, and SM vs MM tab wording.
-  This defaulted to CoastLife 1705 and leaked into every deck's notes (fixed 2026-07-24); do not
+  This defaulted to 1705 and leaked into every deck's notes (fixed 2026-07-24); do not
   let it regress.
 
 ## Swap integrity
@@ -190,7 +190,7 @@ must be the literal the template slide actually carries (a tile's own figure, no
 After any template re-bake, run a client build and confirm `misses=0` before shipping.
 
 ## Clients whose extract lacks DOB
-FNBT Chickasha (1537) has an entirely empty `DOB` column, so the Responder Age Profile has no
+1537 has an entirely empty `DOB` column, so the Responder Age Profile has no
 source. `metrics_gen` sets `age_missing` (no divide-by-zero, no 0%) and the builder states that
 age isn't carried in the extract. Fix at source: re-pull the ODD with DOB, or source age from
 core/VIP. Do not fabricate the band mix.

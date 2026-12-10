@@ -1,4 +1,4 @@
-"""Sheila's slide review of 1798 FirstLight FCU's Transaction Intelligence deck (2026-10-30): the
+"""Sheila's slide review of 1798's Transaction Intelligence deck (2026-10-30): the
 Value chapter and the headline copy.
 
 Slide 95 printed a rate card with no unit ("1.86 to 30.58 a month"); slides 97 and 98 ran 101 and 94

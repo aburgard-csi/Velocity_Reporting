@@ -106,7 +106,7 @@ def apply(prs):
                 sh.left=Inches(0.6); sh.top=Inches(1.6)
                 sh.width=Inches(nw); sh.height=Inches(nh)
         if t.startswith("Responder Activity: Before vs After"):
-            # Both before/after pairs run the full 12.3in width (Aaron, 2026-10-15, Brooks Bank:
+            # Both before/after pairs run the full 12.3in width (Aaron, 2026-10-15, client 1537:
             # "both charts could be wider on this slide"); the height follows the image's NATIVE
             # aspect (charts_gen DIM image10/image31, 3240x1003) so nothing stretches, and the
             # box ends above the caption at 6.14in.

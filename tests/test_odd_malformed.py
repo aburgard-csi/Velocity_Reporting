@@ -1,11 +1,11 @@
 """Extracts that are wrong in ways real clients' extracts were wrong (2026-09-14 all-client builds).
 
-* 1147 Sutton: 3 of 28,930 rows carry one extra field. pandas read such a row with its
+* 1147: 3 of 28,930 rows carry one extra field. pandas read such a row with its
   first cell as an index and shifted every later cell, so 'Customer Opt In' reached a
   money column and oddd_optimize died casting it. The row is now skipped.
-* 1226 Ellafi: Stat Desc is blank on every row (the status is in Stat Code), so no
+* 1226: Stat Desc is blank on every row (the status is in Stat Code), so no
   account reads as open and the Reg E rate divided by zero.
-* 1121 Timberland: newer accounts carry numbers ('1', '39') in Prod Desc, so no new
+* 1121: newer accounts carry numbers ('1', '39') in Prod Desc, so no new
   checking account was found and mean() of nothing crashed.
 
 The last two are data problems, not code problems: metrics_gen now stops with a
@@ -103,7 +103,7 @@ def test_no_open_accounts_is_a_possible_data_issue_not_a_zero_division(tmp_path)
 
 
 def test_no_card_holder_swiping_in_the_latest_month_is_a_possible_data_issue_not_an_empty_mean(tmp_path):
-    """1615 Cape & Coast (2026-09-15): no open card holder swiped in the latest month, and
+    """1615 (2026-09-15): no open card holder swiped in the latest month, and
     mean() of nothing crashed with a StatisticsError that named no cause.
 
     1615's book as a whole swiped normally that month; only its PERSONAL card holders did

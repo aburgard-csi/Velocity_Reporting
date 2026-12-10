@@ -1,4 +1,4 @@
-"""Cindy Draper's review of KEMBA CU 1195's ICS deck (2026-11-03): the cohort charts show EVERY cohort from the
+"""Cindy Draper's review of 1195's ICS deck (2026-11-03): the cohort charts show EVERY cohort from the
 program's start with the early ones called out, and direct mail and branch referrals are told apart.
 
 What is pinned here:
@@ -124,7 +124,7 @@ def _export_for_the_fixture(root):
 
 
 def test_a_client_with_only_export_rows_gets_its_referral_slides_from_the_export(root, tmp_path):
-    """The export reproduces the VIP table for KEMBA (831 year to date at 2026-10-13, Whitehall 128): where there
+    """The export reproduces the VIP table for client 1195 (831 year to date at 2026-10-13, Whitehall 128): where there
     is no VIP sheet and no per-client file it is the referral source, not the workbook's accounts-opened row."""
     n = _export_for_the_fixture(root)
     write_workbook(workbook_file(root, PERIOD))
@@ -389,7 +389,7 @@ def test_a_young_program_keeps_the_month_table_and_no_early_tile(root, tmp_path)
     assert "Program Results by Opening Year" in ts       # the full tab is on the sheet, so even nine cohorts group by year
     assert "Year 1 interchange" not in _text(prs)         # no cohort beyond the first twelve to set it against
     # One program year IS the program to date: one column, never "Year 1 (9 mo)" beside an identical "Program to Date"
-    # (Aaron, 2026-11-25, Marine FCU)
+    # (Aaron, 2026-11-25, client 1539)
     tbl = next(sh for sh in prs.slides[ts.index("Program Results by Opening Year")].shapes if sh.has_table).table
     assert [c.text for c in tbl.rows[0].cells] == ["Opened", "Program to Date (9 mo)"]
 
@@ -402,7 +402,7 @@ def test_the_cohort_table_follows_ics_revenue(root, tmp_path):
 
 
 def test_a_sheet_without_the_full_tab_keeps_the_month_table_whatever_its_branches(root, tmp_path):
-    """Marine FCU (2026-11-25): the Results by Branch block reused the name `_all` for its branch list, so any sheet with
+    """Client 1539 (2026-11-25): the Results by Branch block reused the name `_all` for its branch list, so any sheet with
     branches drew the program-year table from the newest-cohort window, labelled "Year 1" (the program's first year) beside
     an identical "Program to Date"."""
     write_workbook(workbook_file(root, PERIOD), months=24, first=(2024, 9))

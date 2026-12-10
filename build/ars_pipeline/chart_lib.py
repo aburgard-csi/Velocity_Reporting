@@ -78,7 +78,7 @@ def branch_chart(out_png, rows, bar_color, rate_color, w=1383, h=540,
     # The count goes UNDER the axis, beneath its branch number, not above the bar
     # or inside it. Above the bar is where the rate line and its labels live, and
     # the two collide the moment a big branch has a low rate — which is the case
-    # worth reading: True Sky's branch 1004 is the largest at 513 accounts and the
+    # worth reading: Client 1676's branch 1004 is the largest at 513 accounts and the
     # worst at 8%, so its bar and its rate label landed on each other.
     ax.set_xticks(list(x))
     _ax_w = ax.get_position().width * fig_w             # the plot area, measured, not assumed
@@ -96,7 +96,7 @@ def branch_chart(out_png, rows, bar_color, rate_color, w=1383, h=540,
     # The value labels sit in ONE BAND ABOVE THE LINE, not each above its own
     # marker (Aaron, 2026-09-09). Riding the marker put them in the gap between
     # the line and the bars, and that gap closes exactly where a branch is both
-    # large and typical: True Sky's 377-account branch topped out a hair under
+    # large and typical: Client 1676's 377-account branch topped out a hair under
     # its own 81% label. A constant height cannot collide with a bar, because the
     # bars are held to the lower band by their own headroom, and each label is
     # still directly above the branch it belongs to.
@@ -218,7 +218,7 @@ def branch_order(rows, key=lambda r: r[0]):
     """Sort already-selected branch rows by branch NUMBER for display.
 
     Applied AFTER the top-N slice so the chart still shows the largest branches — only
-    their left-to-right order changes (Aaron, 2026-08-27). Non-numeric ids (Texas Bay 1509
+    their left-to-right order changes (Aaron, 2026-08-27). Non-numeric ids (1509
     carries ids like 707221, and a client could use letters) sort after the numeric ones
     instead of raising.
     """

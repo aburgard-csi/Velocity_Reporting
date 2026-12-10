@@ -5,7 +5,7 @@ Month" and "Spread Revenue per Account per Month" each explain the chart with on
 "e.g. Dec 25: $3,693.10 / 103 / 9 = $3.98". The cohort label, account count and months
 open were literals ("Nov 25 ... / 19 / 8") left from the reference client, so every full
 ICS deck printed them — over the client's own dollar figure on two of the three slides,
-and fully literal on the interchange one. 1776 CoastHills (2026.08) said
+and fully literal on the interchange one. 1776 (2026.08) said
 "Nov 25: $3,693.10 / 19 / 8 = $24.30" while its first cohort was Dec 25 with 103 accounts.
 Nothing in the gate compared the example to the sheet, so it shipped on every full deck.
 

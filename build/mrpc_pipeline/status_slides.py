@@ -6,7 +6,7 @@ one slide with Program to Date Totals and another with current program status." 
 ahead with the two new MRPC slides using the weekly."
 
 They replace Card Portfolio and Key Metrics, whose figures did not reconcile: Key Metrics'
-"Active Enrollments" (VIP `key_metrics.active_enrollments`, 4,396 for Marine FCU 1539) had no
+"Active Enrollments" (VIP `key_metrics.active_enrollments`, 4,396 for 1539) had no
 date or source and had been carried forward; Card Portfolio's "Total Cards Billed" (VIP "Total
 Fees by Fee Charged", 6,729) counts accounts per fee amount over an unknown window, and is more
 than double every current active count; and its "Tier Mix (Program to Date)" was that same
@@ -108,7 +108,7 @@ def figures(w):
     cardholders = w.get("all_cardholders")
     buckets = w.get("cardholders_active_buckets") or {}
     # Twelve CALENDAR months ending at the last complete one. The weekly lists only months
-    # with an enrollment, so its last twelve rows can span more than a year (Capital Bank
+    # with an enrollment, so its last twelve rows can span more than a year (client 1502
     # 1502: Jul'25-Aug'26); a month it does not list enrolled no one.
     months = w.get("monthly") or []
     gen0 = generated_date(w)

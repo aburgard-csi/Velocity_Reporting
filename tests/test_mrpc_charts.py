@@ -29,7 +29,7 @@ def test_a_channel_absent_with_a_zero_share_renders_as_zero(tmp_path):
 
 
 def test_an_unread_count_with_a_nonzero_share_does_not_crash(tmp_path, capsys):
-    """Marine 1539: Paper is 0.04% (~3), but the bar is too small for a tooltip.
+    """1539: Paper is 0.04% (~3), but the bar is too small for a tooltip.
 
     Plotting None crashed on `vals + max(vals)`. It must draw, and it must not
     claim either 0 or an invented 3.
