@@ -636,14 +636,21 @@ def add_branch_atm(dk, cfg, fr, *, section, progress=None):
         return notes or ["POS / ATM by branch was skipped — the ZTrend extract carries no POS or ATM item flags."]
     _emit(dk, res, cfg, fr, "za", "zt")
     top = tabs["pos_atm"]["rows"][0]
-    s = dk.content(f"POS and ATM items are {R.pct(rep['portfolio']['pos_atm_pct'] * 100, 0)} of personal NSF/OD items; "
-                   f"{top[1]} is at {top[3]}",
+    head = f"POS and ATM items are {R.pct(rep['portfolio']['pos_atm_pct'] * 100, 0)} of personal NSF/OD items"
+    full = f"{head}; {top[1]} is at {top[3]}"
+    # A long branch name ("…; MERIDIAN PLAZA BANKING CENTER is at 91.7%") does not fit one line even at the smallest
+    # title size and wrapped into the subtitle (2026-12-10). The top branch is the table's first row, so the title
+    # keeps the portfolio figure and the notes name the branch.
+    fits = dk.title_fits(full)
+    s = dk.content(full if fits else head,
                    f"Personal accounts of any status, {tabs['chart_branches']} branches with {RA.BRANCH_MIN_OPEN}+ open accounts; "
                    "bubble size is NSF/OD items per user.", section=section, source=_branch_source(cfg, fr, tabs, rep))
     _picture(s, res, LEFT, BODY_T + 0.05, 6.5, 4.9)
     T.band_real(s, 7.3, BODY_T + 0.05, 5.53, "TOP 10 BRANCHES: POS / ATM SHARE OF ITEMS")
     table(s, tabs["pos_atm"], 7.3, BODY_T + 0.55, 5.53, BODY_B - BODY_T - 0.6)
     say_first(s, "Where most NSF/OD items come from card swipes, the Reg E opt-in rate decides how many of them can be paid.")
+    if not fits:
+        add_note(s, f"Highest branch: {top[1]} at {top[3]} (the table's first row; too long a name for the title).")
     return notes
 
 

@@ -15,6 +15,14 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-10 — ILS POS / ATM slide: a long top-branch name no longer wraps the title (`build/ils_analysis/ils_review/client_slides.py`, `theme.py`)
+
+Summary: When the top branch's name is too long for the POS / ATM slide's title, the title now gives only the overall share ("POS and ATM items are 56% of personal NSF/OD items"). The branch is still the first row of the slide's top-ten table, and the speaker notes name it.
+
+- **What was wrong.** The title read "POS and ATM items are N% of personal NSF/OD items; <top branch> is at X%". `Deck.content` shrinks a title to 18 pt and no further. Two clients' top branches (long names, in capitals) made it 13.2 in and 14.3 in against a 12.1 in box, so it wrapped into the subtitle. The gate stopped both decks (1191, 1587; `one-line label wraps and collides`) on 2026-12-10.
+- **Now.** `Deck.title_fits(title)` answers with the same measure `content` uses at its smallest size (`Deck.TITLE_MIN_PT`, 18). `add_branch_atm` uses the full title when it fits and the portfolio clause alone when it does not, adding "Highest branch: <name> at X%" to the notes. No figure changes.
+- Tests: `tests/test_ils_analysis.py::test_pos_atm_title_keeps_one_line_when_the_top_branch_name_is_long` (the long-name case fails on the old code). Both clients' decks were rebuilt from this branch into a scratch folder: 0 FAIL.
+
 ## 2026-12-10 — ILS Program Analysis: "how to read it" text moves to the speaker notes (`build/ils_analysis/ils_review/client_slides.py`, `analysis_slides.py`, `story_slides.py`, `branch_slides.py`, `matrix_slides.py`)
 
 Summary: The ILS Program Analysis deck carries less explanatory text. Lines that only told a banker how to read a chart, and subtitle detail such as sample sizes and day-level windows, are now in the speaker notes; findings with figures stay on the slides. No figure changes.

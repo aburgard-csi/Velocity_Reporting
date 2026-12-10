@@ -415,6 +415,17 @@ class Deck:
         if lines:
             slide.notes_slide.notes_text_frame.text = "\n".join(lines)
 
+    TITLE_MIN_PT = 18
+
+    def title_fits(self, title, pill=True):
+        """True when `title` fits content()'s one-line title box at its smallest size. content() shrinks a title
+        to TITLE_MIN_PT and no further, so a title that does not fit there wraps into the subtitle (2026-12-10: a
+        headline naming a long branch did, and the gate stopped the deck). A builder that writes a data-driven
+        title checks it here and falls back to a shorter one."""
+        from textfit import fits_one_line
+        title_w = shapes_title_width(2.55 if (pill and self.pill_text) else 0.0)
+        return fits_one_line(title, (title_w - 0.1) * 0.88, self.TITLE_MIN_PT, HEAD, True)
+
     def content(self, title, subtitle=None, *, section=None, footer=True, rule=True,
                 source=None, pill=True):
         """A content slide in the STYLE.md §4 anatomy: title, selection subtitle, period pill."""
@@ -423,7 +434,7 @@ class Deck:
         pill_w = 2.55 if (pill and self.pill_text) else 0.0
         title_w = shapes_title_width(pill_w)
         size = 28
-        while size > 18 and not fits_one_line(title, (title_w - 0.1) * 0.88, size, HEAD, True):
+        while size > self.TITLE_MIN_PT and not fits_one_line(title, (title_w - 0.1) * 0.88, size, HEAD, True):
             size -= 2
         shapes.textbox(slide, 0.50, 0.28, title_w, 0.62, title, size, NAVY, True, PP_ALIGN.LEFT, HEAD,
                        MSO_ANCHOR.TOP, name="Slide title")

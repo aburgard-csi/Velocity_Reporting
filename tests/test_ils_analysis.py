@@ -942,3 +942,31 @@ def test_no_how_to_read_it_text_on_the_default_slides():
         assert '"HOW TO READ IT"' not in src, fn
     assert len(calls) == 1 and "Charge-offs and loss rate" in calls[0][1], calls
     assert SS._read.__defaults__[-1] == "WHAT THE DATA SHOWS"
+
+
+@pytest.mark.parametrize("branch,full", [("Main", True), ("MERIDIAN PLAZA BANKING CENTER OF THE NORTHERN DISTRICT", False)])
+def test_pos_atm_title_keeps_one_line_when_the_top_branch_name_is_long(tmp_path, monkeypatch, branch, full):
+    """2026-12-10: "...; <long branch name> is at 91.7%" did not fit one line even at the smallest title size and
+    wrapped into the subtitle; the gate stopped two clients' decks. A title that would not fit drops the branch clause
+    (the branch is the table's first row) and the notes name it."""
+    from ils_review import client_slides as CS
+    import textfit
+    rows = [["1", branch, "1,000", "91.7%"]]
+    monkeypatch.setattr(CS, "_branch_rep", lambda fr, t: {"portfolio": {"pos_atm_pct": 0.56}})
+    monkeypatch.setattr(CS.RA, "branch_tables", lambda fr, t, rep=None: {
+        "pos_atm": {"headers": ["Rank", "Branch", "Items", "POS / ATM share"], "rows": rows}, "chart_branches": 12})
+    monkeypatch.setattr(CS.RA, "branch_bubbles", lambda fr, t, d, rep=None: {"branch_atm": object()})
+    for name in ("_skip",):
+        monkeypatch.setattr(CS, name, lambda notes, res: False)
+    for name in ("_emit", "_picture", "table"):
+        monkeypatch.setattr(CS, name, lambda *a, **k: 0)
+    monkeypatch.setattr(CS, "_branch_source", lambda *a, **k: "Source: test.")
+    sh, dk = _deck(tmp_path)
+    CS.add_branch_atm(dk, _cfg(tmp_path), None, section="branch")
+    s = sh.prs.slides[0]
+    title = next(x.text_frame.text for x in s.shapes if x.name == "Slide title")
+    assert title.startswith("POS and ATM items are 56% of personal NSF/OD items")
+    assert (branch in title) is full
+    assert dk.title_fits(title)
+    assert textfit.fits_one_line(title, 12.13, 18, "Montserrat", True)            # the gate's own measure
+    assert (f"Highest branch: {branch} at 91.7%" in s.notes_slide.notes_text_frame.text) is (not full)
