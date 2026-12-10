@@ -215,3 +215,12 @@ def test_a_one_line_role_keeps_the_rows_where_they_were():
     top = {sh.name: _inches(sh.top) for sh in _named(slide, *LINES)}
     assert abs(top["Contact phone"] - shapes.CONTACT_TOPS["phone"]) < 0.001
     assert all(abs(_inches(r.height) - shapes.CONTACT_ROLE_BOX_H) < 0.001 for r in _named(slide, "Contact role"))
+
+def test_the_logo_box_ends_above_the_title_box():
+    """2026-12-10: the logo's picture box (3.6 in wide from 0.75 in) ran 0.3 in into the "Contact Us" title box and the
+    gate flagged the collision on every Contact slide. The picture, padding included, ends above the title."""
+    slide = _slide()
+    shapes.draw_contact_slide(slide, [CONTACT, PROGRAM])
+    title = _named(slide, "Contact title")[0]
+    pics = [sh for sh in slide.shapes if sh.shape_type == 13]
+    assert len(pics) == 1 and pics[0].top + pics[0].height <= title.top

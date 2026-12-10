@@ -536,7 +536,14 @@ def test_peers_are_client_numbers_only_and_need_five(tmp_path):
     s = sh.prs.slides[0]
     note = s.notes_slide.notes_text_frame.text
     assert "Peers by client number" in note and "2000" in note and "Demo" not in note.split("Source:")[0]
-    assert any("against 6 ILS clients in the South region" in shp.text_frame.text for shp in s.shapes if shp.has_text_frame)
+    texts = [shp.text_frame.text for shp in s.shapes if shp.has_text_frame]
+    assert any(t.endswith("against ILS clients in the South region") for t in texts)
+    # 2026-12-10: no "How to read it" caption, no peer count in the title, and each tile prints the client's figure
+    # beside the median rather than a computed gap that can disagree with the two rounded figures
+    assert not any(t.startswith("How to read it") for t in texts)
+    assert any(" against a peer median of " in t for t in texts)
+    assert not any("points above the peer median" in t or "% above the peer median" in t for t in texts)
+    assert "have current data" in note and "middle half of peers" in note           # the method moved to the notes
     sh2, dk2 = _deck(tmp_path)
     notes2 = P.add_peers(dk2, _cfg(tmp_path, peer_pool=_pool(4)), R.Frame(_loaded()), None, section="peers")
     t2 = " ".join(shp.text_frame.text for shp in sh2.prs.slides[0].shapes if shp.has_text_frame)

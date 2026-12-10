@@ -15,6 +15,15 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-10 — ILS peer slides say the client's figure beside the median; the Contact Us logo clears the title (`build/ils_analysis/ils_review/peers_slides.py`, `build/shapes.py`)
+
+Summary: The ILS Program Analysis peer slides are shorter: each measure now reads "12.6% against a peer median of 12.1%" under its rank, the "How to read it" line is gone, and the title no longer carries a peer count. On every program's Contact Us slide the CSI logo is a little smaller and higher so it no longer touches the title.
+
+- **What was wrong.** On client 1750's 2026.11 ILS Review (Aaron, 2026-12-10: "check the peer median values ... remove extra descriptions and text where the slide is obvious to a banker"): the medians, ranks and peer counts were right (recomputed from every peer's value), but the tile said "0.4 points above the peer median (12.1%)" (the unrounded gap, 0.435) while the chart beside it printed 12.6% and 12.1%, which subtract to 0.5. The title's count was the larger measure's ("against 67 ILS clients") beside a subtitle that said 68 had current data. The "How to read it" caption restated the chart's own legend.
+- **Now.** The tile prints the client's figure and the median exactly as the chart does; no gap is computed, so the two cannot disagree. The title reads "<type> accounts: <topic> against <group>"; the subtitle is "Open <type> accounts, trailing 365 days."; the group size, current-data count, the five-peer minimum and how to read the strip moved to the speaker notes. Medians, ranks and every peer value are unchanged. `peer_compare.relation_phrase` (Live Review, ARS) is not changed.
+- **Contact Us.** The logo's picture box (3.6 in wide from 0.75 in, transparent padding included) ran 0.3 in into the "Contact Us" title box and the gate flagged it on every Contact slide. It is now 3.4 in wide from 0.55 in and ends above the title. Every program's Contact slide moves with it (one shared geometry, `shapes.CONTACT_*`).
+- Tests: `tests/test_ils_analysis.py::test_peers_are_client_numbers_only_and_need_five` (no caption, no gap wording, method in the notes), `tests/test_contact_slide.py::test_the_logo_box_ends_above_the_title_box` (fails on the old geometry).
+
 ## 2026-12-10 — Transaction Intelligence: running out of memory is said as that, not as a bad file (`build/ars_pipeline/ti/odd.py`, `build/ars_pipeline/ti_build.py`)
 
 Summary: When a PC runs short of memory during a Transaction Intelligence build, Sheila now says the PC ran out of memory and to close other programs and build again. It used to show a CSV parsing error that read as a fault in the client's files.
