@@ -158,7 +158,7 @@ workbooks, MRPCPM analyses and ICS workbooks each to their own folder, the ODD e
 to `ODDD/<id>_ODDD.zip`.
 
 **The same `--copy` sweeps the Drop Folder (Aaron, 2026-11-16).** Aaron made
-`<root>/-Drop Folder` on 2026-11-10 for input files dropped by hand ("You can move, sort,
+`<root>/Drop Folder` on 2026-11-10 for input files dropped by hand ("You can move, sort,
 and rename them"). For a week it was swept by hand: the first two files were Bradford's
 11/08 weeklies, already in `Inputs/` byte for byte (deleted on his yes), and on 11/16 the
 11/15 MRPC weekly sat there until a session filed it. Asked "Drop folder during a file
@@ -419,7 +419,7 @@ with 0 CPU and 0 handles, or one from yesterday, by hand.
   workbook mismatch is never reduced.
 - One unreachable CSM folder counts as off VPN.
 
-**Drop Folder (`--copy`, Aaron, 2026-11-16: "Drop folder during a file get").** `<root>/-Drop Folder`
+**Drop Folder (`--copy`, Aaron, 2026-11-16: "Drop folder during a file get").** `<root>/Drop Folder`
 (`rpe_env.drop_folder()`) is where a person drops input files by hand; Aaron allows moving, sorting and
 renaming them. The same `--copy` that the 08:00 task passes sweeps it, after the share copy and before
 the prune, so the task needed no new argument. Each file is read by the naming the share copy and the

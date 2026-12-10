@@ -1,5 +1,5 @@
 {
-  "_about": "Synthetic stand-in for <RPE_DATA_ROOT>/client_names.json (never in git). Names here are made up or 'Client <id>'.",
+  "_about": "Synthetic stand-in for <RPE_DATA_ROOT>/Config/client_names.json (never in git). Names here are made up or 'Client <id>'.",
   "cashplease_sheet_names": {
     "9101": "Sample Harbor Federal Credit Union",
     "9102": "Sample Ridge Savings Association",

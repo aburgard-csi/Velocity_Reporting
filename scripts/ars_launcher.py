@@ -16,7 +16,7 @@ ICS-MRPC, ICS-MRPC-CP, or the standalone CashPlease module — from every progra
 hand; `--combined` is implied. The ARS-only rules below (the ODD extract, the workbook, the DCO, the
 Lift Matrix) apply to ARS clients only; a non-ARS client is checked on each program's own data.
 
-Anyone can run it, from `Build ARS Deck CLI.bat` in the CSM_Reporting folder (Aaron, 2026-09-15: "a
+Anyone can run it, from `Build ARS Deck CLI.bat` in CSM_Reporting\\Tools\\Launchers (Aaron, 2026-09-15: "a
 way where anyone can run an ARS deck so long as the inputs are in place ... without Claude").
 Every rule that used to be applied by hand is checked BEFORE the build, and every stop says in
 plain English what is wrong and who fixes it:

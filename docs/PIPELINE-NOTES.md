@@ -24,10 +24,20 @@ set per machine in `.env`. Never hardcode a path in code — if a build's inputs
 aren't where `RPE_DATA_ROOT` says, ask Aaron to point at the specific file rather than
 guessing, but do not re-ask the whole walk-through each session.
 
-**The client roster is `<RPE_DATA_ROOT>/clients.md`, and client names are stored nowhere else (Aaron,
+**The root holds only `CSM Sheila App.bat` and `ARS Deck User Guide.html` (Aaron, 2026-12-10: "Only CSM
+Sheila App.bat, and the user guide need to stay. Everything else should get sorted into proper folders").**
+The four data files the code reads by name moved to `Config/` (`clients.md`, `client_names.json`, `Client
+CSM List.csv`, `CSM Contacts.csv`), resolved by `rpe_env.config_file()`; while a file has not been moved yet,
+its root copy is read, so the release can go out before the move and nothing reads two copies. The older
+launchers (`ARS Deck Builder GUI.bat`, `Build ARS Deck CLI.bat`) are released to `Tools/Launchers/` and
+find the root two folders up; `CSM Sheila.mcpb` is packed into `Tools/`. The drop folder lost its leading
+dash the same day (`Drop Folder/`; the sweep still reads `-Drop Folder/` until it is renamed).
+`ARS ICS Escalation Dates.xlsx`, which no code reads, went to `Notes/`.
+
+**The client roster is `<RPE_DATA_ROOT>/Config/clients.md`, and client names are stored nowhere else (Aaron,
 2026-12-09: "make sure client names are only stored in CSM_Reporting, not in github").** The GitHub repo
 is public, and `clients.md` had sat at the repo root since 2026-08-28, shipped with every release and
-named every client. It moved to the root of the share beside `Client CSM List.csv` and `CSM Contacts.csv`;
+named every client. It moved to the share beside `Client CSM List.csv` and `CSM Contacts.csv` (all three in `Config/` since 2026-12-10);
 `rpe_env.roster_file()` is the one resolver and `build_month`'s three parsers read through it. There is no
 repo copy and no fallback: off VPN the roster is unreachable and the parsers raise, which is right, since an
 empty roster would read as "nothing to build". A roster edit needs no release (every copy of Sheila reads
@@ -35,7 +45,7 @@ the share). The unit suite and CI read `tests/fixtures/clients_roster.md`, the s
 "Client <id>" for every name, set by `tests/conftest.py` through `RPE_ROSTER`. In code, tests, docs,
 CHANGELOG entries and commit messages, a client is named by its id.
 
-The names the CODE needs are in `<RPE_DATA_ROOT>/client_names.json`, read through
+The names the CODE needs are in `<RPE_DATA_ROOT>/Config/client_names.json`, read through
 `rpe_env.client_names()` (`RPE_CLIENT_NAMES` replaces the path; the suite reads
 `tests/fixtures/client_names.json`): `cashplease_sheet_names` (the full names of CashPlease weekly
 tabs cut at 30 characters, for `cp_extract`), `reference_clients` and `reference_aliases` (for
@@ -113,7 +123,7 @@ includes the old flat folder, so a file dropped there by hand is still found.
 | ARS database code tables (product, Reg E, account status codes per client; written by `scripts/ars_code_tables.py` from a database export — the export's settings table holds plaintext FTP credentials and is never copied) | `Inputs/ARS Settings/ars_code_tables.json` |
 | Client code sheets (product with its Personal/Business flag, account status, mail flag and Reg E mappings per client; saved by the data team, where a CSM's corrections land) | `Inputs/Code Sheets/` |
 | Anything unrecognised (read, never written) | `Inputs/ARS & MRPC Reports/` |
-| Files a person drops by hand, any kind (Aaron, 2026-11-10; swept by the 08:00 file get since 2026-11-19, see **Daily source watch**). Not an input folder: nothing reads it but the sweep. The name lives in `rpe_env.DROP_FOLDER_DIRNAME` | `-Drop Folder/` (at the root, beside `Inputs/`) |
+| Files a person drops by hand, any kind (Aaron, 2026-11-10; swept by the 08:00 file get since 2026-11-19, see **Daily source watch**). Not an input folder: nothing reads it but the sweep. The name lives in `rpe_env.DROP_FOLDER_DIRNAME` | `Drop Folder/` (at the root, beside `Inputs/`; `-Drop Folder/` until 2026-12-10) |
 | ICS detailed referral exports (`<id>_ics_detailed referral_v<N>.xls`), for a client with no VIP sheet (hand-landed, member-level, never scanned) | `Inputs/ICS Referrals/` |
 | ICS direct-mail new-accounts lists | `Inputs/ICS Direct Mail/` |
 | Branch names: `branch_names.csv` (one row per name a source gave a client's branch number, with first/last seen; kept by the morning source check) and `charts_files.csv` (Charts workbooks matched to a client id by hand) | `Inputs/Branch Names/` |
@@ -171,7 +181,7 @@ overwritten. Readers of decks are unaffected: `rpe_env.output_decks` matches fil
 finished deck goes to `Outputs/<CSM>/` — e.g. `Outputs/Aaron Burgard/` — now that the project
 covers all five CSMs' books. Program is still distinguished by the filename tag, not by
 subfolder. Writers resolve the folder with `rpe_env.client_outputs(id)` (the CSM from
-`<RPE_DATA_ROOT>/Client CSM List.csv`, else the CashPlease roster's CSM column, else
+`<RPE_DATA_ROOT>/Config/Client CSM List.csv`, else the CashPlease roster's CSM column, else
 `Outputs/_Unassigned/` — never a guessed CSM); readers use `rpe_env.output_decks(pattern)`,
 which lists every CSM folder's own files and the flat root but never an archive (`<CSM>/_Archive/`
 is a subfolder it does not enter; a root `_Archive/` is skipped by name). Each CSM folder's
@@ -253,7 +263,7 @@ is a defect. The fix is a current workbook, not a carried-forward number.
 `assemble_combined.py` prints each section's period so any divergence is visible at build time.
 
 **Contact Us = the managing CSM (Aaron, 2026-09-16).** Every deck's Contact card is the client's CSM
-(`Client CSM List.csv`) with that CSM's row in `<RPE_DATA_ROOT>/CSM Contacts.csv`, resolved by
+(`Client CSM List.csv`) with that CSM's row in `<RPE_DATA_ROOT>/Config/CSM Contacts.csv`, resolved by
 `rpe_env.csm_contact` and drawn or filled through `build/shapes.py`. Never hardcode a person's card; the
 template shells' static cards are overwritten at build time. No CSM, or no contacts row, stops the build —
 add the row, never fall back to another CSM. Standalone ICS decks add the ICS program contact

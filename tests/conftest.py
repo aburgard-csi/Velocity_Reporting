@@ -19,7 +19,7 @@ for p in (BUILD, ARS, ICS, MRPC, SCRIPTS):
 # (build_peer_reference.spawn_update); the tests of that function set it back themselves.
 os.environ["RPE_PEER_REFERENCE_UPDATE"] = "0"
 
-# The real client roster lives at <RPE_DATA_ROOT>/clients.md and never in git (Aaron, 2026-12-09).
+# The real client roster lives at <RPE_DATA_ROOT>/Config/clients.md and never in git (Aaron, 2026-12-09).
 # Every test reads the synthetic copy instead: the same tables and ids, "Client <id>" for each name.
 # A test that needs another roster passes its own path or sets RPE_ROSTER itself.
 os.environ["RPE_ROSTER"] = os.path.join(FIXTURES, "clients_roster.md")
