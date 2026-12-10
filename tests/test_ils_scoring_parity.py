@@ -93,7 +93,7 @@ def test_windfall_bands_include_the_lower_edge_and_leave_out_no_history():
     assert res.notices == [2, 1, 1, 1]                 # 0 and 0.1 in the first band; 0.103 in the second; 5 and 6
     assert sum(res.notices) == 5                       # the two notices with no deposit history are not in the table
     assert res.losses[0] == 50.0                       # the charge-off on account 1's fatal notice
-    assert res.rate_label == SS.FATAL_LABEL            # the rate basis is not changed by this predictor
+    assert res.rate_label == SS.DEFAULT_LABEL          # the rate basis is not changed by this predictor
 
 
 def test_the_dashed_line_is_every_notice_in_the_window_on_every_predictor():

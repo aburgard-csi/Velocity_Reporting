@@ -291,8 +291,8 @@ def _slide_data_notes(run, key):
                  "the rest within their Census region, with five peers at least.")
     nb = getattr(cfg, "default_basis", "notebook") == "notebook"
     method = [
-        ("The Scoring Summary shows % Fatal Notices: a charged-off account's one notice nearest its last positive date, "
-         "over all notices 425 to 60 days before the newest one, limit at or under the matrix maximum."
+        ("The Scoring Summary's default rate is the analysis notebook's: a notice on a charged-off account dated on or after "
+         "the account's last positive date, over notices 425 to 60 days before the newest one, limit at or under the matrix maximum."
          if nb else f"The Scoring Summary uses a {fr.default_days}-day default.")
         + (f" Cure (the performing slides): a negative balance reaches $0 or more within {story_slides.CURE_DAYS} days."
            if "performing" in cfg.sections else ""),
