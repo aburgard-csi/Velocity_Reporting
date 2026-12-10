@@ -15,6 +15,13 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-10 — ILS not-repaid slides: no "Chart: … Table: …" caption (`build/ils_analysis/ils_review/client_slides.py`)
+
+Summary: The two "Percent of NSF/OD items not repaid" slides in the ILS analysis deck lose the "Chart: … Table: the last 12 complete months." wording under the title. The subtitle now reads "Personal accounts, notices <from> to <to>." No figures change.
+
+- Aaron, 2026-12-10: "look for text like this 'Table: the last 12 complete months.', it's unnecessary".
+- The chart's window stays in the subtitle, because the chart does not state it. The table's months are in its own rows. The speaker notes still say the table covers the last 12 complete months.
+- No other ILS slide carries a "Chart:" or "Table:" caption.
 ## 2026-12-10 — The source watchdog's retry ends the stuck run first
 
 Summary: When the 08:00 source watch gets stuck, its watchdog now makes sure the stuck run has really ended before it starts the watch again. On 2026-12-10 its three retries did nothing, and the files were copied only by a hand start at 11:36. No deck, figure or slide changes.
@@ -69,16 +76,6 @@ Summary: Transaction Intelligence and Attrition & Retention slides name a client
 - **Now.** An entry with no `BranchMapping` takes the dataset's names and is marked `_branch_source: branch_names.csv`. A `BranchMapping` the entry carries is kept as stored. A branch the dataset does not name still reads "Branch <n>".
 - **What moves.** Branch labels on every branch slide. Branch tables group by display name (`subsets.branch_names`), so where the dataset gives two of a client's codes one name they now read as one branch, as they already did on the derived path. Client 1100's 25 names are all different, so none of its figures moves.
 - Eligibility codes are NOT filled the same way: that moves figures for most clients and is the open decision in `ti/PORTING.md` rule 3. Tests: `tests/test_ti_config.py`.
-
-## 2026-12-10 — ILS Scoring Summary: Default Rate in place of % Fatal Notices (`build/ils_analysis/ils_review/scoring_summary.py`)
-
-Summary: The Scoring Summary slides in the ILS analysis deck show a Default Rate again, in place of % Fatal Notices, as Tim Barrett asked. A default is any notice a charged-off account had on or after its last positive balance, so the rates are four to ten times higher than the fatal notice rates. The not-repaid slides still show the fatal notice rate.
-
-- Aaron, 2026-12-10: "Update the risk slides to show default rate instead of the fatal notice rate, per Tim". This reverses the 2026-11-30 entry below.
-- **The measure:** on the default basis (`notebook`), every notice of a charged-off account on or after the account's last positive date counts as a default. This is the analysis notebook's `CURE` flag, which reproduces Tim's 1245 tables band for band. Example from 1174: the 2,000+ personal band reads 4.98% against 0.44% fatal, and all personal notices read 7.43% against 1.17%.
-- **The labels:** the table column, the chart title and axis, the speaker notes, the source line and the Data Notes slide all say "Default Rate".
-- **Unchanged:** the window (425 to 60 days before the newest notice), the population (limit at or under the matrix maximum) and the losses (the account's charge-off amount, once, on its fatal notice). The not-repaid slides (`r_fees.not_repaid`) keep `FATAL2`.
-- Tests: `tests/test_ils_analysis.py` (two defaulted notices of four read 50%, labelled Default Rate; losses still counted once).
 
 ## 2026-12-10 — ILS Scoring Summary: Default Rate in place of % Fatal Notices (`build/ils_analysis/ils_review/scoring_summary.py`)
 
