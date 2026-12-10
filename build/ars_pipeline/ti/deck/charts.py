@@ -249,7 +249,7 @@ def place_point_labels(ax, pts, areas_pt2, names, fontsize=11, color=None):
     `pts` are data coordinates, `areas_pt2` the scatter's `s` for each point."""
     from matplotlib.transforms import Bbox
     fig = ax.figure
-    fig.canvas.draw()
+    _measure(fig)
     renderer = fig.canvas.get_renderer()
     k = fig.dpi / 72.0
     disp = ax.transData.transform(pts)
@@ -311,6 +311,14 @@ def place_point_labels(ax, pts, areas_pt2, names, fontsize=11, color=None):
     probe.remove()
 
 
+def _measure(fig) -> None:
+    """Lay the figure out so its texts can be measured, without painting a pixel: the same layout a
+    canvas draw runs (ticks, legends, positions), with the glyph rendering left out. Every measuring pass
+    here used to draw the whole figure, so a chart was painted three to five times before the one render
+    that is saved, and painting text is most of a chart's cost (TI speedups, 2026-12-09)."""
+    fig.draw_without_rendering()
+
+
 def _declutter(fig) -> int:
     """Drop data labels that would print on top of another label.
 
@@ -336,7 +344,7 @@ def _declutter(fig) -> int:
     """
     if getattr(fig, "_ars_no_declutter", False):
         return 0
-    fig.canvas.draw()
+    _measure(fig)
     renderer = fig.canvas.get_renderer()
 
     # A legend is laid out by matplotlib and is never ours to remove, but it
@@ -426,7 +434,7 @@ def _type_floor(fig) -> int:
 def _untangle_ticks(fig) -> bool:
     """Horizontal x tick labels that now run into each other are angled (the house AXIS_ROTATION),
     never shrunk back under the floor. Returns True when any axis was changed."""
-    fig.canvas.draw()
+    _measure(fig)
     renderer = fig.canvas.get_renderer()
     changed = False
     for ax in fig.axes:
@@ -448,7 +456,7 @@ def _untangle_ticks(fig) -> bool:
             ax.set_xticklabels([textwrap.fill(s, max(6, len(s) // 2 + 2), break_long_words=False)
                                 if " " in s and chr(10) not in s else s for s in texts], **style)
             labels = [t for t in ax.get_xticklabels() if t.get_visible() and t.get_text().strip()]
-            fig.canvas.draw()
+            _measure(fig)
             renderer = fig.canvas.get_renderer()
             boxes = sorted((t.get_window_extent(renderer) for t in labels), key=lambda b: b.x0)
             changed = True
@@ -613,7 +621,7 @@ def _label_if_it_fits(ax, x, y, text, share, color, fontsize=12):
     """
     artist = ax.text(x, y, text, ha="center", va="center", fontsize=fontsize,
                      fontweight="bold", color=color)
-    ax.figure.canvas.draw()
+    _measure(ax.figure)
     renderer = ax.figure.canvas.get_renderer()
     needed = artist.get_window_extent(renderer).width
     axis_px = ax.get_window_extent().width

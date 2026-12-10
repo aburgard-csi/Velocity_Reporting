@@ -126,7 +126,7 @@ def _peers(ctx, p):
         coll = peer_pool.collect_ars(pc)
     except Exception:
         return None
-    return peers.peers_screen(ctx.tracer, "ARS", "ARS", coll, peer_pool.ARS_METRICS, pull_dates=coll["pull"],
+    return peers.peers_screen(ctx.tracer, "ARS", "ARS", coll, peer_pool.ARS_METRICS, client_id=ctx.client, pull_dates=coll["pull"],
                               extra_notes=["Response rate is the deck's: responders over offers sent to personal accounts. Responder spend compares "
                                            "the 3 months before a mailing with the 6 months after, and only packs built on those windows count."])
 

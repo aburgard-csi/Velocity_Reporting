@@ -2,6 +2,8 @@
 
 Every test runs the old way beside the new one on synthetic data, so a later change that makes the shortcut
 answer differently fails here, not in a client's figures."""
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -265,3 +267,122 @@ def test_cohort_gives_what_series_selection_gave(monkeypatch):
     monkeypatch.setattr(cohort._Column, "total", lambda self, mask: float(self.values[mask].sum()))
     old, _ = harness.compute(df, harness.CONFIG)
     assert _json(new) == _json(old)
+
+
+# ---------------------------------------------------------------- 2026-12-09: the third round
+def _descriptors(spec):
+    """Every pattern as a descriptor would carry it, and with the words around it that the rules turn on: a town, a
+    venue, a star, an address, a refund, a person paid, another business."""
+    out = []
+    for c in spec["categories"].values():
+        for p in c.get("patterns") or ():
+            p = str(p).upper()
+            out += [p, f"{p} PAYMENT", f"{p} SAN JOSE CA", f"{p} ARENA", f"SQ *{p}", f"{p}*MARINA DIAZ",
+                    f"PAYPAL INST XFER {p}", f"{p} REFUND", f"123 {p} RD", f"JOES {p} PIZZA", f"CASH APP*{p}"]
+    out += ["", "WALMART SUPERCENTER", "SYNCB/AMAZON", "AMAZON MKTPL", "KOHLS #0123 SAN JOSE CA", "HOOK M UP T"]
+    return list(dict.fromkeys(out))
+
+
+def test_classify_strings_tries_only_what_can_match_and_gives_what_trying_all_gave(monkeypatch):
+    """classify_strings tries a text only against the categories one of its words can open (_opened_by). Trying
+    every category on every text, as it did before, must give every answer the same."""
+    root = Path(__file__).resolve().parents[1]
+    spec = FS.load_patterns(root / "build" / "ars_pipeline" / "ti" / "dictionaries", {})
+    texts = pd.Index(_descriptors(spec), dtype=object)
+    assert len(texts) > 2000
+    new = FS.classify_strings(texts, spec)
+    assert new["category"].notna().sum() > 500
+
+    class _Every(dict):
+        def __init__(self, n):
+            super().__init__()
+            self.n = n
+
+        def get(self, word, default=None):
+            return range(self.n)
+    monkeypatch.setattr(FS, "_opened_by", lambda compiled: _Every(len(compiled)))
+    old = FS.classify_strings(texts, spec)
+    assert new.fillna("<none>").equals(old.fillna("<none>"))
+
+
+def test_text_width_is_what_a_fresh_face_measures():
+    """textfit keeps each face and each width it measured; a kept answer is the one opening the face gives."""
+    import os
+    import textfit
+    from PIL import ImageFont
+    for family, bold in (("Montserrat", True), ("Montserrat", False), ("Calibri", False), ("Carlito", True)):
+        path = os.path.join(textfit.FONT_DIR, textfit._FONTS[(family, bold)])
+        for pt in (12, 13, 14, 20, 22.5, 25, 30):
+            for text in ("Card spend moved to Chase and Capital One", "W", "", "Ünïcode — dash"):
+                fresh = ImageFont.truetype(path, int(round(pt * textfit._DPI / 72.0))).getlength(text) / textfit._DPI
+                assert textfit.text_width_in(text, pt, family, bold) == fresh
+                assert textfit.text_width_in(text, pt, family, bold) == fresh          # the kept answer
+    assert textfit.text_width_in("abc", 14, "No Such Face") == 3 * (14 / 72.0) * 0.60
+
+
+def _charts_drawn(tmp_path):
+    """Charts that measure their labels in each way the chart layer does: tick labels that collide (untangled),
+    labels that print on each other (decluttered), segment labels that may not fit, bubble names placed around
+    their bubbles. Returns the bytes of each image."""
+    from ti.deck import charts, labels
+    names = ["Capital One Bank USA", "JPMorgan Chase Bank", "Wells Fargo Bank NA", "Bank of America",
+             "Synchrony Financial", "Navy Federal Credit Union", "Discover Financial", "American Express"]
+    made = [
+        charts.grouped_bars(names, [5_091_694, 1_277_356, 980_000, 15_000, 7, 4_400_000, 3_000, 2_200_000],
+                            [4_000_000, 1_200_000, 990_000, 16_000, 9, 4_300_000, 3_100, 2_100_000],
+                            "PIN", "Signature", tmp_path / "g.png", fmt=labels.money),
+        charts.waterfall_bridge([("Credit Cards", 79_340_378, "start"), ("P2P", 24_440_719, "up"),
+                                 ("Insurance", 17_762_441, "up"), ("these three", 121_543_538, "end")],
+                                tmp_path / "w.png"),
+        charts.stacked_movement([["Responders", 1200, 41.2, 50.1, 8.7], ["Non-responders", 9000, 3.1, 95.0, 1.9],
+                                 ["Control", 40, 0.6, 99.0, 0.4]], tmp_path / "s.png"),
+    ]
+    fig, _ = charts._quadrant_fig(CLUSTER_3, "x", "y")
+    made.append(charts._save(fig, tmp_path / "q.png"))
+    charts.RENDER_WARNINGS.clear()
+    return [Path(p).read_bytes() for p in made]
+
+
+CLUSTER_3 = [["3", 10, 47.8, 3100], ["24", 9, 48.9, 3000], ["6", 14, 49.1, 2900], ["41", 12, 49.3, 2700],
+             ["39", 7, 47.9, 2500], ["26", 8, 48.6, 2300], ["9", 18, 49.4, 2200], ["25", 6, 47.9, 3900],
+             ["20", 6, 47.8, 11600], ["47", 5, 62.2, 6200], ["11", 11, 51.9, 3900], ["14", 10, 52.3, 3700]]
+
+
+def test_charts_measured_without_painting_are_the_charts_painted_to_measure(tmp_path, monkeypatch):
+    """The chart layer lays a figure out to measure its labels without painting it (charts._measure). Painting it
+    each time, as it did before, must give every image byte for byte."""
+    from ti.deck import charts
+    (tmp_path / "new").mkdir()
+    (tmp_path / "old").mkdir()
+    new = _charts_drawn(tmp_path / "new")
+    monkeypatch.setattr(charts, "_measure", lambda fig: fig.canvas.draw())
+    old = _charts_drawn(tmp_path / "old")
+    assert [len(b) for b in new] == [len(b) for b in old]
+    assert new == old
+
+
+def _laid_out(how):
+    """What the measuring passes read off a figure: tick labels and their boxes, the legend's box, every text's and
+    annotation's box; after `how` has laid it out."""
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(6, 4))
+    for i, lab in enumerate("abc"):
+        ax.plot(range(10), [j * (i + 1) for j in range(10)], label=f"series {lab}")
+    ax.legend(loc="best")
+    for i in range(6):
+        ax.text(i, i * 2, f"value {i * 1234:,}", fontsize=11)
+    ax.annotate("reached", (9, 27), textcoords="offset points", xytext=(6, 0))
+    fig.subplots_adjust(bottom=0.35, right=0.6)
+    ax.set_xlim(0, 2_000_000)
+    how(fig)
+    r = fig.canvas.get_renderer()
+    boxes = lambda items: [tuple(t.get_window_extent(r).bounds) for t in items]     # noqa: E731
+    out = ([t.get_text() for t in ax.get_xticklabels() + ax.get_yticklabels()],
+           boxes(ax.get_xticklabels() + ax.get_yticklabels()), tuple(ax.get_legend().get_window_extent(r).bounds),
+           boxes(ax.texts))
+    plt.close(fig)
+    return out
+
+
+def test_laying_out_without_painting_measures_what_painting_measured():
+    assert _laid_out(lambda fig: fig.draw_without_rendering()) == _laid_out(lambda fig: fig.canvas.draw())

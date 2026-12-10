@@ -79,7 +79,14 @@ def build(ctx, p):
         notes.append(f"Loans per 1,000 DDAs is not shown: {m['dda_missing_reason']}.")
     headline = (f"{name} has made {B.f_int(m.get('total_loans'))} CashPlease loans to date, "
                 f"{B.f_usd(m.get('total_principal'))} in principal; {B.f_int(m.get('active_loans'))} are funded and outstanding.")
-    donut = B.donut("cp-status-donut", "Loans by status", [r["name"] for r in status_rows], [r["loans"] for r in status_rows], "int", center="Loans") if len(status_rows) > 1 else None
+    if B.donut_fits([r["loans"] for r in status_rows]):
+        donut = B.donut("cp-status-donut", "Loans by status", [r["name"] for r in status_rows], [r["loans"] for r in status_rows], "int", center="Loans")
+    elif len(status_rows) > 1:                         # more statuses than a ring can carry: ranked bars, largest first
+        ranked = sorted(status_rows, key=lambda r: -r["loans"])
+        donut = B.bars("cp-status-donut", "Loans by status", [r["name"] for r in ranked],
+                       [{"name": "Loans", "values": [r["loans"] for r in ranked], "color": "navy"}], "int", horizontal=True)
+    else:
+        donut = None
     s1 = B.screen("summary", "Loan summary", "CashPlease · Weekly", headline, [B.kpis(items)] + ([donut] if donut else []) + [stbl],
                   PK.sources_for(p["notes"], ["CashPlease"], fb), notes)
 
@@ -128,4 +135,4 @@ def _peers(ctx):
         coll = peer_pool.collect_cashplease(ctx)
     except Exception:
         return None
-    return peers.peers_screen(ctx.tracer, "CashPlease", "CashPlease", coll, peer_pool.CP_METRICS, trend="per_1k_month", pull_dates=coll["pull"])
+    return peers.peers_screen(ctx.tracer, "CashPlease", "CashPlease", coll, peer_pool.CP_METRICS, trend="per_1k_month", client_id=ctx.client, pull_dates=coll["pull"])
