@@ -17,7 +17,7 @@ File shape::
        {"kind": "stats",  "title": ..., "subtitle": ..., "source": ..., "stats": [{"value": "70%", "label": ...}, ...]},
        {"kind": "points", "title": ..., "subtitle": ..., "source": ..., "points": [{"head": ..., "text": ...}, ...]},
        {"kind": "table",  "title": ..., "subtitle": ..., "source": ..., "headers": [...], "rows": [[...]], "foot": ...},
-       # November 2026 kinds, after the analysis team's Northwest Bank review slides:
+       # November 2026 kinds, after the analysis team's client 1245 review slides:
        {"kind": "cards", ..., "cards": [{"status": "enacted|signed|proposed|pending", "label": ..., "head": ..., "bullets": [...]}]},
        {"kind": "hero_table", ..., "heroes": [{"value": ..., "label": ...}], "list_head": ..., "list": [...],
         "headers": [...], "rows": [[...]], "col_share": [...]},

@@ -118,12 +118,12 @@ def test_a_finished_deck_is_delivered_to_the_csms_ils_folder_and_the_ars_readers
     run_dir.mkdir(parents=True)
     built = run_dir / "1737 ILS Program Analysis - PGL Review 20261029.pptx"
     built.write_bytes(b"first")
-    dest = ils_job.deliver("pgl", "1737", built, "2026.10", "Texas National Bank")
+    dest = ils_job.deliver("pgl", "1737", built, "2026.10", "Client 1737")
     assert dest == (root / "Outputs" / "James Gilmore" / "ILS"
-                    / "1737-2026.10-ILS-PGL-Texas National Bank ILS Pre-Go-Live Review.pptx")
+                    / "1737-2026.10-ILS-PGL-Client 1737 ILS Pre-Go-Live Review.pptx")
     assert built.exists() and dest.read_bytes() == b"first"            # copied: the run keeps its own
     built.write_bytes(b"second")
-    ils_job.deliver("pgl", "1737", built, "2026.10", "Texas National Bank")
+    ils_job.deliver("pgl", "1737", built, "2026.10", "Client 1737")
     archived = list((dest.parent / "_Archive").glob("*(superseded *).pptx"))
     assert dest.read_bytes() == b"second" and [p.read_bytes() for p in archived] == [b"first"]   # never deleted
     # the ARS rebuild check, the In Outputs chip and deck readiness read <id>-<period>-*.pptx in the CSM folder

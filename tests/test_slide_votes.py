@@ -13,10 +13,10 @@ sys.path[:0] = [os.path.join(REPO, "scripts"), os.path.join(REPO, "build")]
 import slide_votes as SV  # noqa: E402
 import ars_launcher_web as W  # noqa: E402
 
-RPE_DECK = "1075-2026.10-ARS-ICS-MRPC-Austin Bank Results.pptx"
-ARS_DECK = "1204-2026.10-ARS-FSB Michigan ARS Results.pptx"
-TI_DECK = "1075-2026.10-TI-ARS-Austin Bank Transaction Intelligence.pptx"
-COMP_DECK = "1075-2026.10-COMP-Austin Bank ARS Companion.pptx"
+RPE_DECK = "1075-2026.10-ARS-ICS-MRPC-Client 1075 Results.pptx"
+ARS_DECK = "1204-2026.10-ARS-Client 1204 ARS Results.pptx"
+TI_DECK = "1075-2026.10-TI-ARS-Client 1075 Transaction Intelligence.pptx"
+COMP_DECK = "1075-2026.10-COMP-Client 1075 ARS Companion.pptx"
 
 
 @pytest.fixture
@@ -43,7 +43,7 @@ def make_deck(path, titles, source="ODD extract, 10/05/26"):
     return path
 
 
-COMBINED = ["Austin Bank\nExecutive Review  •  October 2026", "Agenda",
+COMBINED = ["Client 1075\nExecutive Review  •  October 2026", "Agenda",
             "Account Revenue Solution", "Account Retention", "Reg E Opt-In",
             "Invitation Checking System", "Power of Referrals",
             "MyRewards Premium Cards", "Enrollments by Channel",
@@ -72,14 +72,14 @@ def test_the_programs_a_deck_kind_carries():
 def test_a_combined_deck_is_split_into_programs_by_its_dividers(tmp_path):
     slides = SV.deck_slides(make_deck(tmp_path / RPE_DECK, COMBINED))
     assert [(s["title"], s["program"]) for s in slides] == [
-        ("Austin Bank", "Shared"), ("Agenda", "Shared"), ("Account Revenue Solution", "Shared"),
+        ("Client 1075", "Shared"), ("Agenda", "Shared"), ("Account Revenue Solution", "Shared"),
         ("Account Retention", "ARS"), ("Reg E Opt-In", "ARS"), ("Invitation Checking System", "Shared"),
         ("Power of Referrals", "ICS"), ("MyRewards Premium Cards", "Shared"), ("Enrollments by Channel", "MRPC"),
         ("Questions & Discussion", "Shared"), ("Contact Us", "Shared"), ("Appendix: Take Rate by Branch", "ARS")]
 
 
 def test_a_single_program_deck_is_all_its_programs_apart_from_the_shared_slides(tmp_path):
-    slides = SV.deck_slides(make_deck(tmp_path / ARS_DECK, ["FSB Michigan\nExecutive Review  •  October 2026",
+    slides = SV.deck_slides(make_deck(tmp_path / ARS_DECK, ["Client 1204\nExecutive Review  •  October 2026",
                                                             "Account Retention", "Questions & Discussion"]))
     assert [s["program"] for s in slides] == ["Shared", "ARS", "Shared"]
     ti = SV.deck_slides(make_deck(tmp_path / TI_DECK, ["Where the money goes"]))
@@ -87,8 +87,8 @@ def test_a_single_program_deck_is_all_its_programs_apart_from_the_shared_slides(
 
 
 def test_a_title_is_matched_across_clients_by_its_words_not_its_figures():
-    a = SV.norm_title("60% of transacting personal accounts send $164.8M a year to Austin Bank", "Austin Bank")
-    b = SV.norm_title("47% of transacting personal accounts send $12.1M a year to Foothills CU", "Foothills CU")
+    a = SV.norm_title("60% of transacting personal accounts send $164.8M a year to Client 1075", "Client 1075")
+    b = SV.norm_title("47% of transacting personal accounts send $12.1M a year to Client 1765", "Client 1765")
     assert a == b == "#% of transacting personal accounts send $#m a year to <client>"
     assert SV.norm_title("Account Retention") == SV.norm_title("  account  retention ")
 
@@ -193,14 +193,14 @@ def test_a_bad_vote_is_refused(root, kw):
 
 @pytest.fixture
 def server(root, monkeypatch):
-    monkeypatch.setattr(W, "clients_doc", lambda: {"period": "2026.10", "clients": [{"id": "1075", "name": "Austin Bank"}]})
+    monkeypatch.setattr(W, "clients_doc", lambda: {"period": "2026.10", "clients": [{"id": "1075", "name": "Client 1075"}]})
     monkeypatch.setattr(W.L, "cycle_period", lambda *a: "2026.10")
     monkeypatch.setattr(SV, "whoami", lambda: "aaron")
     W._selected["period"] = None
     out = root / "Outputs" / "Aaron Burgard"
     make_deck(out / RPE_DECK, COMBINED)
     make_deck(out / TI_DECK, ["Where the money goes"])
-    make_deck(out / "_Archive" / "1075 Austin Bank" / "1075-2026.10-ARS-Austin Bank Old.pptx", ["Old"])
+    make_deck(out / "_Archive" / "1075 Client 1075" / "1075-2026.10-ARS-Client 1075 Old.pptx", ["Old"])
     srv = W.make_server(0)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     yield srv.server_address[1]

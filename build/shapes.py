@@ -123,7 +123,7 @@ def drop_kpi_tile(slide, label, gap=0.27, left=0.56, right=12.77):
     """Remove the KPI tile whose label reads `label` and spread the remaining tiles evenly.
 
     A tile is an empty rounded rectangle with its value and label text boxes over it. Used when a
-    figure has no denominator (Austin Bank has no ARS-eligible business accounts, so the Historical
+    figure has no denominator (Client 1075 has no ARS-eligible business accounts, so the Historical
     Take Rate on the Business slide was 0 / 0 and printed as 0.0%): the tile is hidden rather than
     showing a rate that is not a rate. -> True when a tile was removed.
     """

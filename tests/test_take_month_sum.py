@@ -1,6 +1,6 @@
 """validate_deck.take_month_sum_findings: a branch table's month columns must add to its Cards column.
 
-Austin Bank 1075, 2026.11 (Aaron: "Look at that take rate chart logic, and other similar charts, and make the
+1075, 2026.11 (Aaron: "Look at that take rate chart logic, and other similar charts, and make the
 necessary corrections"): "Appendix: Take Rate by Branch" split a 12-month cohort into only 11 month columns, so
 the Total's months came to 6,383 against 6,755 cards. Every ARS deck in Outputs for 2026.10 and 2026.11 had it.
 """
@@ -40,7 +40,7 @@ def test_months_that_add_to_the_cards_pass():
 
 
 def test_a_month_missing_from_the_window_fails():
-    # Austin's Total: the months add to 6,383, the Cards say 6,755
+    # Client 1075's Total: the months add to 6,383, the Cards say 6,755
     f = V.take_month_sum_findings(deck([HDR[:1] + HDR[2:], ["Total", "3,000", "3,383", "6,755", "7,859", "86%"]]))
     assert f and f[0][0] == "FAIL" and "6,383" in f[0][2] and "6,755" in f[0][2]
 

@@ -166,8 +166,8 @@ def test_the_population_label_fits_a_tile_at_the_size_it_renders():
 def test_the_product_table_fits_above_the_footnote_at_the_size_it_ships(tmp_path):
     """Seven excluded products with long names, rendered at the 16 pt restyle_fonts gives them.
 
-    Built at 11 pt in 0.287in rows, the table came out of restyle_fonts at 16 pt; on 1100 Rally CU and
-    1800 First American Bank its eight rows (one wrapped) ran to ~6.29in, over the note at 6.05in
+    Built at 11 pt in 0.287in rows, the table came out of restyle_fonts at 16 pt; on 1100 and
+    1800 its eight rows (one wrapped) ran to ~6.29in, over the note at 6.05in
     (2026-11-30). The builder now measures at 16 pt and names fewer products; the Total stays whole.
     """
     import sys

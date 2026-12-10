@@ -24,23 +24,23 @@ def root(tmp_path, monkeypatch):
     W._code_sheets.update(key=None, map={})
     (ba / "issue_pages" / "gaps.json").write_text(json.dumps({
         "summary": {"generated": "2026-09-21 13:55"},
-        "clients": [{"id": "1453", "name": "Connex CU", "csm": "James Gilmore"},
-                    {"id": "1075", "name": "Austin Bank", "csm": "Aaron Burgard"}],
-        "issues": [{"id": "1453", "name": "Connex CU", "csm": "James Gilmore", "program": "ARS", "severity": "warning",
+        "clients": [{"id": "1453", "name": "Client 1453", "csm": "James Gilmore"},
+                    {"id": "1075", "name": "Client 1075", "csm": "Aaron Burgard"}],
+        "issues": [{"id": "1453", "name": "Client 1453", "csm": "James Gilmore", "program": "ARS", "severity": "warning",
                     "issue": "Workbook is flagged", "fix": "Check the Lift Matrix"},
-                   {"id": "1453", "name": "Connex CU", "csm": "James Gilmore", "program": "MRPC", "severity": "blocker",
+                   {"id": "1453", "name": "Client 1453", "csm": "James Gilmore", "program": "MRPC", "severity": "blocker",
                     "issue": "No VIP MRPC client sheet", "fix": "Pull the sheet"}]}), encoding="utf-8")
     (ba / "perf_dashboard" / "dataset.json").write_text(json.dumps({
         "generated": "2026-09-25 10:14",
-        "clients": [{"id": "1453", "name": "Connex CU", "csm": "James Gilmore",
-                     "actions": {"lift_matrix": {"flag": "LM EXPIRED", "workbook": "1453-2026.09-Connex CU-Workbook.xlsx"},
+        "clients": [{"id": "1453", "name": "Client 1453", "csm": "James Gilmore",
+                     "actions": {"lift_matrix": {"flag": "LM EXPIRED", "workbook": "1453-2026.09-Client 1453-Workbook.xlsx"},
                                  "codes": [{"label": "Product Codes not mapped", "values": [{"value": "PM", "accounts": 1, "open": 0}],
                                             "no_table": False, "eligibility": True}], "unchecked": []}},
-                    {"id": "1075", "name": "Austin Bank", "csm": "Aaron Burgard", "actions": None}]}), encoding="utf-8")
+                    {"id": "1075", "name": "Client 1075", "csm": "Aaron Burgard", "actions": None}]}), encoding="utf-8")
     cs = inputs / "Code Sheets"
-    (cs / "1453-Connex CU-260801_090000-ARS Client Codes v1_4.xls").write_bytes(b"old")
-    (cs / "1453-Connex CU-260915_104629-ARS Client Codes v1_4.xls").write_bytes(b"new")
-    (cs / "~$1453-Connex CU-260915_104629-ARS Client Codes v1_4.xls").write_bytes(b"lock")
+    (cs / "1453-Client 1453-260801_090000-ARS Client Codes v1_4.xls").write_bytes(b"old")
+    (cs / "1453-Client 1453-260915_104629-ARS Client Codes v1_4.xls").write_bytes(b"new")
+    (cs / "~$1453-Client 1453-260915_104629-ARS Client Codes v1_4.xls").write_bytes(b"lock")
     return tmp_path
 
 
@@ -48,10 +48,10 @@ def test_each_clients_issues_come_from_both_sources_with_their_dates(root):
     d = W.issues_doc()
     assert d["sources"] == {"issue_pages": "2026-09-21 13:55", "dashboard": "2026-09-25 10:14"}
     c = {e["id"]: e for e in d["clients"]}
-    connex = c["1453"]
-    assert [i["severity"] for i in connex["issues"]] == ["blocker", "warning"]     # blockers first
-    assert connex["lift_matrix"]["flag"] == "LM EXPIRED" and connex["codes"][0]["label"] == "Product Codes not mapped"
-    assert connex["count"] == 4
+    c1453 = c["1453"]
+    assert [i["severity"] for i in c1453["issues"]] == ["blocker", "warning"]     # blockers first
+    assert c1453["lift_matrix"]["flag"] == "LM EXPIRED" and c1453["codes"][0]["label"] == "Product Codes not mapped"
+    assert c1453["count"] == 4
     assert c["1075"]["count"] == 0 and c["1075"]["code_sheet"] is None
 
 
@@ -61,10 +61,10 @@ def test_the_odd_pages_own_findings_reach_sheila(root):
     (root / "Build Artifacts" / "issue_pages" / "odd_findings.json").write_text(json.dumps({
         "period": "2026.10", "generated": "2026-10-02 07:07",
         "findings": [
-            {"id": "1075", "name": "Austin Bank", "csm": "Aaron Burgard", "program": "ARS", "severity": "decision",
+            {"id": "1075", "name": "Client 1075", "csm": "Aaron Burgard", "program": "ARS", "severity": "decision",
              "issue": "Product codes with no Personal/Business flag: 65 of 19,933 accounts", "fix": "Correct the code sheet",
              "src": "business_flags"},
-            {"id": "1453", "name": "Connex CU", "csm": "James Gilmore", "program": "ARS", "severity": "blocker",
+            {"id": "1453", "name": "Client 1453", "csm": "James Gilmore", "program": "ARS", "severity": "blocker",
              "issue": "Lift Matrix expired: window Jul 2025 - Jun 2026", "fix": "New Lift Matrix", "src": "lift_window"},
             {"id": "1802", "name": "New Client", "csm": "Daniel Wood", "program": "ARS", "severity": "gap",
              "issue": "Malformed or incomplete ODD extract: card months missing", "fix": "Data team", "src": "odd_extract"}]}),
@@ -80,7 +80,7 @@ def test_odd_findings_keep_only_what_gaps_json_does_not_carry():
     import common as IC
     cats = {"prodflag": ("Product codes with no Personal/Business flag", "map", "Fix the code sheet"),
             "lm": ("Lift Matrix expired", "block", "New Lift Matrix")}
-    doc = IC.odd_findings([{"id": "1075", "name": "Austin", "csm": "Aaron", "cat": "lm", "detail": "x", "src": "gaps"},
+    doc = IC.odd_findings([{"id": "1075", "name": "Client 1075", "csm": "Aaron", "cat": "lm", "detail": "x", "src": "gaps"},
                            {"id": "1204", "name": "FSB", "csm": "Aaron", "cat": "prodflag", "detail": "65 accounts",
                             "src": "business_flags"}], cats, "2026.10", "2026-10-02 07:07")
     assert [f["id"] for f in doc["findings"]] == ["1204"]
@@ -91,8 +91,8 @@ def test_odd_findings_keep_only_what_gaps_json_does_not_carry():
 
 
 def test_the_newest_code_sheet_is_linked_and_a_lock_file_never_is(root):
-    assert W.issues_doc()["clients"][-1]["code_sheet"] == "1453-Connex CU-260915_104629-ARS Client Codes v1_4.xls"
-    assert W.code_sheet("1453").name.startswith("1453-Connex CU-260915")
+    assert W.issues_doc()["clients"][-1]["code_sheet"] == "1453-Client 1453-260915_104629-ARS Client Codes v1_4.xls"
+    assert W.code_sheet("1453").name.startswith("1453-Client 1453-260915")
 
 
 def test_a_code_sheet_opens_only_by_client_number(root, monkeypatch):
@@ -131,33 +131,33 @@ def test_a_marked_item_stays_complete_until_a_new_workbook_arrives(root, monkeyp
     # the status can be evaluated."
     wbdir = root / "Inputs" / "ARS Workbooks"
     wbdir.mkdir(parents=True)
-    (wbdir / "1453-2026.08-Connex CU-Workbook_v2_1_0.xlsx").write_bytes(b"aug")
+    (wbdir / "1453-2026.08-Client 1453-Workbook_v2_1_0.xlsx").write_bytes(b"aug")
     W._wb_names.update(key=None, map={})
     W._done_cache.update(key=None, doc={})
     monkeypatch.setenv("USERNAME", "aaron.burgard")
 
-    def connex():
+    def c1453():
         return next(e for e in W.issues_doc()["clients"] if e["id"] == "1453")
-    first = connex()
+    first = c1453()
     assert first["count"] == 4 and first["done_count"] == 0
     key = first["issues"][0]["key"]                                 # the MRPC blocker
     assert W.mark_issue("1453", key, True)[0] == 200
-    c = connex()
+    c = c1453()
     assert c["issues"][0]["done"]["by"] == "aaron.burgard" and c["count"] == 3 and c["done_count"] == 1
     assert "done" not in c["issues"][1]                             # only that item
     # the same workbook again changes nothing
-    assert connex()["issues"][0].get("done")
+    assert c1453()["issues"][0].get("done")
     # a newer workbook for the client brings it back, saying when it was marked and what arrived
-    (wbdir / "1453-2026.09-Connex CU-Workbook_v2_1_0.xlsx").write_bytes(b"sep")
+    (wbdir / "1453-2026.09-Client 1453-Workbook_v2_1_0.xlsx").write_bytes(b"sep")
     os.utime(wbdir, ns=(1, 1))                                      # make the folder's change visible at once
     W._wb_names.update(key=None, map={})
-    c = connex()
+    c = c1453()
     assert "done" not in c["issues"][0] and c["count"] == 4
-    assert c["issues"][0]["reopened"]["new"] == ["1453-2026.09-Connex CU-Workbook_v2_1_0.xlsx"]
+    assert c["issues"][0]["reopened"]["new"] == ["1453-2026.09-Client 1453-Workbook_v2_1_0.xlsx"]
     # marking it again records the new workbook; Undo clears it
-    assert W.mark_issue("1453", key, True)[0] == 200 and connex()["issues"][0].get("done")
+    assert W.mark_issue("1453", key, True)[0] == 200 and c1453()["issues"][0].get("done")
     assert W.mark_issue("1453", key, False)[0] == 200
-    c = connex()
+    c = c1453()
     assert "done" not in c["issues"][0] and "reopened" not in c["issues"][0]
 
 

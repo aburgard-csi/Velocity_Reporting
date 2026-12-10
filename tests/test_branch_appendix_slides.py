@@ -1,7 +1,7 @@
 """The branch-detail tables in the ARS Appendix (Aaron, 2026-11-02: "I want the full branch performance in
 the appendix. We don't need the branch detail in the main deck, just the charts.").
 
-1441 FNB Alaska has 27 branches. Every branch the metric reports must be listed, over as many pages as it
+1441 has 27 branches. Every branch the metric reports must be listed, over as many pages as it
 takes, each table must end on the program figure the chart slides state, and the tables must keep their
 12 pt through restyle_fonts while the rest of the slide keeps the 16 pt floor.
 """
@@ -160,7 +160,7 @@ def _wide_m(months, name):
 
 
 def test_the_take_table_stays_inside_the_slide_margins(tmp_path):
-    """Austin Bank 1075, 2026.11: "Online Account Opening" took the branch column to 2.05in and fourteen
+    """1075, 2026.11: "Online Account Opening" took the branch column to 2.05in and fourteen
     0.78in figure columns ran the table to 13.47in on a 13.33in slide. The figure columns now come down to fit."""
     from pptx import Presentation
     from pptx.util import Emu

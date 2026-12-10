@@ -7,7 +7,7 @@ carries). v5's loader (`ti/core/deposits/load.py`, unchanged) maps those headers
 parsed rows as parquet keyed on the file's name, modified time and size.
 
 A client only ever gets ITS OWN file: the file name must start with the client id as a whole
-number. v5 at a491b5c had no such rule, and its 2026-09 run for 1776 read 1100 Rally's file and
+number. v5 at a491b5c had no such rule, and its 2026-09 run for 1776 read 1100's file and
 joined 0% (the v5 fix came later the same day). The newest of the client's files wins.
 
 As with the transaction files, the CSV is copied out of its zip ONCE into the local cache

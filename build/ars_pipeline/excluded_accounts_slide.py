@@ -19,7 +19,7 @@ What the ODD actually supports
 ------------------------------
 The `Elig` flag is set by the client's core, not by us, so this slide ATTRIBUTES
 exclusions rather than restating a rule we own. Each candidate reason was tested
-against the flag on real client data (1509 Texas Bay, 72,059 accounts, May26):
+against the flag on real client data (1509, 72,059 accounts, May26):
 
   * Status        — closed / charged off never carries Elig=Yes. Clean exclusion.
   * Product code  — 14 of 21 open-book product codes had ZERO eligible accounts.
@@ -217,7 +217,7 @@ def extract_exclusions(odd_source):
         codes = sorted(c for c in e[mail_col].unique() if c)
 
     # Unmapped status values are FLAGGED, never folded into a named bucket.
-    # 1549 Wellworth carries 6,836 accounts under Stat Code "X" with no Stat Desc;
+    # 1549 carries 6,836 accounts under Stat Code "X" with no Stat Desc;
     # calling that "dormant" would put a guess on a client-facing slide.
     flags = [lbl for lbl, _ in status.items() if lbl.startswith("status code ")
              or lbl == "(blank)"]
@@ -307,7 +307,7 @@ def render_chart(data, assets_dir):
 
 # ----------------------------------------------------------------------------- table
 # The table is laid out at the size it SHIPS at. It was built at 11 pt, restyle_fonts floors every run at 16 pt
-# (STYLE.md), and on 1100 Rally CU and 1800 First American Bank eight 16 pt rows, one of them wrapped, ran from
+# (STYLE.md), and on 1100 and 1800 eight 16 pt rows, one of them wrapped, ran from
 # 5.75" to ~6.29", over the note at 6.05" (2026-11-30, caught once the gate counted one-line rows). So each row
 # is measured at 16 pt, the table is given the height its rows need, and fewer products are named when they do
 # not all fit: the rest go into the "All other excluded products" row, and the Total is unchanged.

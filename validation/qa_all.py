@@ -15,6 +15,10 @@ Runs on every template in templates/ plus any decks given, in three steps:
   1. validate_deck.py on each deck — every rule in that file's docstring. Any
      FAIL fails the gate. When a base.json / base_extract.json sits beside a
      deck (or --extract names one) the data-vs-deck cross-check runs too.
+  1b. No client name in a file git tracks (`name_leaks.py`; Aaron, 2026-12-09: client
+     names live in CSM_Reporting only, and the repo is public). It reads the names from
+     the share, so off the VPN (and in CI) it is SKIPPED and says so in the closing
+     banner. Any leak fails the gate.
   2. Layout-fingerprint drift: each slide's shape layout (kind, box, font sizes)
      against validation/layout_baseline.json. DRIFT means a shared pass touched a
      slide you did not intend to change — review, then --snapshot to accept.
@@ -202,6 +206,15 @@ def main(argv=None):
         print(f"unit suite: {tmsg}")
         fails += tf
 
+    leaks_skipped = False
+    r = subprocess.run([python, os.path.join(HERE, "name_leaks.py")], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    print("\n".join((r.stdout or "").splitlines()[:40]) or "name leaks: no output")
+    if r.returncode == 1:
+        fails += 1
+    elif r.returncode != 0:
+        leaks_skipped = True
+
     for t in targets:
         name = os.path.basename(t)
         nf, line, fail_lines = validate(python, t, _extract_for(t, a.extract))
@@ -224,6 +237,9 @@ def main(argv=None):
     if skipped_tests and not a.no_tests:
         print("\n!!  UNIT SUITE SKIPPED: no interpreter with pytest was found (tried this python\n"
               "    and the repo .venv). The gate proved nothing about the builders' logic.")
+    if leaks_skipped:
+        print("\n!!  CLIENT-NAME CHECK SKIPPED: the roster on the share could not be read (VPN?).\n"
+              "    Nothing proved this repo holds no client name. Run the gate again on the VPN.")
     print(f"\nGATE: {'PASS' if fails == 0 else 'FAIL'} ({fails} FAILs, {drifts} layout drifts"
           f"{' — review, then --snapshot to accept' if drifts else ''})")
     return 1 if fails else 0

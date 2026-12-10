@@ -202,7 +202,7 @@ def classify_branches(za, *, exclude=None, digital=None, retail=None,
          operational noise rather than plotted as branches
 
     A code is never set aside for being LARGE. Until 2026-12-01 a code holding more than 20% of open accounts was
-    called the core's default branch (UCCU's 'Corporate', which the name rule now catches); on a 2026-12 review that
+    called the core's default branch (client 1206's 'Corporate', which the name rule now catches); on a 2026-12 review that
     rule held out the largest real branch from the branch-behaviour slides while the branch rankings kept it, so the
     deck disagreed with itself. Rule 3 is skipped when the extract carries no open dates, or none in the window, so a
     missing column never sets every branch aside.
@@ -346,7 +346,7 @@ class Loaded:
 def infer_snapshot(za, zaccounts_path=None):
     """The data as-of date: the data's own maximum `lastupdate` first, then the file stamp.
 
-    CHANGED from the analysis team's code, which took the file name first. Achieva's pull is
+    CHANGED from the analysis team's code, which took the file name first. Client 1544's pull is
     stamped 2026-09-11 but its slides say "Data as of: 2026-09-10", which is the data maximum;
     windows measured from the file stamp are a day off. The file stamp is kept as `file_date`
     and goes in the speaker-note sources.

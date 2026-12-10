@@ -179,7 +179,7 @@ def test_fetch_skips_lock_stubs(tmp_path, capsys):
     sys.path.insert(0, str(HERE.parent / "tools"))
     import fetch_data
     root = tmp_path / "Rewards"
-    sub = root / "1441 FNB Alaska" / "ARS deferred billing"
+    sub = root / "1441 Client 1441" / "ARS deferred billing"
     sub.mkdir(parents=True)
     (sub / "1441 ARS Deferred expense tracking.xlsx").write_text("real")
     (sub / "~$1441 ARS Deferred expense tracking.xlsx").write_text("stub")

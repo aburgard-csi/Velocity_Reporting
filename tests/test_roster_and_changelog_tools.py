@@ -61,9 +61,9 @@ def test_programs_read_the_csm_list_words_in_section_order():
 
 
 def test_the_main_row_leaves_cashplease_to_its_own_table():
-    assert RC.main_row("1585", "First Community Bank of the Heartland", "MM", ["ARS", "CP"]) == \
-        "| 1585 | First Community Bank of the Heartland | MM | yes | — | — | ARS |"
-    assert RC.main_row("1075", "Austin Bank", "SM", ["ARS", "ICS", "MRPC"]).endswith("| yes | yes | yes | ARS-ICS-MRPC |")
+    assert RC.main_row("1585", "Client 1585", "MM", ["ARS", "CP"]) == \
+        "| 1585 | Client 1585 | MM | yes | — | — | ARS |"
+    assert RC.main_row("1075", "Client 1075", "SM", ["ARS", "ICS", "MRPC"]).endswith("| yes | yes | yes | ARS-ICS-MRPC |")
 
 
 def test_the_cashplease_row_says_how_the_slides_ship():

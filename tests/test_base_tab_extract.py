@@ -1,6 +1,6 @@
 """base_tab_extract — a blank Key Trends month is a possible data issue, not a crash or a zero.
 
-1657 Marine Credit Union's 2026.09 workbook crashed the SM extractor at
+1657's 2026.09 workbook crashed the SM extractor at
 `round(spend.get(m, 0), 2)`: a blank cell came back as None, not the default. The crash
 came before the unevaluated-workbook guard, so the dashboard showed a traceback instead
 of the real problem — the workbook was never calculated (Aaron, 2026-09-14: "that should
@@ -87,7 +87,7 @@ def test_blank_months_are_called_out_as_a_possible_data_issue(tmp_path):
 
 def test_an_uncalculated_template_is_named_as_such_not_a_crash(tmp_path):
     """1657's actual shape: one month, Sep 2007 (the template's date), every cell blank."""
-    p = _workbook(tmp_path / "1657-2026.09-Marine Credit Union-Workbook_v2_1_0.xlsx",
+    p = _workbook(tmp_path / "1657-2026.09-Client 1657-Workbook_v2_1_0.xlsx",
                   [datetime.datetime(2007, 9, 1)], [None], [None], [None], n_months=1, ltd=0, cur=0)
     r = _run(p)
     assert r.returncode != 0

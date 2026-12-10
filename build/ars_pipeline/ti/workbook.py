@@ -274,7 +274,7 @@ def _tier_scan_start(rows) -> int:
     """First row of the canonical tier block.
 
     Some sheets repeat the tier counts in a summary panel ABOVE the Nonuser
-    anchor (CoastHills Apr 2026). Scanning from row 0 counts both and
+    anchor (client 1776, Apr 2026). Scanning from row 0 counts both and
     doubles every responder figure -- and the response rate with it.
     """
     for i, row in enumerate(rows):
@@ -342,7 +342,7 @@ def read(path: Path, warn) -> dict:
                     out["wb_roi_ltd"] = round(
                         out["wb_profit_ltd"] / abs(out["wb_costs_ltd"]), 1)
                 # A tab that carries no life-to-date figures at all (an SM workbook's Executive
-                # Financials MM is a shell: 1075 Austin Bank read as "$0 of program profit in 1
+                # Financials MM is a shell: 1075 read as "$0 of program profit in 1
                 # months", 2026-10-28) is stated, never printed as zero.
                 if not out.get("wb_revenue_ltd") and not out.get("wb_profit_ltd") \
                         and not out.get("wb_costs_ltd"):

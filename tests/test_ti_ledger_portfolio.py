@@ -76,7 +76,7 @@ def test_write_roundtrip(tmp_path):
 
 # ---------------------------------------------------------------- portfolio
 def _pack(client="1798", month="2026.10", any_pct=26.9):
-    return {"client_id": client, "client_name": "FirstLight FCU", "data_month": month,
+    return {"client_id": client, "client_name": "Brightwater FCU", "data_month": month,
             "computed": "2026-11-16 10:00",
             "metrics": {"fin_definitions": {"base_accounts": 100,
                                             "any": {"accounts": 27, "pct": any_pct, "dollars": 9000},

@@ -1,11 +1,11 @@
 """month_complete — comparisons use complete months only (Aaron, 2026-09-17).
 
 "Don't calculate YoY or comparisons on partial months, only use complete months."
-The trigger: Marine FCU 1539's 2026.09 NSF/OD slide said "-98% Items YoY (Aug 25 ->
+The trigger: 1539's 2026.09 NSF/OD slide said "-98% Items YoY (Aug 25 ->
 Aug 26)" because the extract's August held 390 NSF/OD items against 19,451 in July,
 while its swipes and spend for the same month were whole.
 
-The unit half pins the rule on the real Marine figures and on the cases it must NOT
+The unit half pins the rule on the real client 1539 figures and on the cases it must NOT
 fire on. The fixture half runs the real metrics_gen and ticket_calc on the synthetic
 ODD with a partial final month and checks every comparison moved back to the last
 complete month, and that the default fixture is left alone.
@@ -98,7 +98,7 @@ def test_month_ended():
 
 
 def test_pull_date_reads_the_member_stamp():
-    name = "1539-2026-09-Marine FCU-ODD  (Sep23 forward) (090426_134750)_V2_1_1.csv"
+    name = "1539-2026-09-Client 1539-ODD  (Sep23 forward) (090426_134750)_V2_1_1.csv"
     assert mc.pull_date(name) == datetime.date(2026, 9, 4)
     assert mc.pull_date("synthetic_odd.csv") is None
 
@@ -282,7 +282,7 @@ def test_mrpc_series_ending_on_a_month_in_progress_are_trimmed_and_stated():
 
 
 # ------------------------------------------------------- interior gaps (2026-10-13)
-# Marine's August 2026 NSF/OD collapsed to 390 items; once September was loaded it was no
+# Client 1539's August 2026 NSF/OD collapsed to 390 items; once September was loaded it was no
 # longer a trailing month and passed as complete for every measure.
 MARINE_SEP = MARINE_TOKENS + ["Sep26"]
 MARINE_ITEMS_SEP = MARINE_ITEMS + [21059]

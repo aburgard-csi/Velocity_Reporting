@@ -3,7 +3,7 @@
 ics_local_sheet.py — an ICS client sheet built from LOCAL files, for a client with no VIP sheet.
 
 `build_ics_gen.py` reads one per-client JSON. For every other ICS client that JSON is the
-VIP ICS sheet under `Inputs/VIP Data/ICS/`. 1776 CoastHills CU has none and none will be
+VIP ICS sheet under `Inputs/VIP Data/ICS/`. 1776 has none and none will be
 pulled — Aaron has no VIP access to that client (2026-09-16: "Add ICS, but don't pull from
 VIP ... Run the ICS slides using what's available"). The CSM put these in `Inputs/` instead:
 
@@ -20,14 +20,14 @@ VIP ... Run the ICS slides using what's available"). The CSM put these in `Input
     account holders also appear in the referral file).
 
 A client with the period's ICS workbook and NOTHING else — no VIP sheet, no referral file —
-gets the "workbook-only" shape (Aaron, 2026-10-13, 1195 KEMBA CU: "Add a workbook-only ICS
+gets the "workbook-only" shape (Aaron, 2026-10-13, 1195: "Add a workbook-only ICS
 shape that draws the opening counts from Monthly Detail and the branch tab"). `read_workbook_openings`
 fills the `referrals` block from the workbook's "Accounts Opened via Invitation Checking
 System" row and its "DDA Openings by Branch" tab. **That row counts referrals** (Aaron,
 2026-10-13: "The monthly detail tab in the workbook is counting referrals in the Accounts
 Opened via Invitation Checking System row"), so the slides are the standard referral slides
 and the Charts Goals tab applies; the notes name the workbook row as the source. The shape
-was first worded "accounts opened, not referrals" because on 1776 CoastHills the row runs
+was first worded "accounts opened, not referrals" because on 1776 the row runs
 above the referral detail export (2,575 vs 2,280 program to date) — that is a difference
 between two referral counts, not two measures, and it is for the data team.
 
@@ -188,7 +188,7 @@ def _export_client_ids(files):
 
 def find_referral_export(cid, period=None):
     """The all-clients referral export (`Inputs/ICS Referrals/ics_referrals.csv`) when it carries rows for
-    `cid` — the merged file's path, or None. The export is the VIP referral dashboard's own data: for KEMBA
+    `cid` — the merged file's path, or None. The export is the VIP referral dashboard's own data: for client 1195
     CU 1195 its 2026 year-to-date branch counts reproduce the VIP table (831 referrals at 2026-10-13,
     Whitehall 128, Pickerington 117), so a client with no VIP sheet and no per-client detail file gets
     its referral slides from it rather than from the workbook's accounts-opened row, which counts accounts

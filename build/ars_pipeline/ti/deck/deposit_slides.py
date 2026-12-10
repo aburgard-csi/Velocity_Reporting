@@ -487,7 +487,7 @@ def inflow_against_outflow(h, t) -> str | None:
 
     Refuses outright when the transaction load was short. That is the whole
     reason this renderer exists rather than the numbers going straight to a
-    slide: on RALLY nine of twelve months were partial and the three healthy
+    slide: on client 1100 nine of twelve months were partial and the three healthy
     ones made the shortfall look like a season.
     """
     gate = _gate(t)

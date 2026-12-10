@@ -2,7 +2,7 @@
 """
 figures.py — record which MEASURE each rendered number came from.
 
-The problem this exists for (Wellworth 1549, 2026-08-28): the Jun 2026 drop's
+The problem this exists for (1549, 2026-08-28): the Jun 2026 drop's
 responder count rendered as 1,077 on the mailing slides and 1,026 on Program
 Reach, Depth of Engagement, Ranking and Sustained. One measure, one mailing, two
 numbers, one deck. Four slides had filtered a HISTORICAL mailing's responders

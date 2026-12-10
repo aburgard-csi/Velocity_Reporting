@@ -1,8 +1,8 @@
 """
 Branch-level deposit-behaviour and overdraft metrics.
 
-Carried over from the branch-analysis tool (3Rivers / Clearview / Broadview /
-RBFCU reviews), reworked to take the shared loaded frame and to be generic in
+Carried over from the branch-analysis tool (client 1511 / client 1748 / client 1670 /
+Client 1125 reviews), reworked to take the shared loaded frame and to be generic in
 account type rather than having Personal and Business paths.
 
 Every function returns a tidy per-branch DataFrame with an `n` column (open

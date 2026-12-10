@@ -63,7 +63,7 @@ JSON data sheet; the scripts render every chart and build the whole deck from it
 - `build/ics_pipeline/ics_charts_gen.py` — renders referral trend, revenue pie, benchmark,
   and the six monthly-detail charts.
 - `templates/ics_template.pptx` — the 5 static education/reference slides + Q&A,
-  trimmed natively from the Marine reference (regenerate with the `drop_rel` trim if the
+  trimmed natively from the client 1539 reference (regenerate with the `drop_rel` trim if the
   reference updates — removing sldIds without dropping the rel corrupts the mapping).
 - `build/ics_pipeline/build_ics_gen.py` — builds all ICS data slides from the JSON in the
   brand style, then reorders the static slides to the end. Mystery-shop slide appears only
@@ -76,7 +76,7 @@ python3 build_ics_gen.py <id> templates/ics_template.pptx "<out>.pptx"   # <id> 
 python3 ../../validation/validate_deck.py "<out>.pptx"   # 0 FAIL to ship
 ```
 
-**Deck (21 slides, WesBanco):** cover → ICS divider → Power of Referrals → Referral Trend →
+**Deck (21 slides, client 1632):** cover → ICS divider → Power of Referrals → Referral Trend →
 Results by Branch → Performance of ICS Accounts → ICS Revenue → **Total Interchange
 Revenue → Interchange Revenue per Account per Month → Total NSF/OD Fee Revenue → NSF/OD Fee
 Revenue per Account per Month → Revenue Composition by Month → Per-Referral Monthly
@@ -88,7 +88,7 @@ Economics** (the six monthly-detail slides) → ICS Financial Summary → vs Vel
 life**, where life = the **Velocity average of 6.9 years** for a program in its **first 2
 years**, else the client's modeled life. Present Value of New ICS Accounts (Financial Summary)
 = PV/acct × accounts opened via ICS. **ROI = PV total ÷ (ICS cost per acquired account ×
-accounts opened)** (equivalently PV/acct ÷ cost/acct). WesBanco: $241.57 × 6.9 = $1,666.83/acct;
+accounts opened)** (equivalently PV/acct ÷ cost/acct). Client 1632: $241.57 × 6.9 = $1,666.83/acct;
 × 1,052 = $1.75M PV; ÷ (250 × 1,052) = **6.67 : 1**. Needs `meta.program_start` (YYYY-MM) to
 decide the <2-year rule. The build computes this (`build_ics_gen`), not the workbook.
 
@@ -100,15 +100,15 @@ Accounts (big = 6.9 yr; bullets: modeled life, "National Average is 6.9 Years"),
 Value per Account (bullets: "Using 6.9 Years to be conservative", "Acquisition Cost: $250").
 
 **Comparisons top metric = "% of Total Openings"** (Velocity 29% constant; client from the
-workbook **"DDA openings by Branch" tab** — WesBanco 7%). Lifetime Value row uses the
+workbook **"DDA openings by Branch" tab** — client 1632 7%). Lifetime Value row uses the
 recalculated PV/acct.
 
 **Referred Accounts by Product (optional, data-driven — Aaron, 2026-07-13):** when the JSON
 has a `referred_by_product` block (from the workbook **"Referred Accounts by Product" tab,
 filtered to Participates in ICS = Yes**), a slide is added **after Results by Branch** with a
 horizontal bar chart (referred accounts by product, products with referrals) + a table
-(Product / Total Accts / Referred / % of Ref., participating products + total). WesBanco:
-1,066 referred across 7 participating products (WesBanco One Account 948, A+ Checking 104,
+(Product / Total Accts / Referred / % of Ref., participating products + total). Client 1632:
+1,066 referred across 7 participating products (Client 1632 One Account 948, A+ Checking 104,
 One Plus 9, Duty First 5). Dense-table exception. Populate `referred_by_product` per client
 from their workbook tab to enable it.
 
@@ -123,7 +123,7 @@ avg balance IS reportable). Per-account-per-month = cohort revenue ÷ accounts o
 months open (Nov 25: $398.47 / 19 / 8 = $2.62). Do not label interchange as "debit spend".
 
 **Referral trend goal line:** omitted for young/large programs where the monthly goal
-(7/branch × the whole network, e.g. WesBanco 1,547/mo) is ~20x current volume and would
+(7/branch × the whole network, e.g. Client 1632 1,547/mo) is ~20x current volume and would
 flatten the bars. Goal context stays on the Power-of-Referrals tile + the branch table.
 
 **Data sources:** referrals from the **VIP ICS Referral Data dashboard** (current; preferred
@@ -136,7 +136,7 @@ tab** (branch#→name); mystery shops from the **Charts "Mystery Shopping" tab**
 Shell (title, agenda) → ICS section divider → The Power of Referrals (PTD, YTD, prior
 month, vs goal) → Referral Trend (last 14 months vs goal) → Results by Branch (YTD) →
 Performance of ICS Accounts (ROI, annual profit/account, account life, LTV, payback) →
-ICS Revenue (PTD breakdown) → ICS Financial Summary → Marine/client vs Velocity Benchmark
+ICS Revenue (PTD breakdown) → ICS Financial Summary → client 1539/client vs Velocity Benchmark
 → Mystery Shop & Insights (selective) → education/reference slides.
 
 ## Steps

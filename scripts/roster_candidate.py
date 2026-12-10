@@ -2,7 +2,7 @@
 """roster_candidate.py — the clients.md rows a client is missing (Aaron, 2026-10-28; 1585 was missing).
 
 clients.md decides what gets BUILT, and Sheila can only offer a client that has a row there: James reported
-1585 First Community Bank of the Heartland "missing" and the cause was no row at all. This reads what the data side
+1585 "missing" and the cause was no row at all. This reads what the data side
 already knows about a client (Client CSM List.csv, the ARS workbook, the CashPlease pack) and prints the rows that
 would be added, so the person (or Claude) adding them starts from facts, not memory. It WRITES NOTHING.
 

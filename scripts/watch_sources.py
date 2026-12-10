@@ -311,7 +311,7 @@ def copy_plan(inventory, roster_ids, inputs_dir, stopped=None):
     Which clients (Aaron, 2026-09-14): with `stopped` given, EVERY client on the
     shares — all five CSMs' books, ODD extracts, DCOs and workbooks alike — except the
     ids in `stopped`, the clients clients.md marks as ended or cancelled, whose files
-    the data team keeps landing (1437 Canandaigua). Without it only `roster_ids` are
+    the data team keeps landing (1437). Without it only `roster_ids` are
     copied, which is what an unreadable clients.md falls back to. Only files `Inputs/`
     does not hold, or holds a different landing of (`differs`). If two CSM folders
     hold the same client and month, the more recent write is taken.
@@ -419,7 +419,7 @@ def _land_odd_member_only(rec, dest):
 
     The CSM_Reporting share holds the raw CSVs and a zip of the ODD member alone, but a
     security agent deletes a zip that carries the monthly transaction file the data team
-    packs beside it — the moment it is written, under any name (1815 FedChoice, 2026-10-13:
+    packs beside it — the moment it is written, under any name (1815, 2026-10-13:
     the full zip "copied" without an error and the .part was gone; three mornings of
     "size mismatch after copy" while Inputs kept September's extract). Every deck reads
     only the ODD member; the transaction member feeds one opt-in review view. The reduced

@@ -5,7 +5,7 @@
 
 Builds the ICS data slides from the JSON in the brand style, appends the six
 monthly-detail slides, and clones the static education/reference + Q&A slides
-from the Marine reference deck. Mystery-shop slide included only when
+from the client 1539 reference deck. Mystery-shop slide included only when
 mystery_shop.include is true.
 """
 import sys, os, json, copy
@@ -30,7 +30,7 @@ def peak_month(values):
     independently: the first time a month landed level with an earlier one the
     Power of Referrals slide said "August was the highest of the last 14 months
     at 52" while the Referral Trend slide facing it said "peak 52 in Jul'26"
-    (True Sky 1676, Aug 26 = Jul 26 = 52; Aaron, 2026-09-09). Same data, two
+    (1676, Aug 26 = Jul 26 = 52; Aaron, 2026-09-09). Same data, two
     answers. Both captions read this function now.
     """
     if not values:
@@ -46,7 +46,7 @@ def cohort_example(d, dollars):
     `dollars` is that cohort's revenue for the slide's own series. The label, account
     count and months open used to be literals ("Nov 25 ... / 19 / 8") left from the
     reference client, so every full ICS deck printed them over its own dollar figure:
-    1776 CoastHills (2026.08) said "Nov 25: $3,693.10 / 19 / 8 = $24.30" while its first
+    1776 (2026.08) said "Nov 25: $3,693.10 / 19 / 8 = $24.30" while its first
     cohort was Dec 25 with 103 accounts. Months open is `ics_charts_gen._months_open`,
     the same count the chart beside the caption divides by.
     """
@@ -60,7 +60,7 @@ def _goal_months_elapsed(rf):
 
     Branch goals in the VIP export are ANNUAL. Comparing a YTD referral count to a
     full-year goal reports how far into the year it is, not how the branch is doing:
-    Wellworth 1549 started in May and its Main branch showed 24 against 204 (12%).
+    1549 started in May and its Main branch showed 24 against 204 (12%).
 
     Two cases:
       * program started inside this goal year — program-to-date equals year-to-date,
@@ -608,7 +608,7 @@ def build(d, static_path, out, referrals_only=False):
     # ICS financial detail ships ONLY when the workbook is for the deck's own period
     # (Aaron, 2026-08-28). It used to carry the prior quarter's figures forward, which
     # kept the numbers auditable in the source notes but dated them as current on the
-    # slide face: 1537 FNB&T and 1676 True Sky both stamped "PTD · August 2026" on an
+    # slide face: 1537 and 1676 both stamped "PTD · August 2026" on an
     # ICS Financial Summary built from a 2026.06 and 2026.07 workbook respectively.
     # A stale workbook now drops the workbook-driven sections instead, exactly as a
     # client with no workbook at all does.
@@ -682,11 +682,11 @@ def build(d, static_path, out, referrals_only=False):
             f"forward in the client JSON — the slide source notes name the workbook + period.\n"
             f"If no workbook has EVER landed for this client, wait for it — do NOT build a\n"
             f"partial deck (CLAUDE.md: never render a slide from null).")
-    # static_path = ics_static.pptx (5 education slides + Q&A, native from Marine). Data
+    # static_path = ics_static.pptx (5 education slides + Q&A, native from client 1539). Data
     # slides are built into this package and reordered to the front.
     m=d["meta"]; client=m["client_name"]; rm=m["report_month"]
     from datetime import datetime
-    # A sheet built from LOCAL files (ics_local_sheet.py, 1776 CoastHills CU) carries the
+    # A sheet built from LOCAL files (ics_local_sheet.py, 1776) carries the
     # last referral date as `data_through`. Its pull date is only the day the file was
     # copied, so the pill names the date the referrals actually run to. VIP sheets carry no
     # data_through and keep their pull date.
@@ -777,7 +777,7 @@ def build(d, static_path, out, referrals_only=False):
     restyle_newrel(prs)   # standard grid + logo-clearance on the static '2026 New Releases' table
     # Replace the static Q&A slide's client reference. Resolve the slide by TITLE and the
     # line by its "<client>  •  <month>" shape — never by the template's dummy client name.
-    # Matching a literal ("Marine") silently no-ops the moment the template is re-baked with
+    # Matching a literal ("Client 1539") silently no-ops the moment the template is re-baked with
     # a different dummy, and the deck then ships THAT name on the Q&A slide: exactly what
     # the 2026-07-24 genericization to "Union Financial" caused.
     _qa_swapped=False
@@ -848,7 +848,7 @@ def build(d, static_path, out, referrals_only=False):
     # A referrals-only deck must not advertise sections it does not contain. The
     # section divider already dropped to "Referrals", but the agenda still listed
     # Performance / Revenue / Financial Summary / Comparisons — four sections that are
-    # deliberately ABSENT from the build. Wellworth 1549 shipped that way (Aaron,
+    # deliberately ABSENT from the build. 1549 shipped that way (Aaron,
     # 2026-08-28). Rows are REMOVED, not blanked, for the same reason the combined-deck
     # assembler removes them: an empty numbered row reads as a section that failed.
     s=blank(prs); title(s,"Agenda")
@@ -905,8 +905,8 @@ def build(d, static_path, out, referrals_only=False):
     callout(s,0.55,1.7,3.5,2.0,f"{total_ref:,}",W["s3_callout"],big_size=44)
     pm=rf["previous_month"]
     # The previous month used to be DECLARED "a program high" unconditionally.
-    # It usually is not: Marine's July was 103 against a June of 129, Austin's
-    # July 363 against 423, Texas Bay's July 40 against a March of 73 — every ICS
+    # It usually is not: Client 1539's July was 103 against a June of 129, client 1075's
+    # July 363 against 423, client 1509's July 40 against a March of 73 — every ICS
     # deck asserted a record that the client's own trend contradicts, which is
     # also the "no superlatives or unsupported claims" rule in CLAUDE.md.
     #
@@ -996,7 +996,7 @@ def build(d, static_path, out, referrals_only=False):
     # folded into the range rather than repeated at the end. That repetition is
     # what pushed this past one line: at 16pt MONTSERRAT the old wording measured
     # 9.96" in a 9.8" box, wrapped to two, and overflowed into the page-number
-    # corner on Austin 1075. Measured, not eyeballed — this fits at 9.33" with
+    # corner on 1075. Measured, not eyeballed — this fits at 9.33" with
     # four-digit values in both slots.
     _span = (f"{P.mon_yy(t['months'][0])} – {P.mon_yy(t['months'][-1])}"
              + (" (partial)" if t.get("partial_last") else ""))
@@ -1024,7 +1024,7 @@ def build(d, static_path, out, referrals_only=False):
 
     # 5 Results by Branch
     # Branch goals in the VIP data are ANNUAL, but a program that started partway
-    # through the year has not had a year to hit them. Wellworth 1549 began in May and
+    # through the year has not had a year to hit them. 1549 began in May and
     # its Main branch read 24 against a 204 annual goal — 12%, which reports the
     # calendar, not the branch. The goal is pro-rated to the months the program has
     # actually run (Aaron, 2026-08-28); Main then reads 24 of 68, or 35%.
@@ -1160,7 +1160,7 @@ def build(d, static_path, out, referrals_only=False):
 
     # ---- workbook-driven sections (ICS financials are QUARTERLY) ------------------
     # Skipped ONLY in explicit referrals-only mode, for a client whose first ICS
-    # workbook has not landed yet (Wellworth 1549, Aaron 2026-08-27). These slides are
+    # workbook has not landed yet (1549, Aaron 2026-08-27). These slides are
     # OMITTED, never rendered from null — an empty ROI/revenue slide is precisely what
     # the missing-section guard exists to prevent. A normal build still stops hard.
     if not referrals_only:
@@ -1202,7 +1202,7 @@ def build(d, static_path, out, referrals_only=False):
         life_used=VELOCITY_LIFE if _young_program else p.get("life_of_ics_account_years",VELOCITY_LIFE)
         # The workbook's own ROI and Present Value are carried when the sheet has them (Aaron,
         # 2026-10-13: "Carry the workbook's ROI figures" — Cindy: the recalculated 8.39 : 1 and
-        # $7.97M on KEMBA 1195 did not match the workbook's 7.17 to 1 and $6,814,201 at 3%). The
+        # $7.97M on 1195 did not match the workbook's 7.17 to 1 and $6,814,201 at 3%). The
         # 2026-07-13 recalculation (PV = annual profit x life x accounts, ROI = PV / (cost x
         # accounts)) remains ONLY for a sheet that carries no Present Value — the VIP pulls — and
         # the notes say which was used.
@@ -1222,7 +1222,7 @@ def build(d, static_path, out, referrals_only=False):
             # Under two years on the program: Cindy's rule (6.9 years) with the workbook's OWN method. Checked
             # against every ICS workbook on the share (2026-11-03): the workbook's Present Value per account
             # is the annual profit per account discounted at 3% as an annuity over the client's MODELED life
-            # (KEMBA: $209.25 over 9.82 years = $1,757.26 against the workbook's $1,757.60), whatever the age of
+            # (Client 1195: $209.25 over 9.82 years = $1,757.26 against the workbook's $1,757.60), whatever the age of
             # the program — so for a young program only the life changes here, to 6.9 years, and the discounting,
             # the account count and the ROI definition (PV total / acquisition cost x accounts) stay the workbook's.
             _apc_=p["annual_profit_per_account"]
@@ -1339,7 +1339,7 @@ def build(d, static_path, out, referrals_only=False):
             if cs.get("total_expense"):
                 trows.append(["Total Expense (referral fees)"]+_col(ysum("total_expense"),sum(cs["total_expense"]),_usd0))
             # A program in its first year has ONE program year, and Year 1 is then the program to date: the two
-            # columns printed the same figures side by side (Aaron, 2026-11-25, Marine FCU). Keep the one column.
+            # columns printed the same figures side by side (Aaron, 2026-11-25, client 1539). Keep the one column.
             _one=len(yrs)==1
             if _one:
                 trows=[[r[0]]+r[2:] for r in trows]
@@ -1411,9 +1411,9 @@ def build(d, static_path, out, referrals_only=False):
         # 8-13 monthly detail
         md=CH.cohorts(d); acc=md["cumulative_accounts"][-1]     # every cohort the charts draw
         # The program-to-date tiles read the sheet's revenue components — EVERY cohort — never
-        # the cohort window (Aaron, 2026-10-13; Cindy on KEMBA 1195: "This is YTD data - labeled
+        # the cohort window (Aaron, 2026-10-13; Cindy on 1195: "This is YTD data - labeled
         # as PTD. PTD is $573,936.31" — the tile summed the newest nine cohorts, $11,044, beside
-        # an all-cohort account count, and CoastHills 1776's September deck shipped the same way).
+        # an all-cohort account count, and 1776's September deck shipped the same way).
         # The charts keep the window and name it.
         _comp={c["name"]:c["amount"] for c in d["revenue"]["components"]}
         icPTD=_comp.get("Interchange Income",0); spPTD=_comp.get("Spread on Deposits",0)
@@ -1570,11 +1570,11 @@ def build(d, static_path, out, referrals_only=False):
         bm=d["benchmark"]; s=blank(prs); title(s,"Comparisons")
         # Both column headers share one size so the pair reads as a pair, and that
         # size steps down until the LONGER of the two fits on one line. At a flat
-        # 18pt "Altamaha Bank and Trust Company Data" measured 5.28in in a 3.9in
+        # 18pt "Client 1734 Data" measured 5.28in in a 3.9in
         # box, wrapped to two lines and collided with the 19% below it — a long
         # client name is not an exception, it is just the widest case.
         _hl, _hr = "Velocity Clients' Average", f"{client} Data"
-        # A long client name does not fit one line here — "Altamaha Bank and
+        # A long client name does not fit one line here — "Client 1734 and
         # Trust Company Data" is 4.64in of Montserrat 16pt in a 3.7in box — and
         # shrinking is not an option because enforce_min_font floors every run at
         # MIN_PT. So the header band grows upward instead, bottom-anchored, and
@@ -1749,7 +1749,7 @@ def build(d, static_path, out, referrals_only=False):
     # The retained static slides still hold the template's partnames (slide22-slide27), and
     # python-pptx names a new slide slide<count+1>.xml. The Summit slide inserted below
     # therefore landed on slide27.xml — already a static's name — whenever this deck held 20
-    # data slides: a full build with no Contact slide (1776 CoastHills CU, 2026-09-16), which
+    # data slides: a full build with no Contact slide (1776, 2026-09-16), which
     # wrote slide27.xml twice and failed the package check. Sequential names leave count+1 free.
     prs.part.rename_slide_parts([e.get(qn('r:id')) for e in list(lst)])
 

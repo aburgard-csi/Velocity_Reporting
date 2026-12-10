@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ils_review_pack.py — turn a client's finished ILS Program Analysis review (PDF) into the pack Live Review reads.
 
-    python scripts/ils_review_pack.py "<...>/1539-2026.07-ILS-Marine FCU ILS Review.pdf" [--client 1539] [--dry-run]
+    python scripts/ils_review_pack.py "<...>/1539-2026.07-ILS-Client 1539 ILS Review.pdf" [--client 1539] [--dry-run]
 
 Writes `Build Artifacts/ils_analysis/review_packs/<id>_ils_review.json` (a newer review replaces the older pack).
 For the reviews on the share, `scripts/land_ils_reviews.py` lands the PDFs (Inputs/ILS Reviews/<id>/) and runs this same read for each.

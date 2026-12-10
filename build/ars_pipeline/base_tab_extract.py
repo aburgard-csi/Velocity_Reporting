@@ -6,7 +6,7 @@ figures the standard MM pipeline produces. Usage:
 
 **A blank Key Trends month is a possible data issue, never a zero (2026-09-14).**
 `round(spend.get(m, 0), 2)` only defaulted a month that was ABSENT; a month whose
-cell was blank came back as None and raised TypeError. 1657 Marine Credit Union's
+cell was blank came back as None and raised TypeError. 1657's
 2026.09 workbook crashed here — and because the crash came before the
 unevaluated-workbook guard, what reached the dashboard was a traceback instead of
 the real problem: the workbook was never calculated (one month, Sep 2007, the

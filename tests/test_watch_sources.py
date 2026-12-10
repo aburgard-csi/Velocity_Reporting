@@ -45,11 +45,11 @@ def test_periods_are_this_month_and_last(today, expect):
 
 # ------------------------------------------------------------------ classify
 @pytest.mark.parametrize("name,share,kind,client", [
-    ("1038-2026.09-Sugar River-DCO v2_2.xlsx", "reports", W.DCO, "1038"),
-    ("1038-2026.09-Sugar River-Workbook_v2_1_0.xlsx", "reports", W.WORKBOOK, "1038"),
-    ("1075-2026.09-MRPC-Austin-MRPCPM_Analysis_v10.xlsx", "reports", W.MRPCPM, "1075"),
-    ("1509-2026.09-Texas Bay-Invitation Checking Workbook.xlsx", "reports", W.ICS_WB, "1509"),
-    ("1521 Firstmark CU VEL ILS Cloud Amendment Mar 2025.pdf", "reports", W.OTHER, None),
+    ("1038-2026.09-Client 1038-DCO v2_2.xlsx", "reports", W.DCO, "1038"),
+    ("1038-2026.09-Client 1038-Workbook_v2_1_0.xlsx", "reports", W.WORKBOOK, "1038"),
+    ("1075-2026.09-MRPC-Client 1075-MRPCPM_Analysis_v10.xlsx", "reports", W.MRPCPM, "1075"),
+    ("1509-2026.09-Client 1509-Invitation Checking Workbook.xlsx", "reports", W.ICS_WB, "1509"),
+    ("1521 Client 1521 VEL ILS Cloud Amendment Mar 2025.pdf", "reports", W.OTHER, None),
     ("1539_ODDD.zip", "oddd", W.ODDD, "1539"),
     ("notes.txt", "oddd", W.OTHER, None),
 ])
@@ -69,7 +69,7 @@ def test_ics_workbook_is_not_an_ars_workbook(tmp_path):
 
 
 def test_office_lock_files_are_ignored(tmp_path):
-    assert W.classify(str(tmp_path / "~$1075-2026.09-MRPC-Austin-MRPCPM_Analysis_v10.xlsx"),
+    assert W.classify(str(tmp_path / "~$1075-2026.09-MRPC-Client 1075-MRPCPM_Analysis_v10.xlsx"),
                       "reports") is None
 
 
@@ -102,7 +102,7 @@ def _land(root, *parts, size=10):
 def test_first_run_is_a_baseline(shares):
     oddd, reports, _ = shares
     _land(oddd, "2026.09 Sep", "1038_ODDD.zip")
-    _land(reports, "2026.09", "Aaron Burgard", "1038-2026.09-Sugar River-DCO v2_2.xlsx")
+    _land(reports, "2026.09", "Aaron Burgard", "1038-2026.09-Client 1038-DCO v2_2.xlsx")
     r = W.check(["2026.09"], previous=None)
     assert r["reachable"] and r["baseline"]
     assert r["new"] == [] and r["changed"] == [] and r["gone"] == []
@@ -113,10 +113,10 @@ def test_first_run_is_a_baseline(shares):
 def test_second_run_reports_only_what_changed(shares):
     oddd, reports, _ = shares
     _land(oddd, "2026.09 Sep", "1038_ODDD.zip")
-    dco = _land(reports, "2026.09", "Aaron Burgard", "1038-2026.09-Sugar River-DCO v2_2.xlsx")
+    dco = _land(reports, "2026.09", "Aaron Burgard", "1038-2026.09-Client 1038-DCO v2_2.xlsx")
     first = W.check(["2026.09"], previous=None)["next_state"]
 
-    _land(reports, "2026.09", "Aaron Burgard", "1038-2026.09-Sugar River-Workbook_v2_1_0.xlsx")
+    _land(reports, "2026.09", "Aaron Burgard", "1038-2026.09-Client 1038-Workbook_v2_1_0.xlsx")
     dco.write_bytes(b"y" * 20)                         # re-landed: same name, new bytes
     r = W.check(["2026.09"], previous=first)
     assert not r["baseline"]
@@ -167,12 +167,12 @@ def test_drive_copy_state(shares):
     _land(held, "ODDD", "1038_ODDD.zip", size=10)                 # same bytes -> copied
     _land(oddd, "2026.09 Sep", "1075_ODDD.zip", size=30)
     _land(held, "ODDD", "1075_ODDD.zip", size=25)                 # last month's -> differs
-    _land(reports, "2026.09", "Aaron Burgard", "1038-2026.09-Sugar River-DCO v2_2.xlsx")
+    _land(reports, "2026.09", "Aaron Burgard", "1038-2026.09-Client 1038-DCO v2_2.xlsx")
     r = W.check(["2026.09"], previous=None)
     by = {v["name"]: v["local"] for v in r["inventory"].values()}
     assert by["1038_ODDD.zip"] == "copied"
     assert by["1075_ODDD.zip"] == "differs"
-    assert by["1038-2026.09-Sugar River-DCO v2_2.xlsx"] == "not copied"
+    assert by["1038-2026.09-Client 1038-DCO v2_2.xlsx"] == "not copied"
 
 
 # ------------------------------------------------------------------ off VPN
@@ -223,13 +223,13 @@ def test_report_puts_roster_clients_first_and_names_the_copy_list(shares):
     oddd, reports, _ = shares
     first = W.check(["2026.09"], previous=None)["next_state"]
     _land(oddd, "2026.09 Sep", "9999_ODDD.zip")                     # not on the roster
-    _land(reports, "2026.09", "Aaron Burgard", "1038-2026.09-Sugar River-DCO v2_2.xlsx")
+    _land(reports, "2026.09", "Aaron Burgard", "1038-2026.09-Client 1038-DCO v2_2.xlsx")
     r = W.check(["2026.09"], previous=first)
-    text = W.render(r, {"1038": "Sugar River Bank"})
+    text = W.render(r, {"1038": "Client 1038"})
     assert text.index("Roster clients (1)") < text.index("Other account managers' clients (1)")
     assert "1 of these are for roster clients and not yet in Inputs" in text
-    assert "Sugar River Bank" in text
-    line = W.summary_line(r, {"1038": "Sugar River Bank"})
+    assert "Client 1038" in text
+    line = W.summary_line(r, {"1038": "Client 1038"})
     assert line.startswith("2 new") and "roster: 1 DCO" in line
 
 
@@ -310,12 +310,12 @@ def test_apply_copies_reports_a_failure_instead_of_raising(tmp_path):
     assert rec["local"] == "not copied"
 
 
-# 1815 FedChoice, 2026-10-13: the share's security agent deletes a zip that carries the data
+# 1815, 2026-10-13: the share's security agent deletes a zip that carries the data
 # team's monthly transaction file the moment it is written, under any name, while it holds
 # the raw CSVs and a zip of the ODD member alone. The full copy "succeeded" without an error,
 # the .part was gone, and three mornings logged "size mismatch after copy" while Inputs kept
 # September's extract. Every deck reads only the ODD member.
-ODD_NAME = "1815-2026-10-FedChoice FCU-ODD  (Oct23 forward) (100726_084802)_V2_1_1.csv"
+ODD_NAME = "1815-2026-10-Client 1815-ODD  (Oct23 forward) (100726_084802)_V2_1_1.csv"
 TXN_NAME = "1815_32485_[2026.10.07][08.21.28]_monthlytrans.csv"
 
 
@@ -383,11 +383,11 @@ def test_a_workbook_mismatch_is_never_reduced(tmp_path):
 
 def test_copy_flag_copies_only_when_not_dry_run(shares, tmp_path, monkeypatch, capsys):
     oddd, reports, held = shares
-    _land(reports, "2026.09", "Aaron Burgard", "1038-2026.09-Sugar River-DCO v2_2.xlsx")
+    _land(reports, "2026.09", "Aaron Burgard", "1038-2026.09-Client 1038-DCO v2_2.xlsx")
     monkeypatch.setattr(W.R, "build_artifacts", lambda: tmp_path / "ba")
     (tmp_path / "ba").mkdir()
-    monkeypatch.setattr(W, "_roster", lambda: {"1038": "Sugar River Bank"})
-    dest = held / "DCOs" / "1038-2026.09-Sugar River-DCO v2_2.xlsx"
+    monkeypatch.setattr(W, "_roster", lambda: {"1038": "Client 1038"})
+    dest = held / "DCOs" / "1038-2026.09-Client 1038-DCO v2_2.xlsx"
 
     assert W.main(["--period", "2026.09", "--copy", "--dry-run"]) == 0
     assert "Would copy into Inputs (1)" in capsys.readouterr().out
@@ -401,25 +401,25 @@ def test_copy_flag_copies_only_when_not_dry_run(shares, tmp_path, monkeypatch, c
 # ------------------------------------------------------------------ prune step
 def test_prune_keeps_the_newest_period_per_client_and_kind():
     names = [
-        "1038-2026.07-Sugar River-DCO v2_2.xlsx",
-        "1038-2026.08-Sugar River-DCO v2_2.xlsx",
-        "1038-2026.09-Sugar River-DCO v2_2.xlsx",
-        "1038-2026.08-Sugar River-Workbook_v2_1_0.xlsx",          # only workbook: kept
-        "1537-2026.08-FNBT Chickasha-Workbook_v2_1_0.xlsx",
-        "1537-2026.09-Brooks Bank-Workbook_v2_1_0.xlsx",          # renamed client, same id+kind
-        "1537-2026.06-FNBT Chickasha-Invitation Checking Workbook v1.7.1-DM.xlsx",  # only ICS wb
-        "1075-2026.08-MRPC-Austin-MRPCPM_Analysis_v10.xlsx",
-        "1075-2026.09-MRPC-Austin-MRPCPM_Analysis_v10.xlsx",
-        "~$1075-2026.09-MRPC-Austin-MRPCPM_Analysis_v10.xlsx",   # lock file
-        "Austin ICS Charts 2026.xlsx",                             # unpatterned: never
+        "1038-2026.07-Client 1038-DCO v2_2.xlsx",
+        "1038-2026.08-Client 1038-DCO v2_2.xlsx",
+        "1038-2026.09-Client 1038-DCO v2_2.xlsx",
+        "1038-2026.08-Client 1038-Workbook_v2_1_0.xlsx",          # only workbook: kept
+        "1537-2026.08-Client 1537-Workbook_v2_1_0.xlsx",
+        "1537-2026.09-Client 1537-Workbook_v2_1_0.xlsx",          # renamed client, same id+kind
+        "1537-2026.06-Client 1537-Invitation Checking Workbook v1.7.1-DM.xlsx",  # only ICS wb
+        "1075-2026.08-MRPC-Client 1075-MRPCPM_Analysis_v10.xlsx",
+        "1075-2026.09-MRPC-Client 1075-MRPCPM_Analysis_v10.xlsx",
+        "~$1075-2026.09-MRPC-Client 1075-MRPCPM_Analysis_v10.xlsx",   # lock file
+        "Client 1075 ICS Charts 2026.xlsx",                             # unpatterned: never
         "1121_temp_ODD_completion_260904_164836.xlsx",             # 'other': never
     ]
     plan = W.prune_plan(names)
     assert plan == [
-        ("1038-2026.07-Sugar River-DCO v2_2.xlsx", "1038-2026.09-Sugar River-DCO v2_2.xlsx"),
-        ("1038-2026.08-Sugar River-DCO v2_2.xlsx", "1038-2026.09-Sugar River-DCO v2_2.xlsx"),
-        ("1075-2026.08-MRPC-Austin-MRPCPM_Analysis_v10.xlsx", "1075-2026.09-MRPC-Austin-MRPCPM_Analysis_v10.xlsx"),
-        ("1537-2026.08-FNBT Chickasha-Workbook_v2_1_0.xlsx", "1537-2026.09-Brooks Bank-Workbook_v2_1_0.xlsx"),
+        ("1038-2026.07-Client 1038-DCO v2_2.xlsx", "1038-2026.09-Client 1038-DCO v2_2.xlsx"),
+        ("1038-2026.08-Client 1038-DCO v2_2.xlsx", "1038-2026.09-Client 1038-DCO v2_2.xlsx"),
+        ("1075-2026.08-MRPC-Client 1075-MRPCPM_Analysis_v10.xlsx", "1075-2026.09-MRPC-Client 1075-MRPCPM_Analysis_v10.xlsx"),
+        ("1537-2026.08-Client 1537-Workbook_v2_1_0.xlsx", "1537-2026.09-Client 1537-Workbook_v2_1_0.xlsx"),
     ]
 
 
@@ -438,16 +438,16 @@ def test_prune_keeps_the_newest_weekly_by_stamp():
 def test_prune_keeps_the_newest_cashplease_marketing_month_per_client():
     """One per client per month, named `MM.YYYY` (Aaron, 2026-09-21). The undated
     per-client workbook has no newer version and is never pruned."""
-    names = ["1539_Marine FCU_07.2026_Loan_Marketing_Emails.csv",
-             "1539_Marine FCU_08.2026_Loan_Marketing_Emails.csv",
-             "1539_Marine FCU_09.2026_Loan_Marketing_Emails.csv",
-             "1539_Marine FCU_Loan_Marketing_Emails.xlsx",
+    names = ["1539_Client 1539 FCU_07.2026_Loan_Marketing_Emails.csv",
+             "1539_Client 1539 FCU_08.2026_Loan_Marketing_Emails.csv",
+             "1539_Client 1539 FCU_09.2026_Loan_Marketing_Emails.csv",
+             "1539_Client 1539 FCU_Loan_Marketing_Emails.xlsx",
              "1806_SOCU_09.2026_Loan_Marketing_Emails.csv"]           # only month: kept
     assert W.prune_plan(names) == [
-        ("1539_Marine FCU_07.2026_Loan_Marketing_Emails.csv",
-         "1539_Marine FCU_09.2026_Loan_Marketing_Emails.csv"),
-        ("1539_Marine FCU_08.2026_Loan_Marketing_Emails.csv",
-         "1539_Marine FCU_09.2026_Loan_Marketing_Emails.csv"),
+        ("1539_Client 1539 FCU_07.2026_Loan_Marketing_Emails.csv",
+         "1539_Client 1539 FCU_09.2026_Loan_Marketing_Emails.csv"),
+        ("1539_Client 1539 FCU_08.2026_Loan_Marketing_Emails.csv",
+         "1539_Client 1539 FCU_09.2026_Loan_Marketing_Emails.csv"),
     ]
 
 
@@ -462,8 +462,8 @@ def test_the_marketing_folder_is_pruned_though_no_reader_globs_it(tmp_path):
 
 
 def test_prune_never_plans_against_an_only_file():
-    assert W.prune_plan(["1174-2026.07-PointBank-DCO v2_2.xlsx",
-                         "1632-2026.07-WesBanco-Invitation Checking Workbook v1.7.1.xlsx"]) == []
+    assert W.prune_plan(["1174-2026.07-Client 1174-DCO v2_2.xlsx",
+                         "1632-2026.07-Client 1632-Invitation Checking Workbook v1.7.1.xlsx"]) == []
 
 
 def test_apply_prune_removes_only_when_the_newer_file_is_real(tmp_path):
@@ -481,27 +481,27 @@ def test_apply_prune_removes_only_when_the_newer_file_is_real(tmp_path):
 def test_prune_flag_reports_and_deletes(shares, tmp_path, monkeypatch, capsys):
     oddd, reports, held = shares
     rep = held / "ARS & MRPC Reports"
-    _land(rep, "1038-2026.08-Sugar River-DCO v2_2.xlsx")
-    _land(rep, "1038-2026.09-Sugar River-DCO v2_2.xlsx")
+    _land(rep, "1038-2026.08-Client 1038-DCO v2_2.xlsx")
+    _land(rep, "1038-2026.09-Client 1038-DCO v2_2.xlsx")
     monkeypatch.setattr(W.R, "build_artifacts", lambda: tmp_path / "ba"); (tmp_path / "ba").mkdir()
-    monkeypatch.setattr(W, "_roster", lambda: {"1038": "Sugar River Bank"})
+    monkeypatch.setattr(W, "_roster", lambda: {"1038": "Client 1038"})
 
     assert W.main(["--period", "2026.09", "--prune", "--dry-run"]) == 0
     assert "Would remove superseded inputs (1)" in capsys.readouterr().out
-    assert (rep / "1038-2026.08-Sugar River-DCO v2_2.xlsx").exists()
+    assert (rep / "1038-2026.08-Client 1038-DCO v2_2.xlsx").exists()
 
     assert W.main(["--period", "2026.09", "--prune"]) == 0
     out = capsys.readouterr().out
     assert "Removed superseded inputs (1)" in out and "Removed 1 superseded." in out
-    assert not (rep / "1038-2026.08-Sugar River-DCO v2_2.xlsx").exists()
-    assert (rep / "1038-2026.09-Sugar River-DCO v2_2.xlsx").exists()
+    assert not (rep / "1038-2026.08-Client 1038-DCO v2_2.xlsx").exists()
+    assert (rep / "1038-2026.09-Client 1038-DCO v2_2.xlsx").exists()
 
 
 def test_a_drive_copy_changed_after_landing_is_not_overwritten(tmp_path):
     # Same name, different bytes, Inputs/ written AFTER the source landed: that is a
     # deliberate change (a workbook recalculated in Excel), not a re-landing.
     src = tmp_path / "src.xlsx"; src.write_bytes(b"raw" * 4)
-    dest = tmp_path / "local" / "ARS & MRPC Reports" / "1539-2026.08-Marine FCU-Workbook_v2_1_0.xlsx"
+    dest = tmp_path / "local" / "ARS & MRPC Reports" / "1539-2026.08-Client 1539-Workbook_v2_1_0.xlsx"
     dest.parent.mkdir(parents=True); dest.write_bytes(b"recalculated")
     st = src.stat(); os.utime(str(src), (st.st_atime, st.st_mtime - 3600))    # landed an hour before
     rec = _rec(W.WORKBOOK, "1539", "2026.08", "differs", name=dest.name, path=str(src), size=12)
@@ -527,7 +527,7 @@ def test_copy_plan_takes_only_the_newest_period_per_client_and_kind(tmp_path):
 
 def test_copy_plan_skips_when_drive_already_holds_a_newer_period(tmp_path):
     rep = tmp_path / "ARS & MRPC Reports"; rep.mkdir()
-    _land(rep, "1539-2026.09-Marine FCU-DCO v2_2.xlsx")
+    _land(rep, "1539-2026.09-Client 1539-DCO v2_2.xlsx")
     inv = _inv(_rec(W.DCO, "1539", "2026.08", "not copied"))     # the share's newest is older
     assert W.copy_plan(inv, {"1539"}, str(tmp_path)) == []
 
@@ -636,7 +636,7 @@ def test_share_results_are_saved_before_the_mail_step(shares, tmp_path, monkeypa
     _land(oddd, "2026.09 Sep", "1038_ODDD.zip")
     ba = tmp_path / "ba"; ba.mkdir()
     monkeypatch.setattr(W.R, "build_artifacts", lambda: ba)
-    monkeypatch.setattr(W, "_roster", lambda: {"1038": "Sugar River Bank"})
+    monkeypatch.setattr(W, "_roster", lambda: {"1038": "Client 1038"})
     order = []
 
     def fake_mail(days, dry_run, timeout=None):
@@ -1047,16 +1047,16 @@ def test_copy_plan_copies_small_files_first_and_odd_extracts_last(tmp_path):
 # and the mail step use, takes it out of the folder, and leaves anything it cannot place.
 @pytest.mark.parametrize("name,kind,client", [
     ("1038_ODDD.zip", "ODDD", "1038"),
-    ("1038-2026.09-Sugar River-DCO v2_2.xlsx", "DCO", "1038"),
-    ("1038-2026.09-Sugar River-Workbook_v2_1_0.xlsx", "Workbook", "1038"),
-    ("1075-2026.09-MRPC-Austin Bank-MRPCPM_Analysis_v10.xlsx", "MRPCPM", "1075"),
-    ("1705-2026.09-CoastLife-Invitation Checking Workbook.xlsx", "ICS workbook", "1705"),
+    ("1038-2026.09-Client 1038-DCO v2_2.xlsx", "DCO", "1038"),
+    ("1038-2026.09-Client 1038-Workbook_v2_1_0.xlsx", "Workbook", "1038"),
+    ("1075-2026.09-MRPC-Client 1075-MRPCPM_Analysis_v10.xlsx", "MRPCPM", "1075"),
+    ("1705-2026.09-Client 1705-Invitation Checking Workbook.xlsx", "ICS workbook", "1705"),
     ("261115_064902-MRPCEnrollmentSummary_v3_13.xlsx", "weekly", None),
     ("CashPleaseSummaryV1_261115_064539.xlsx", "CP weekly", None),
-    ("1781_Dannemora FCU_10.2026_Loan_Marketing_Emails.csv", "CP marketing", "1781"),
+    ("1781_Client 1781 FCU_10.2026_Loan_Marketing_Emails.csv", "CP marketing", "1781"),
     ("ILS-DDA-Count-2026-11-16.txt", "CP weekly", None),
     ("notes from the call.docx", None, None),
-    ("1038-2026.09-Sugar River-DCO v2_2.pdf", None, None),
+    ("1038-2026.09-Client 1038-DCO v2_2.pdf", None, None),
     ("CashPleaseSummaryV1_261115_064539.csv", None, None),
 ])
 def test_a_dropped_file_is_read_by_the_same_naming_as_the_share_and_the_mailbox(name, kind, client):
@@ -1066,7 +1066,7 @@ def test_a_dropped_file_is_read_by_the_same_naming_as_the_share_and_the_mailbox(
 def test_every_drop_kind_has_an_inputs_folder():
     for name in ("1038_ODDD.zip", "261115_064902-MRPCEnrollmentSummary_v3_13.xlsx",
                  "CashPleaseSummaryV1_261115_064539.xlsx",
-                 "1781_Dannemora FCU_10.2026_Loan_Marketing_Emails.csv"):
+                 "1781_Client 1781 FCU_10.2026_Loan_Marketing_Emails.csv"):
         assert W.classify_drop(name)[0] in W.R.INPUT_KIND_DIRS
 
 
@@ -1085,14 +1085,14 @@ def test_the_sweep_files_new_inputs_and_takes_them_out_of_the_folder(drop):
     d, inp = drop
     _land(d, "CashPleaseSummaryV1_261115_064539.xlsx", size=40)
     _land(d, "261115_064902-MRPCEnrollmentSummary_v3_13.xlsx", size=30)
-    _land(d, "1038-2026.09-Sugar River-DCO v2_2.xlsx", size=20)
+    _land(d, "1038-2026.09-Client 1038-DCO v2_2.xlsx", size=20)
     plan = W.drop_plan(str(d), str(inp))
     assert set(_actions(plan).values()) == {W.DROP_FILE}
     done = W.apply_drop(plan)
     assert [o for _, o in done] == ["filed"] * 3
     assert (inp / "CashPlease" / "CashPleaseSummaryV1_261115_064539.xlsx").stat().st_size == 40
     assert (inp / "MRPC Analyses" / "261115_064902-MRPCEnrollmentSummary_v3_13.xlsx").exists()
-    assert (inp / "DCOs" / "1038-2026.09-Sugar River-DCO v2_2.xlsx").exists()
+    assert (inp / "DCOs" / "1038-2026.09-Client 1038-DCO v2_2.xlsx").exists()
     assert list(d.iterdir()) == []
     assert not list(inp.rglob("*.part"))
 
@@ -1111,7 +1111,7 @@ def test_a_byte_identical_copy_already_filed_is_removed_from_the_folder(drop):
 
 def test_a_copy_in_the_legacy_flat_folder_counts_as_filed(drop):
     d, inp = drop
-    name = "1038-2026.09-Sugar River-DCO v2_2.xlsx"
+    name = "1038-2026.09-Client 1038-DCO v2_2.xlsx"
     (inp / "ARS & MRPC Reports").mkdir()
     (inp / "ARS & MRPC Reports" / name).write_bytes(b"dco")
     (d / name).write_bytes(b"dco")
@@ -1120,7 +1120,7 @@ def test_a_copy_in_the_legacy_flat_folder_counts_as_filed(drop):
 
 def test_a_different_file_of_the_same_name_is_never_overwritten(drop):
     d, inp = drop
-    name = "1038-2026.09-Sugar River-Workbook_v2_1_0.xlsx"
+    name = "1038-2026.09-Client 1038-Workbook_v2_1_0.xlsx"
     (inp / "ARS Workbooks").mkdir()
     (inp / "ARS Workbooks" / name).write_bytes(b"opened and saved in Excel")
     (d / name).write_bytes(b"as the data team sent it")

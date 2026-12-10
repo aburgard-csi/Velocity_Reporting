@@ -15,7 +15,7 @@ Usage:
 
     from rpe_env import data_root, inputs, outputs, use_font
 
-    wb = inputs() / "1705-2026.08-CoastLife Credit Union-Workbook_v2_1_0.xlsx"
+    wb = inputs() / "1705-2026.08-Client 1705-Workbook_v2_1_0.xlsx"
     use_font("Carlito")
 
 Resolution order for RPE_DATA_ROOT: real environment variable first (so an
@@ -126,6 +126,62 @@ def csm_list_file() -> Path | None:
         return data_root() / CSM_LIST_NAME
     except SystemExit:
         return None
+
+
+# The client roster (which clients get which programs) lives at `<RPE_DATA_ROOT>/clients.md`
+# and never in git (Aaron, 2026-12-09: "make sure client names are only stored in CSM_Reporting,
+# not in github"; the repo is public). There is no copy in the repo and no fallback to one.
+# `RPE_ROSTER` replaces the path: the unit suite points it at the synthetic
+# `tests/fixtures/clients_roster.md`, which carries the same tables with no client names.
+ROSTER_NAME = "clients.md"
+
+
+def roster_file() -> Path:
+    """`<RPE_DATA_ROOT>/clients.md`, the one client roster; `RPE_ROSTER` replaces the path."""
+    if os.environ.get("RPE_ROSTER"):
+        return Path(os.environ["RPE_ROSTER"])
+    return data_root() / ROSTER_NAME
+
+
+# Client names the CODE needs (the CashPlease weekly's truncated sheet names, the reference
+# clients the validation gate refuses to see on another client's deck) live beside the
+# roster in `<RPE_DATA_ROOT>/client_names.json`, never in git (Aaron, 2026-12-09).
+# `RPE_CLIENT_NAMES` replaces the path; the unit suite points it at a synthetic file.
+CLIENT_NAMES_NAME = "client_names.json"
+_client_names_cache = {}
+
+
+def client_names_file() -> Path | None:
+    """`<RPE_DATA_ROOT>/client_names.json`; `RPE_CLIENT_NAMES` replaces the path; None with no root."""
+    if os.environ.get("RPE_CLIENT_NAMES"):
+        return Path(os.environ["RPE_CLIENT_NAMES"])
+    try:
+        return data_root() / CLIENT_NAMES_NAME
+    except SystemExit:
+        return None
+
+
+def client_names() -> dict:
+    """The parsed client_names.json, keys starting "_" dropped; {} when it is not reachable.
+
+    An absent file is not an error here, so CI (no share) still runs; each caller says what it
+    loses. `client_names_found()` tells a caller whether the file was read."""
+    p = client_names_file()
+    key = str(p)
+    if key not in _client_names_cache:
+        doc = {}
+        if p is not None and p.is_file():
+            import json
+            raw = json.loads(p.read_text(encoding="utf-8"))
+            doc = {k: ({kk: vv for kk, vv in v.items() if not kk.startswith("_")} if isinstance(v, dict) else v)
+                   for k, v in raw.items() if not k.startswith("_")}
+            doc["_found"] = True
+        _client_names_cache[key] = doc
+    return _client_names_cache[key]
+
+
+def client_names_found() -> bool:
+    return bool(client_names().get("_found"))
 
 
 def client_csm(client_id) -> str | None:
@@ -324,7 +380,7 @@ INPUT_KIND_DIRS = {
     "CP marketing": "CashPlease Marketing",
     "ARS codes": "ARS Settings",          # ars_code_tables.json, the ARS database's code tables
     "Code sheets": "Code Sheets",         # clients' code sheets, saved by the data team
-    # A client with no VIP ICS sheet (1776 CoastHills CU, Aaron 2026-09-16): the CSM lands the
+    # A client with no VIP ICS sheet (1776, Aaron 2026-09-16): the CSM lands the
     # detailed referral export and the direct-mail new-accounts list here by hand, and
     # build/ics_pipeline/ics_local_sheet.py builds the ICS sheet from them.
     "ICS referrals": "ICS Referrals",     # <id>_ics_detailed referral_v<N>.xls
@@ -514,7 +570,7 @@ def extract_odd_csv(zip_path, prefix: str = "oddd_") -> str:
     """Extract ONLY the ODD extract from an ODDD zip into a `temp_dir`, and return its path.
 
     Once per process per zip: `build_ars_gen`, the Product Mix slide and the Excluded Accounts slide each
-    asked, and each unzipped the same ~2 GB member again (21 s apiece on 1100 Rally, 65 s of a 218 s
+    asked, and each unzipped the same ~2 GB member again (21 s apiece on 1100, 65 s of a 218 s
     deck assembly; profiled 2026-10-08). The cache is keyed on the zip's path, size and modified time and
     is used only while the extracted file is still on disk; the scratch folder goes at exit, so a later
     process always extracts afresh.
@@ -727,7 +783,7 @@ def vip_manifest() -> list | None:
 
 
 def _client_id_of(arg) -> str:
-    """The leading client id in `1705`, `1705_ics.json`, `1705-CoastLife...`."""
+    """The leading client id in `1705`, `1705_ics.json`, `1705...`."""
     m = re.match(r"(\d{3,5})", os.path.basename(str(arg)))
     return m.group(1) if m else ""
 
@@ -882,7 +938,7 @@ def trim_logo(img_path, out_dir):
         for y in range(0, h, step):
             ring.append(px[0, y]); ring.append(px[w - 1, y])
         # Only a mostly OPAQUE border is a canvas. A transparent logo whose artwork merely touches the
-        # edges also spans the full alpha box (1776 CoastHills: the lettering runs to all four sides).
+        # edges also spans the full alpha box (1776: the lettering runs to all four sides).
         # Its ring is mostly transparent, and the opaque pixels in it are ARTWORK, so taking their
         # colour as the background cut the logo's own colour out of it: 21 of 122 logos were clipped,
         # 1183 to 632x28 and 1072 to 133x134 of 1195x258 (2026-09-15).

@@ -41,7 +41,7 @@ sys.path.insert(0, BUILDDIR)
 # Which deck supplies the shared shell — cover, Executive Summit, agenda — plus
 # Questions & Contact. It used to be ARS, always, and `--ars` was required.
 #
-# CashPlease made that untenable: 1632 WesBanco and 1734 Altamaha are ICS + CashPlease
+# CashPlease made that untenable: 1632 and 1734 are ICS + CashPlease
 # and have no ARS at all, so requiring ARS meant they could have no combined deck
 # (Aaron, 2026-09-01). Nothing had to move out of the ARS deck to fix it — every program
 # deck already builds its own cover/Summit/agenda/Q&A/Contact and `section_slides()`
@@ -322,7 +322,7 @@ def _fit_product_lines(shape, n_lines):
     """Shrink the cover's product lines ONLY when they cannot fit the box at their own size.
 
     The shell's product box is 2.0" deep at 40pt, which seats three products - every
-    combined deck until 2026-09-14. Marine FCU's ARS-ICS-MRPC-CP cover was the first with
+    combined deck until 2026-09-14. Client 1539's ARS-ICS-MRPC-CP cover was the first with
     four: the lines ran about 2.7" deep and drew over the client name beneath them, and
     the gate failed it. Two- and three-product covers keep exactly the template's 40pt,
     so no existing deck changes.
@@ -369,7 +369,7 @@ def _badge_of(slide, numbox):
 
     Each badge is TWO stacked shapes: an AUTO_SHAPE carrying no text and the number
     drawn on top of it. The circle has to travel with its row, or re-spacing leaves it
-    behind as an orphan bullet — the Wellworth 1549 defect, in a new place.
+    behind as an orphan bullet — the 1549 defect, in a new place.
     """
     tol = Emu(20000)
     for sh in slide.shapes:
@@ -452,7 +452,7 @@ def set_agenda(slide, programs, detail_overrides=None):
     # its row from then on. It used to be looked up by position during layout, but a cloned
     # row sits exactly on its source until it is moved: row 5's lookup found ROW 1's circle
     # and carried it down, leaving the clone's circle behind on row 1, drawn OVER the "1"
-    # (1539 Marine FCU's four-program agenda, Aaron 2026-09-15).
+    # (1539's four-program agenda, Aaron 2026-09-15).
     badges = {id(r[0]): _badge_of(slide, r[0]) for r in rows}
     src_badge = badges[id(src_num)]
 
@@ -524,7 +524,7 @@ def set_agenda(slide, programs, detail_overrides=None):
 
     # Each row's badge is TWO stacked shapes: a decorative circle carrying no text, and the
     # number drawn on top of it. The scan above only sees shapes WITH text, so removing row
-    # 4 left its empty circle behind as an orphan bullet (Wellworth 1549, Aaron 2026-08-27).
+    # 4 left its empty circle behind as an orphan bullet (1549, Aaron 2026-08-27).
     # Clear anything left in the badge column below the last row the deck actually uses.
     kept = rows[:len(agenda)]
     if kept:

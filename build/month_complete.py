@@ -5,7 +5,7 @@ month_complete.py — is this month complete? One definition, for every program.
 Standing rule (Aaron, 2026-09-17): "Don't calculate YoY or comparisons on partial
 months, only use complete months."
 
-THE DEFECT BEHIND IT. Marine FCU 1539's 2026.09 NSF/OD slide said "-98% Items YoY
+THE DEFECT BEHIND IT. 1539's 2026.09 NSF/OD slide said "-98% Items YoY
 (Aug 25 -> Aug 26)". The ODD extract was pulled 09/04/26, so August had ended, and
 its swipe and spend columns were whole (1,104,224 swipes against 1,103,258 in July).
 But its `Aug26 MTD` column held 390 NSF/OD items on 290 accounts, against 19,451 on
@@ -44,7 +44,7 @@ So completeness is judged PER MEASURE, from two independent signals:
    $M) passes `min_volume=0`.
 
 3. **Interior gaps (2026-10-13).** The activity rule above only reaches the end of the
-   series, which is where Marine's August 2026 sat when the extract was pulled on 09/04.
+   series, which is where client 1539's August 2026 sat when the extract was pulled on 09/04.
    The next extract carried September, August was no longer trailing, and the same 390
    NSF/OD items passed as a complete month for every measure. An interior month is a gap
    when it is below half its baseline AND the series comes back: the run is at most
@@ -136,7 +136,7 @@ def pull_date(name):
     """The pull date an ODD extract's file name carries, or None.
 
     The data team stamps the member file "(MMDDYY_HHMMSS)":
-    "1539-2026-09-Marine FCU-ODD  (Sep23 forward) (090426_134750)_V2_1_1.csv" -> 2026-09-04.
+    "1539-2026-09-Client 1539-ODD  (Sep23 forward) (090426_134750)_V2_1_1.csv" -> 2026-09-04.
     """
     m = re.search(r"\((\d{6})_\d{6}\)", str(name or ""))
     if not m:
@@ -196,7 +196,7 @@ def assess(tokens, values, as_of=None, measure="", min_volume=MIN_VOLUME, interi
 
 
 def interior_gaps(tokens, values, measure="", min_volume=MIN_VOLUME):
-    """Months inside a series that collapse and then recover (Marine Aug 2026 with Sep loaded).
+    """Months inside a series that collapse and then recover (Client 1539 Aug 2026 with Sep loaded).
 
     A month is a gap when it is below `PARTIAL_SHARE` of the median of the baseline months
     before it (gaps already found do not count toward the baseline), the run of such months is

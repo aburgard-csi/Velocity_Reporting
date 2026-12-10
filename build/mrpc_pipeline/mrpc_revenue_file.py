@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """mrpc_revenue_file.py - MRPC revenue by month from Accounting's "MRPC Revenue.xlsx".
 
-The VIP "Revenue by Month" dashboard trails the rest of the program by months (Austin Bank's ended May 2026
+The VIP "Revenue by Month" dashboard trails the rest of the program by months (Client 1075's ended May 2026
 in an October deck), and Accounting's workbook carries the missing months. It lives in
 `Inputs/MRPC Analyses/MRPC Revenue.xlsx`: one row per client ("V<id>-NAME"), one column per month end, and a
 "Grand Total" row and column that are ignored.
@@ -14,7 +14,7 @@ note it"):
 2. The result is cut to the last 12 months, which is what the slide's "Avg Monthly Revenue (12 mo)" and
    "Trailing-12 Revenue" tiles say they are.
 3. The "<year> YTD" bar on Revenue by Year is recomputed from the extended series (January through the last
-   month), because the projection needs the YTD to run through the month the series ends on. Austin's
+   month), because the projection needs the YTD to run through the month the series ends on. Client 1075's
    VIP YTD of $165,270.05 through May is exactly the sum of its January to May months, so nothing is
    changed in kind by recomputing it. Life-of-program (the prior years plus the YTD) moves by the same
    amount, so the two never carry different sources for the same months (Aaron, 2026-10-06: the VIP and
@@ -137,7 +137,7 @@ def apply(data, path=None):
                 ytd["amount"] = round(sum(in_year[mm] for mm in range(1, last.month + 1)), 2)
                 ytd["ytd_through"] = _MON[last.month - 1]
                 ytd_year = year
-                # Life-of-program is the prior years plus the YTD (Austin: 2016 to 2025 $2,220,538 + YTD
+                # Life-of-program is the prior years plus the YTD (Client 1075: 2016 to 2025 $2,220,538 + YTD
                 # $165,270 = $2,385,808), so it moves with the YTD. Left alone it would still carry VIP's YTD,
                 # VIP's May with it, beside a YTD bar that now carries Accounting's: the two sources stacked.
                 if rv.get("life_of_program") is not None:

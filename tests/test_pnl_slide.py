@@ -2,7 +2,7 @@
 
 "i wanted a P&L slide that makes it easier to see the full financial picture."
 
-ARS Financial Performance showed Marine FCU $144,999 of revenue and $144,999 of profit
+ARS Financial Performance showed client 1539 $144,999 of revenue and $144,999 of profit
 for August — identical, because August carried no respondent fee — and nothing on the
 slide said so. These tests pin the two things that makes checkable: the P&L is on EVERY
 ARS deck, not only the under-3:1 clients, and it appears exactly once in a deck.
@@ -27,7 +27,7 @@ def g_of(n=18, rev=10_000, cost=3_000, lines=None):
 def test_the_pnl_slide_is_not_gated_on_profitability(repo_file):
     """The guarantee slide is gated at 3 : 1; this one is not.
 
-    Marine FCU is at 5.36 : 1, so under the guarantee slide's rule it gets no financial
+    Client 1539 is at 5.36 : 1, so under the guarantee slide's rule it gets no financial
     detail beyond four tiles — which is the gap this slide was asked for.
     """
     src = repo_file(BUILDER)
@@ -108,10 +108,10 @@ def test_the_chart_is_sized_from_the_room_the_caption_leaves():
 def test_the_notes_name_the_actuals_tab_and_the_columns():
     g = g_of()
     P = RG.pnl(g)
-    notes = PS.notes_text(P, g, {}, "1539-2026.09-Marine FCU-Workbook_v2_1_0.xlsx",
+    notes = PS.notes_text(P, g, {}, "1539-2026.09-Client 1539-Workbook_v2_1_0.xlsx",
                           "Actuals MM", "August 2026")
     assert "Actuals tab" in notes
-    assert "1539-2026.09-Marine FCU-Workbook_v2_1_0.xlsx" in notes
+    assert "1539-2026.09-Client 1539-Workbook_v2_1_0.xlsx" in notes
     assert "Year to date" in notes and "Program to date" in notes
     assert "complete month" in notes
 
@@ -137,7 +137,7 @@ def repo_file():
 
 # ------------------------------------------------------------------ many cost lines (2026.10)
 def test_a_pnl_with_many_cost_lines_ends_above_the_logo_band(tmp_path):
-    """Austin Bank carries nine cost lines. At the fixed 0.46 in row height the table ran to
+    """Client 1075 carries nine cost lines. At the fixed 0.46 in row height the table ran to
     8.15 in on a 7.5 in slide and the gate rejected the deck (2026.10)."""
     import os
     from pptx import Presentation

@@ -113,7 +113,7 @@ def test_the_export_alone_does_not_put_an_ics_section_in_front_of_a_client_that_
 
 
 def test_a_one_month_direct_mail_list_makes_no_split(root, tmp_path, capsys):
-    """Brooks Bank 1537's list is "Opened in Sep 2026": taken for the whole program it would call every earlier
+    """1537's list is "Opened in Sep 2026": taken for the whole program it would call every earlier
     month's accounts branch referrals. Only a program-to-date list (banner `Period: PTD`, else PTD in the name)
     splits."""
     assert CS.dm_list_is_program_to_date("x/1537-DM New Accounts Opened PTD.xlsx", None)

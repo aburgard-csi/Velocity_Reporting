@@ -3,7 +3,7 @@
 Inputs were sorted into a folder per kind on 2026-09-09, which made `rpe_env.report_dirs()`
 a LIST. `build_client` kept joining the DCO pattern onto `str(REPORTS)` — the string of a
 list — so no SM client's DCO was ever found again, and `base_tab_extract` ran without it
-(1038 Sugar River's staged builds all carry `dco_eligible: null`). Nothing failed: a
+(1038's staged builds all carry `dco_eligible: null`). Nothing failed: a
 missing DCO is optional to the extractor, which is exactly why it went unseen.
 """
 import os
@@ -24,13 +24,13 @@ def _folders(tmp_path):
 
 def test_the_dco_is_found_across_every_report_folder(tmp_path):
     dirs = _folders(tmp_path)
-    (tmp_path / "DCOs" / "1038-2026.09-Sugar River-DCO v2_2.xlsx").write_bytes(b"x")
-    (tmp_path / "DCOs" / "1038-2026.08-Sugar River-DCO v2_2.xlsx").write_bytes(b"x")
-    (tmp_path / "ARS & MRPC Reports" / "1204-2026.09-First State Bank-DCO v2_2.xlsx").write_bytes(b"x")
+    (tmp_path / "DCOs" / "1038-2026.09-Client 1038-DCO v2_2.xlsx").write_bytes(b"x")
+    (tmp_path / "DCOs" / "1038-2026.08-Client 1038-DCO v2_2.xlsx").write_bytes(b"x")
+    (tmp_path / "ARS & MRPC Reports" / "1204-2026.09-Client 1204-DCO v2_2.xlsx").write_bytes(b"x")
     assert [os.path.basename(p) for p in BM.dco_file(dirs, "1038", "2026.09")] == [
-        "1038-2026.09-Sugar River-DCO v2_2.xlsx"], "the period's DCO, not last month's"
+        "1038-2026.09-Client 1038-DCO v2_2.xlsx"], "the period's DCO, not last month's"
     assert [os.path.basename(p) for p in BM.dco_file([str(d) for d in dirs], "1204", "2026.09")] == [
-        "1204-2026.09-First State Bank-DCO v2_2.xlsx"], "a file left in the legacy folder still counts"
+        "1204-2026.09-Client 1204-DCO v2_2.xlsx"], "a file left in the legacy folder still counts"
     assert BM.dco_file(dirs, "9999", "2026.09") == []
     assert BM.dco_file(str(tmp_path / "DCOs"), "1038", "2026.09"), "a single folder still works"
 

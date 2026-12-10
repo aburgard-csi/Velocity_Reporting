@@ -1,4 +1,4 @@
-"""Sheila's 1798 FirstLight FCU slide review (2026-10-30), the Transaction Intelligence and
+"""Sheila's 1798 slide review (2026-10-30), the Transaction Intelligence and
 Competition chapters: merchant casing, one figure for Cash App, each count naming its base, the
 combined slides, and chart type at slide size.
 

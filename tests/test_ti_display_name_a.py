@@ -16,7 +16,7 @@ from ti.deck.labels import display_name  # noqa: E402
     ("LOWES", "Lowe's"), ("Lowe'S", "Lowe's"), ("LOWE'S", "Lowe's"),
     ("MOUNTAIN AMERICA CU", "Mountain America CU"), ("Mountain America Cu", "Mountain America CU"),
     ("PAYPAL", "PayPal"), ("PayPal", "PayPal"),
-    ("USAA", "USAA"), ("FIRSTLIGHT FCU", "Firstlight FCU"), ("Firstlight Fcu", "Firstlight FCU"),
+    ("USAA", "USAA"), ("BRIGHTWATER FCU", "Brightwater FCU"), ("Brightwater Fcu", "Brightwater FCU"),
     ("BANK OF AMERICA, N.A.", "Bank of America, N.A."), ("Bank Of America", "Bank of America"),
     ("SYNCHRONY BANK", "Synchrony Bank"), ("AFTERPAY BNPL", "Afterpay BNPL"), ("ATM WITHDRAWAL", "ATM Withdrawal"),
     ("ACME HOLDINGS LLC", "Acme Holdings LLC"), ("SAM'S CLUB", "Sam's Club"), ("O'REILLY AUTO", "O'Reilly Auto"),

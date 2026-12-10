@@ -18,7 +18,7 @@ from .coded import by_account, coded, spelled
 # A fortnightly or monthly rhythm, with the tolerance a real payroll shows:
 # a deposit lands early when the date falls on a weekend or holiday.
 # Weekly, fortnightly, semi-monthly, monthly. WEEKLY WAS MISSING, and hourly
-# staff are commonly paid weekly -- on RALLY's book 98.2% of accounts came back
+# staff are commonly paid weekly -- on client 1100's book 98.2% of accounts came back
 # with "no recurring deposit", which is not a finding about a credit union, it
 # is a rule that could not see a whole class of payroll.
 CADENCE_TARGETS = ((7, 2), (14, 3), (15, 3), (30, 4))
@@ -209,7 +209,7 @@ def windfalls(frame: pd.DataFrame,
     `reference` is the per-account usual credit to judge against, indexed by
     acct -- the dominant stream's median when the caller has it. Without it
     the whole-account median stands, and on a real book that median is a
-    small transfer: RALLY read 57% of accounts as having a 5x windfall.
+    small transfer: Client 1100 read 57% of accounts as having a 5x windfall.
     Accounts absent from `reference` fall back to their own median.
     """
     cols = ["acct", "n_windfalls", "windfall_dollars", "largest_deposit"]

@@ -1,6 +1,6 @@
 """The data-vs-deck money check accepts a one-dollar rounding difference (2026.10).
 
-Rally CU's P&L states program-to-date revenue as the sum of its own rounded lines, $35,733,424, while the
+Client 1100's P&L states program-to-date revenue as the sum of its own rounded lines, $35,733,424, while the
 extract's unrounded total is 35,733,424.51 (= $35,733,425). The same figure two correct ways was a FAIL.
 """
 import os

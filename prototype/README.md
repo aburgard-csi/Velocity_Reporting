@@ -15,4 +15,4 @@ only `build/brand.py` (the palette) and `build/rpe_env.py` (fonts, logo helpers)
 `<data_dir>` holds `metrics.json`, `base.json`, `lift.json` (from
 `Build Artifacts/launcher/<period>/<id>/`), the client's `<id>_ics.json` and
 `<id>_mrpc.json` (from `Inputs/VIP Data/`) and a trimmed logo. First built 2026-10-02 for
-Marine FCU 2026.09.
+Client 1539 2026.09.

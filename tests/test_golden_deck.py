@@ -53,7 +53,7 @@ def deck(tmp_path_factory, odd_csv):
 @pytest.fixture(scope="module")
 def partial_deck(tmp_path_factory):
     """The same deck on an ODD whose final month carries a partial NSF/OD column — the
-    Marine FCU 1539 2026.09 shape (Aaron, 2026-09-17)."""
+    1539 2026.09 shape (Aaron, 2026-09-17)."""
     w = tmp_path_factory.mktemp("golden_partial")
     odd = w / "partial_odd.csv"
     sh([PY, os.path.join(FIXTURES, "make_odd.py"), str(odd), "--partial-nsf"])
@@ -172,8 +172,8 @@ def test_the_figure_sidecar_is_emitted(deck):
 
 
 # --- no client data leaked into a fixture build --------------------------
-@pytest.mark.parametrize("name", ["CoastLife", "Wellworth", "Marine", "Sugar River",
-                                  "Austin", "Texas Bay", "Chickasha", "True Sky"])
+@pytest.mark.parametrize("name", ["Client 1705", "Client 1549", "Client 1539", "Client 1038",
+                                  "Client 1075", "Client 1509", "Client 1537", "Client 1676"])
 def test_no_real_client_name_appears(name, deck):
     """The fixtures are invented; a real client's name here means the template
     or a builder default leaked one in."""

@@ -1,6 +1,6 @@
 """ics_local_sheet — an ICS client sheet built from local files when there is no VIP sheet.
 
-1776 CoastHills CU has no VIP ICS sheet and none will be pulled (Aaron, 2026-09-16); the
+1776 has no VIP ICS sheet and none will be pulled (Aaron, 2026-09-16); the
 CSM landed a detailed referral export, a current ICS workbook, a Charts workbook and a
 direct-mail list instead. These tests pin what the sheet may and may not claim:
 
@@ -226,7 +226,7 @@ def test_nothing_on_file_cannot_build(root):
 
 
 def test_the_periods_workbook_alone_builds_the_workbook_only_shape(root):
-    """Aaron, 2026-10-13 (1195 KEMBA CU): "Add a workbook-only ICS shape that draws the opening
+    """Aaron, 2026-10-13 (1195): "Add a workbook-only ICS shape that draws the opening
     counts from Monthly Detail and the branch tab, labelled as accounts opened"."""
     write_workbook(workbook_file(root, PERIOD))
     av = L.available(CID, PERIOD, NAME)
@@ -464,7 +464,7 @@ def test_mrpc_has_no_local_fallback(bm, monkeypatch):
 
 
 def test_a_client_with_no_ars_assembles_without_the_ars_flag(bm, root, monkeypatch):
-    """1439 Horizon Bank NA is ICS (referrals-only) + MRPC with no ARS (Aaron, 2026-10-07).
+    """1439 is ICS (referrals-only) + MRPC with no ARS (Aaron, 2026-10-07).
     The driver always passed `--ars made["ARS"]` to assemble_combined and would have raised
     KeyError before the assembler ever ran; the assembler itself has not needed --ars since
     2026-09-01 (the first program present supplies the shell)."""
@@ -527,7 +527,7 @@ def test_referrals_only_deck_without_goals_shows_no_goal(root, tmp_path):
 
 
 # ------------------------------------------------------------------ the workbook-only shape
-# 1195 KEMBA CU (Aaron, 2026-10-13): the period's ICS workbook and nothing else. The 'Accounts
+# 1195 (Aaron, 2026-10-13): the period's ICS workbook and nothing else. The 'Accounts
 # Opened via Invitation Checking System' row counts REFERRALS (Aaron, the same day), so the sheet
 # is the ordinary referral block, goals and all, with the workbook named as the source.
 def _wb_only_sheet(root, tmp_path, charts=True):
@@ -698,7 +698,7 @@ def test_workbook_only_build_month_logs_the_workbook_and_is_not_referrals_only(b
 def test_the_extractors_write_keeps_a_sheets_mystery_shop_block(root, tmp_path):
     """The quarterly step (`ics_workbook_extract --write`) has no mystery-shop figures; its
     placeholder must never replace a block the sheet carries, nor be added to a sheet that has
-    none (Rosedale 1738, 2026-10-15)."""
+    none (1738, 2026-10-15)."""
     import subprocess
     write_workbook(workbook_file(root, PERIOD))
     real = {"include": True, "mystery_shops_ytd": 12, "pass_rate_pct": 92, "offered_referral_pct": 75}
@@ -827,7 +827,7 @@ def test_a_mature_program_uses_its_own_life_and_the_workbook_figures(root, tmp_p
 
 
 def test_the_workbooks_own_program_to_date_average_balance_is_carried(root, tmp_path):
-    """Cindy Draper, 2026-11-03, on the ICS Financial Summary: "Average Balance and ROI differ". KEMBA's
+    """Cindy Draper, 2026-11-03, on the ICS Financial Summary: "Average Balance and ROI differ". Client 1195's
     deck said $1,195 (a mean weighted by accounts opened) where the workbook's Monthly Detail Program to
     Date column says $1,163.76. The workbook's figure is read when the tab carries it."""
     import openpyxl

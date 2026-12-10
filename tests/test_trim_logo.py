@@ -1,6 +1,6 @@
 """rpe_env.trim_logo: crop to the artwork without cutting the artwork (2026-09-15).
 
-1776 CoastHills' transparent logo runs to all four edges. trim_logo took the full-canvas alpha box
+1776' transparent logo runs to all four edges. trim_logo took the full-canvas alpha box
 as an opaque canvas, sampled the border (the green lettering) as the background and cropped the
 lettering off: the agenda slide showed a 1600x294 slice of a 1600x384 logo. 21 of 122 logos in
 Inputs/Logos were clipped the same way. The first two cases here are the ones that must keep working.
@@ -24,7 +24,7 @@ def size_after_trim(path, tmp_path):
 
 
 def test_an_opaque_white_canvas_is_trimmed_to_the_logo(tmp_path):
-    # 1549 Wellworth: artwork in one corner of an opaque white canvas.
+    # 1549: artwork in one corner of an opaque white canvas.
     im = Image.new("RGBA", (1000, 500), (255, 255, 255, 255))
     ImageDraw.Draw(im).rectangle((20, 20, 219, 119), fill=GREEN)
     p = tmp_path / "canvas.png"
@@ -34,7 +34,7 @@ def test_an_opaque_white_canvas_is_trimmed_to_the_logo(tmp_path):
 
 
 def test_transparent_padding_is_trimmed_to_the_alpha_box(tmp_path):
-    # 1676 True Sky: most of the canvas is transparent margin.
+    # 1676: most of the canvas is transparent margin.
     im = Image.new("RGBA", (1000, 500), (0, 0, 0, 0))
     ImageDraw.Draw(im).rectangle((300, 200, 599, 299), fill=GREEN)
     p = tmp_path / "padded.png"
@@ -44,7 +44,7 @@ def test_transparent_padding_is_trimmed_to_the_alpha_box(tmp_path):
 
 
 def test_a_transparent_logo_touching_every_edge_is_not_clipped(tmp_path):
-    # 1776 CoastHills: green lettering at the top, bottom and sides, a blue swoosh, transparent around it.
+    # 1776: green lettering at the top, bottom and sides, a blue swoosh, transparent around it.
     im = Image.new("RGBA", (1600, 384), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     for x in range(0, 1600, 160):
