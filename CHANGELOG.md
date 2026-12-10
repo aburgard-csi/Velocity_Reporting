@@ -15,6 +15,16 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-09 — The client roster moves to CSM_Reporting; no client names in GitHub
+
+Summary: The list of which clients get which programs (`clients.md`) now lives only on the share, at `CSM_Reporting\clients.md`, and is no longer in the GitHub repository, which is public. Sheila, the monthly build and the dashboard read it from there; nothing on a deck changes. Adding or changing a client no longer needs a release.
+
+- **Why** (Aaron, 2026-12-09: "make sure client names are only stored in CSM_Reporting, not in github"): the repo is public and the roster named every client.
+- **`rpe_env.roster_file()`** is the one resolver (`<RPE_DATA_ROOT>/clients.md`; `RPE_ROSTER` replaces the path). `build_month.read_roster`, `read_cashplease_roster` and `read_ils_roster` read through it, and raise when the file is unreachable (off VPN) rather than return an empty build list. `refresh_performance_dashboard.py` no longer builds its own repo path.
+- **No repo copy and no fallback.** `clients.md` is removed from the repo and ignored; `release_launcher.ps1` no longer ships it, so a roster edit reaches every copy of Sheila at once. CODEOWNERS no longer lists it: roster edits have no pull request review or git history now, so the `add-client-to-roster` skill shows Aaron the rows before writing them.
+- **Tests** read `tests/fixtures/clients_roster.md` (set in `tests/conftest.py`): the same headings, tables and ids, with "Client <id>" for every name; checked to parse to the same 78 active, 3 stopped, 76 CashPlease and 67 ILS rows as the share copy. The test that compared six real names to their delivered decks is removed: it checked roster content, not code.
+- Client names elsewhere in the repo (code, tests, docs, this log) are removed in a separate change.
+
 ## 2026-12-09 — Transaction Intelligence: a reference number before a bank's name no longer hides the bank (`build/ars_pipeline/ti/transaction_intelligence/financial_services.py`)
 
 Summary: A payment printed with a reference number in front of the bank's name (POS 1234 CHASE BANK) counts again as a payment to that bank in the competition layers, as it already did in financial services.

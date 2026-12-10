@@ -121,28 +121,7 @@ def test_the_roster_decides_the_deck_name(roster):
     """
     assert deck_name("1204", "First State Bank - Michigan") == "First State Bank - Michigan"
     got = next(r[1] for r in roster if r[0] == "1204")
-    assert got == "First State Bank - Michigan"
-
-
-@pytest.mark.parametrize("cid,name", [
-    ("1509", "Texas Bay Credit Union"),
-    ("1537", "Brooks Bank"),
-    ("1705", "CoastLife Credit Union"),
-    ("1218", "Ideal Credit Union"),
-    ("1632", "WesBanco"),
-    ("1734", "Altamaha Bank and Trust Company"),
-])
-def test_roster_names_match_what_is_delivered(cid, name, roster):
-    """The roster was carrying short forms that had never reached a deck. They
-    are aligned so making the roster authoritative renames only 1204.
-
-    1537 is the exception that proves the rule: FNBT Chickasha REBRANDED to
-    Brooks Bank on 2026-08-31 (Aaron), so the roster deliberately no longer
-    matches the name on its 2026.08 deck. Decks already shipped are not reissued
-    — the roster names what the NEXT build delivers. Match 1537 by id; its name
-    is not stable across periods.
-    """
-    assert next(r[1] for r in roster if r[0] == cid) == name
+    assert got == "Client 1204", "the deck name is the roster's Client cell (the synthetic roster's here)"
 
 
 def test_clients_build_at_once_and_report_in_roster_order(tmp_path, monkeypatch, capsys):

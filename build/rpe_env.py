@@ -128,6 +128,21 @@ def csm_list_file() -> Path | None:
         return None
 
 
+# The client roster (which clients get which programs) lives at `<RPE_DATA_ROOT>/clients.md`
+# and never in git (Aaron, 2026-12-09: "make sure client names are only stored in CSM_Reporting,
+# not in github"; the repo is public). There is no copy in the repo and no fallback to one.
+# `RPE_ROSTER` replaces the path: the unit suite points it at the synthetic
+# `tests/fixtures/clients_roster.md`, which carries the same tables with no client names.
+ROSTER_NAME = "clients.md"
+
+
+def roster_file() -> Path:
+    """`<RPE_DATA_ROOT>/clients.md`, the one client roster; `RPE_ROSTER` replaces the path."""
+    if os.environ.get("RPE_ROSTER"):
+        return Path(os.environ["RPE_ROSTER"])
+    return data_root() / ROSTER_NAME
+
+
 def client_csm(client_id) -> str | None:
     """The CSM for a client: the Client CSM List, else the CashPlease roster's CSM
     column in clients.md (CashPlease-only clients are not on the reports share the list
