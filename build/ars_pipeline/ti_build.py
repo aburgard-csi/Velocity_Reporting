@@ -162,6 +162,10 @@ def compute_pack(client_id, period, name, ics=False, lists_dir=None, prior_pack=
         raise SystemExit(f"client {client_id}: the ODD transform failed: {'; '.join(report.errors)}")
     warnings += list(report.warnings)
     cfg = config.client_config(client_id, warn=warnings.append)
+    # which rows are the client's accounts, when its config says (ti/book.py); untouched otherwise
+    from ti import book
+    month = odd.frame_data_month(frame)
+    frame, book_summary = book.apply(frame, cfg, (month.year, month.month) if month else None, warnings.append)
     from ti import deposits_input
     try:
         months = window.months_for(cfg)
@@ -186,6 +190,8 @@ def compute_pack(client_id, period, name, ics=False, lists_dir=None, prior_pack=
     if lists_dir is not None:                         # the mail lists land beside the decks (fs-02)
         ctx.shared["lists_dir"] = Path(lists_dir)
     metrics = {"data_month": anchor.iso, "anchor_tag": anchor.tag, **subsets.sizes(), **wb, **gt}
+    if book_summary:
+        metrics["book"] = book_summary
     # v5's extract check first, as in v5's metrics.py: what shape the file is (months missing,
     # Swipes and Spend on different months, an account twice) before any figure is computed on it
     from ti.monthly_analysis import extract_check
