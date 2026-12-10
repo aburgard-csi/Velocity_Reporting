@@ -25,7 +25,7 @@ def csm_names():
 
 
 def _contacts():
-    p = R.data_root() / "CSM Contacts.csv"
+    p = R.csm_contacts_file()
     if not p.is_file():
         return {}
     with open(p, encoding="utf-8-sig", newline="") as fh:

@@ -1,6 +1,6 @@
 ---
 name: add-client-to-roster
-description: Add a client, or a program for a client, to clients.md so CSM Sheila lists it and can build its deck. Use when a CSM reports a client "missing" in Sheila, when Aaron says to add a client or start/stop a program (ARS, ICS, MRPC, CashPlease), or when a new client appears in Client CSM List.csv without a roster row. Reads the data side first, proposes the rows, then edits <RPE_DATA_ROOT>/clients.md on the share after Aaron's yes.
+description: Add a client, or a program for a client, to clients.md so CSM Sheila lists it and can build its deck. Use when a CSM reports a client "missing" in Sheila, when Aaron says to add a client or start/stop a program (ARS, ICS, MRPC, CashPlease), or when a new client appears in Client CSM List.csv without a roster row. Reads the data side first, proposes the rows, then edits <RPE_DATA_ROOT>/Config/clients.md on the share after Aaron's yes.
 ---
 
 # Add a client to the roster
@@ -9,7 +9,7 @@ description: Add a client, or a program for a client, to clients.md so CSM Sheil
 Sheila, whatever data has landed: James reported 1585 "missing" and that was the whole cause. Program membership is recorded
 here, never inferred from files.
 
-**The roster is `<RPE_DATA_ROOT>/clients.md` on the share, never a repo file (Aaron, 2026-12-09: client names live in CSM_Reporting
+**The roster is `<RPE_DATA_ROOT>/Config/clients.md` on the share, never a repo file (Aaron, 2026-12-09: client names live in CSM_Reporting
 only; the repo is public).** Edit it there. It has no git history and no pull request review, so show Aaron the exact rows before
 writing them, and quote his yes in the row's Note. Never put a client's name in the repo, a commit message or the CHANGELOG: name
 the client by its id.
@@ -43,7 +43,7 @@ proposed rows. It writes nothing. Reports of "missing" often turn out to be a cl
 
 ## 3. Edit, test, record
 
-1. Show Aaron the rows, then edit `<RPE_DATA_ROOT>/clients.md` on the share (VPN on). Add the row(s) in the right table, in client-id order:
+1. Show Aaron the rows, then edit `<RPE_DATA_ROOT>/Config/clients.md` on the share (VPN on). Add the row(s) in the right table, in client-id order:
    main table `| ID | Client | Path | ARS | ICS | MRPC | Deck |`, CashPlease table `| ID | Client | CSM | Build | Loans | Ships as | Note |`.
    Put the date and who asked in the Note (`added 2026-10-28 (James: "1585 - ARS + CP + ILS - missing")`).
 2. If a CashPlease combined deck was added, fix the count in the prose line that says how many combined and standalone decks a run builds.

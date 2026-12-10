@@ -29,7 +29,7 @@ the share; see `copy_plan` for why that rule exists. With `--prune` it deletes i
 a newer period or weekly of the same client and kind supersedes (Aaron,
 2026-09-08); the newest is always kept and a file with no newer version is never
 touched — see `prune_plan`. `--copy` also sweeps the Drop Folder
-(`<root>/-Drop Folder`, Aaron 2026-11-16): a file a person dropped there is filed into
+(`<root>/Drop Folder`, Aaron 2026-11-16): a file a person dropped there is filed into
 Inputs/ by kind and taken out of the folder; anything it cannot place is left and
 reported — see `drop_plan`.
 
@@ -489,7 +489,7 @@ def apply_copies(plan):
 
 
 # ------------------------------------------------------------------ drop folder
-# Aaron drops input files by hand into `<root>/-Drop Folder` (2026-11-10: "You can move, sort, and
+# Aaron drops input files by hand into `<root>/Drop Folder` (2026-11-10: "You can move, sort, and
 # rename them"), and the morning file get sweeps it (2026-11-16: "Drop folder during a file get").
 # A dropped file is read by the SAME rules as a file on the share or an attachment in the mailbox
 # (`classify`, `mail_sources.classify_attachment`, the DDA count's saved name) and filed into the

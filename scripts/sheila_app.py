@@ -4,7 +4,7 @@ desktop app. Maintain both the web version and the app version. This needs to ru
 THE APP IS THE SAME SHEILA. `ars_launcher_web.py --app` starts the same 127.0.0.1 server, with the same token, page and
 build queue, and shows the page in a window of its own instead of a browser tab: Microsoft Edge in app mode (no address
 bar, no tabs, Sheila's own title and icon in the taskbar). Nothing about the page is forked, so every change to Sheila
-reaches both versions; the web version (`ARS Deck Builder GUI.bat`, a browser tab) is unchanged.
+reaches both versions; the web version (`Tools\\Launchers\\ARS Deck Builder GUI.bat`, a browser tab) is unchanged.
 
 Why Edge's app mode and not a Python window library: Edge (and its WebView2 runtime) is on every Windows 11 PC, so the
 app needs nothing added to the Python runtime the CSMs share (a native-window library on Windows needs pythonnet, which

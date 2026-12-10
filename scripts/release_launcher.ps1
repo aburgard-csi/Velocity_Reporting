@@ -8,13 +8,14 @@ What it writes under <Root>:
   Tools\RPE\        the code the launcher runs: build\, scripts\, validation\, templates\, fonts\,
                     requirements.txt  (re-run after any code change — the launcher reads the
                     released copy, not the repo). The roster is NOT shipped: every copy reads
-                    <Root>\clients.md, so a roster edit needs no release.
+                    <Root>\Config\clients.md, so a roster edit needs no release.
   Tools\rpe-runtime.zip, Tools\rpe-runtime.txt
                     with -Runtime: this machine's Python plus the repo .venv's libraries, zipped,
                     and the stamp that tells each PC to unpack it again (scripts\launchers\runtime.cmd
                     unpacks to %LOCALAPPDATA%\RPE on first use). Needed only when the libraries change.
-  Build ARS Deck CLI.bat, ARS Deck User Guide.html   in <Root> itself
-  CSM Sheila.mcpb   in <Root> itself: the Claude Desktop extension (sheila_mcp\pack_extension.py)
+  CSM Sheila App.bat, ARS Deck User Guide.html   in <Root> itself, and nothing else there (Aaron, 2026-12-10)
+  Tools\Launchers\  the other launchers (ARS Deck Builder GUI.bat, Build ARS Deck CLI.bat)
+  Tools\CSM Sheila.mcpb   the Claude Desktop extension (sheila_mcp\pack_extension.py)
 Each PC runs the code from a local copy, not from the share: scripts\launchers\runtime.cmd copies
 Tools\RPE to %LOCALAPPDATA%\RPE\Code whenever RELEASE.txt changes, so a release reaches a PC the next
 time its launcher starts. RELEASE.txt is the stamp, and is written last.
@@ -145,7 +146,7 @@ foreach ($d in 'build', 'scripts', 'validation', 'templates', 'fonts', 'sheila_m
     robocopy (Join-Path $repo $d) (Join-Path $code $d) /MIR /NFL /NDL /NJH /NJS /NP /R:2 /W:2 /XD __pycache__ .pytest_cache | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "robocopy failed for $d ($LASTEXITCODE)" }
 }
-# clients.md is not shipped: the roster lives at <RPE_DATA_ROOT>\clients.md (Aaron, 2026-12-09).
+# clients.md is not shipped: the roster lives at <RPE_DATA_ROOT>\Config\clients.md (Aaron, 2026-12-09).
 foreach ($f in 'requirements.txt', 'CHANGELOG.md', 'VERSION') { Copy-Item (Join-Path $repo $f) (Join-Path $code $f) -Force }
 $commit = (git -C $repo rev-parse --short HEAD) 2>$null
 $source = if ($VenvRepo -ne $repo) { 'origin/main (release worktree)' } else { "working tree $repo" }
@@ -181,12 +182,18 @@ if (-not (Test-Path $testPy)) { $testPy = Join-Path $VenvRepo '.venv\Scripts\pyt
 
 if (-not (Test-Path $testPy)) { throw "No Python to test the release with: $testPy" }
 
+# Only CSM Sheila App.bat and the user guide sit at the root (Aaron, 2026-12-10: "Only CSM Sheila App.bat, and the
+# user guide need to stay"); the other launchers go to Tools\Launchers and find the root two folders up.
+$atRoot = @('CSM Sheila App.bat', 'ARS Deck User Guide.html')
+$launchers = Join-Path $tools 'Launchers'
+New-Item -ItemType Directory -Force $launchers | Out-Null
 foreach ($b in Get-ChildItem (Join-Path $repo 'scripts\launchers\*') -Include *.bat, *.html) {
-    Copy-Item $b.FullName (Join-Path $Root $b.Name) -Force
+    $dest = if ($atRoot -contains $b.Name) { $Root } else { $launchers }
+    Copy-Item $b.FullName (Join-Path $dest $b.Name) -Force
 }
-# The CSM Sheila Claude Desktop extension, beside the launchers: a CSM installs it in Claude once
-# (James Gilmore, 2026-10-30). It carries no code; it refreshes from Tools\RPE each time Claude starts it.
-& $testPy (Join-Path $code 'sheila_mcp\pack_extension.py') --out (Join-Path $Root 'CSM Sheila.mcpb')
+# The CSM Sheila Claude Desktop extension, in Tools: a CSM installs it in Claude once (James Gilmore, 2026-10-30).
+# It carries no code; it refreshes from Tools\RPE each time Claude starts it.
+& $testPy (Join-Path $code 'sheila_mcp\pack_extension.py') --out (Join-Path $tools 'CSM Sheila.mcpb')
 if ($LASTEXITCODE -ne 0) { throw 'Could not pack CSM Sheila.mcpb' }
 & $testPy -c "import sys; sys.path.insert(0, r'$code\scripts'); sys.path.insert(0, r'$code\build'); import ars_launcher, build_month, pptx, matplotlib, pandas; print('launcher release OK:', sys.version.split()[0], sys.executable)"
 $testOk = $LASTEXITCODE -eq 0

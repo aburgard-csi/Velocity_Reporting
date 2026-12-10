@@ -111,7 +111,7 @@ charge-off comparison only, and the slide says how many.
 **Excel caps the workbook's sheet names at 30 characters**, and B4 says "All Clients
 Rollup" on every tab, so a client's name can only come from the sheet name. Length alone
 cannot tell a cut name from a complete one — some complete names fit exactly — so
-every 30-char name needs an entry in `cashplease_sheet_names` of `<RPE_DATA_ROOT>/client_names.json`
+every 30-char name needs an entry in `cashplease_sheet_names` of `<RPE_DATA_ROOT>/Config/client_names.json`
 (on the share, never in git) and the extractor flags any that lacks one.
 
 **Verbs are derived from the figures** (the ±2% band in `templates/STYLE.md`), and the

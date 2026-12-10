@@ -1,7 +1,9 @@
 @echo off
-rem Build one client's ARS deck into Outputs. Lives in the CSM_Reporting folder; see scripts\ars_launcher.py.
+rem Build one client's ARS deck into Outputs. Lives in CSM_Reporting\Tools\Launchers; see scripts\ars_launcher.py.
 setlocal
-set "ROOT=%~dp0"
+rem The data root is two folders up from Tools\Launchers (Aaron, 2026-12-10: only CSM Sheila App.bat and
+rem the user guide stay at the root).
+for %%I in ("%~dp0..\..") do set "ROOT=%%~fI\"
 set "RPE_DATA_ROOT=%ROOT:~0,-1%"
 set "PYTHONIOENCODING=utf-8"
 set "PYTHONDONTWRITEBYTECODE=1"
