@@ -98,7 +98,7 @@ for cid, rs in by.items():
 json.dump({"source": SRC.name, "clients": clients}, open(S / "clients_products.json", "w", encoding="utf-8"), indent=1)
 print("clients:", len(clients), "| statuses:", collections.Counter(c["status"] for c in clients.values()))
 
-cur = {r["client_id"]: r for r in csv.DictReader(open(R.data_root() / R.CSM_LIST_NAME, encoding="utf-8-sig"))}
+cur = {r["client_id"]: r for r in csv.DictReader(open(R.csm_list_file(), encoding="utf-8-sig"))}
 current = {k for k, v in cur.items() if not v["notes"].startswith("ODD only in older months")}
 dis = [(cid, cur[cid]["csm"], clients[cid]["relationship_manager"]) for cid in sorted(current & set(clients))
        if cur[cid]["csm"] != clients[cid]["relationship_manager"]]

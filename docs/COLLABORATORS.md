@@ -58,7 +58,7 @@ one before it. Do not rebase a stage someone else's branch is based on.
 unchanged (PORTING.md rule 1); a change to what a figure computes is its own PR.
 
 **What it must not touch.** The ARS, ICS, MRPC and CashPlease builders, `metrics_gen`, the template
-shells, `validation/`, the roster (`<RPE_DATA_ROOT>/clients.md`), the shared layer in `build/` (`brand`, `shapes`, `periods`,
+shells, `validation/`, the roster (`<RPE_DATA_ROOT>/Config/clients.md`), the shared layer in `build/` (`brand`, `shapes`, `periods`,
 `month_complete`, `cover_divider`, `fit_layout`) and the opt-in James views. Where a ported slide
 overlaps one of those, both are kept and the overlap is a row in `DUPLICATES.md`, never a
 replacement (James, 2026-10-22: "make sure not to overwrite any of the aaron analysis").
@@ -115,7 +115,7 @@ Read-only inspection of the share is fine. A build for a client goes through CSM
 - **No client-identifiable data in the repo.** That means logos, ODD rows, member names, account
   numbers, branch names and result files. Tests use the synthetic fixture in `tests/fixtures/`.
 - **No client names in the repo, the CHANGELOG or commit messages: name a client by its id** (Aaron,
-  2026-12-09; the repo is public). The roster is `<RPE_DATA_ROOT>/clients.md` on the share, never a repo
+  2026-12-09; the repo is public). The roster is `<RPE_DATA_ROOT>/Config/clients.md` on the share, never a repo
   file; tests read `tests/fixtures/clients_roster.md`, which says "Client <id>" for every name.
 - **Do not hardcode a path, a client's name or id, or a CSM's contact card.** Roster and programs
   come from `clients.md`; paths from `rpe_env`; contacts from `CSM Contacts.csv`.

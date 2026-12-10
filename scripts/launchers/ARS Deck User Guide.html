@@ -161,7 +161,7 @@
     <ol class="steps">
       <li><span class="n" aria-hidden="true">1</span><div>
         <h3>Double-click <code>Build ARS Deck CLI.bat</code></h3>
-        <p>It's in the CSM_Reporting folder. If Windows asks whether to run a file from the network, choose <strong>Run</strong>. You don't need to run it as administrator.</p>
+        <p>It's in CSM_Reporting\Tools\Launchers. If Windows asks whether to run a file from the network, choose <strong>Run</strong>. You don't need to run it as administrator.</p>
         <p><strong>Prefer a browser?</strong> Double-click <code>ARS Deck Builder GUI.bat</code> instead &mdash; the same checks and the same build, with a client list to pick from, the Lift Matrix and each client's data issues. See <a href="#sheila">CSM Sheila in your browser</a>.</p>
       </div></li>
       <li><span class="n" aria-hidden="true">2</span><div>
@@ -204,8 +204,8 @@ Done. The deck is in Outputs, ready to review, save as PDF and email.</div>
 
   <section id="sheila">
     <h2>CSM Sheila in your browser</h2>
-    <p>Double-click <code>ARS Deck Builder GUI.bat</code> in the CSM_Reporting folder. A black window opens and your browser follows a few seconds later. <strong>Keep the black window open while you work</strong> &mdash; it is the program itself &mdash; and close it when you are done. Sheila runs the same checks and the same build as <code>Build ARS Deck CLI.bat</code>; she just shows you more while you decide.</p>
-    <p><strong>Prefer an app to a browser tab?</strong> Double-click <code>CSM Sheila App.bat</code> instead. It is the same Sheila in a window of her own, with her own icon in the taskbar and no address bar or tabs, and no black window to keep open. Close her window when you are done; if a build is still running she finishes it first, then stops. The app uses Microsoft Edge, which comes with Windows; without it she opens in your browser as usual.</p>
+    <p>Double-click <code>CSM Sheila App.bat</code> in the CSM_Reporting folder to open Sheila in a window of her own. Prefer a browser tab? Double-click <code>ARS Deck Builder GUI.bat</code> in CSM_Reporting\Tools\Launchers instead. A black window opens and your browser follows a few seconds later. <strong>Keep the black window open while you work</strong> &mdash; it is the program itself &mdash; and close it when you are done. Sheila runs the same checks and the same build as <code>Build ARS Deck CLI.bat</code>; she just shows you more while you decide.</p>
+    <p><strong>The app and the browser tab are the same Sheila.</strong> The app has a window of her own, with her own icon in the taskbar and no address bar or tabs, and no black window to keep open. Close her window when you are done; if a build is still running she finishes it first, then stops. The app uses Microsoft Edge, which comes with Windows; without it she opens in your browser as usual.</p>
     <p>The tabs are down the left side (they fold to a thin rail with the arrow at the top, and become a bar along the bottom on a phone): <strong>RPE Decks</strong>, <strong>ILS Decks</strong>, <strong>Lift Matrix</strong>, <strong>Data Issues</strong>, <strong>Slide Review</strong> and <strong>Feedback</strong>. Under them, <strong>What's new</strong> is the last few changes to the build and <strong>Change log</strong> opens the full record. The two-slides mark in the corner is Sheila.</p>
 
     <p>Sheila opens on <strong>your own clients</strong>: she matches your Windows sign-in to your name on the Client CSM List, and a line under the page title says whose clients are showing, with <strong>Show all</strong> beside it. If she cannot tell who you are she shows every client and says so, never someone else's.</p>
@@ -263,7 +263,7 @@ Done. The deck is in Outputs, ready to review, save as PDF and email.</div>
   <section id="claude">
     <h2>CSM Sheila in Claude</h2>
     <p>You can also ask Sheila things in Claude Desktop: &ldquo;where am I this month?&rdquo;, &ldquo;what&rsquo;s 1798&rsquo;s status?&rdquo;, &ldquo;build 1798&rdquo;, &ldquo;where does slide 127&rsquo;s 9.7% come from?&rdquo;. She answers from the same checks and builds as her page, and she replaces a deck in Outputs only after you say yes.</p>
-    <p>Set it up once: open <code>CSM Sheila.mcpb</code> in the CSM_Reporting folder (or in Claude, <strong>Settings &rarr; Extensions</strong> and install that file), then click <strong>Install</strong>. The extension&rsquo;s one setting is the CSM Reporting folder (<code>M:\CSM_Reporting</code> unless yours is mapped elsewhere). Each time Claude starts, Sheila picks up the newest release from the share, so there is nothing to update. The very first start on a PC can take a minute or two while Sheila sets up Python; if Claude says she failed to start, restart Claude.</p>
+    <p>Set it up once: open <code>CSM Sheila.mcpb</code> in CSM_Reporting\Tools (or in Claude, <strong>Settings &rarr; Extensions</strong> and install that file), then click <strong>Install</strong>. The extension&rsquo;s one setting is the CSM Reporting folder (<code>M:\CSM_Reporting</code> unless yours is mapped elsewhere). Each time Claude starts, Sheila picks up the newest release from the share, so there is nothing to update. The very first start on a PC can take a minute or two while Sheila sets up Python; if Claude says she failed to start, restart Claude.</p>
   </section>
 
   <section id="ti">
@@ -374,12 +374,14 @@ Done. The deck is in Outputs, ready to review, save as PDF and email.</div>
       <table>
         <thead><tr><th scope="col">In CSM_Reporting</th><th scope="col">What's there</th></tr></thead>
         <tbody>
-          <tr><td><span class="path">ARS Deck Builder GUI.bat</span></td><td>CSM Sheila in your browser: decks, the Lift Matrix, each client's data issues and Slide Review.</td></tr>
-          <tr><td><span class="path">CSM Sheila App.bat</span></td><td>The same Sheila as a desktop app, in a window of her own.</td></tr>
-          <tr><td><span class="path">Build ARS Deck CLI.bat</span></td><td>The same build in a window, one client at a time.</td></tr>
+          <tr><td><span class="path">CSM Sheila App.bat</span></td><td>CSM Sheila as a desktop app, in a window of her own: decks, the Lift Matrix, each client's data issues and Slide Review.</td></tr>
           <tr><td><span class="path">ARS Deck User Guide.html</span></td><td>This guide.</td></tr>
-          <tr><td><span class="path">Client CSM List.csv</span></td><td>Which CSM owns each client, and the client's products.</td></tr>
-          <tr><td><span class="path">CSM Contacts.csv</span></td><td>The card on each deck's Contact slide, one row per CSM.</td></tr>
+          <tr><td><span class="path">Tools\Launchers\ARS Deck Builder GUI.bat</span></td><td>The same Sheila in your browser.</td></tr>
+          <tr><td><span class="path">Tools\Launchers\Build ARS Deck CLI.bat</span></td><td>The same build in a window, one client at a time.</td></tr>
+          <tr><td><span class="path">Tools\CSM Sheila.mcpb</span></td><td>The extension that puts Sheila in Claude Desktop. See <a href="#claude">CSM Sheila in Claude</a>.</td></tr>
+          <tr><td><span class="path">Config\Client CSM List.csv</span></td><td>Which CSM owns each client, and the client's products.</td></tr>
+          <tr><td><span class="path">Config\CSM Contacts.csv</span></td><td>The card on each deck's Contact slide, one row per CSM.</td></tr>
+          <tr><td><span class="path">Config\clients.md</span></td><td>The roster: which clients get which programs.</td></tr>
           <tr><td><span class="path">Outputs\&lt;CSM&gt;\</span></td><td>Your finished decks. The program is in the file name, not a subfolder.</td></tr>
           <tr><td><span class="path">Outputs\&lt;CSM&gt;\&lt;id&gt;-&lt;period&gt;-TI-Lists\</span></td><td>The Transaction Intelligence mail lists for a client and month, beside its deck. See <a href="#ti">Transaction Intelligence and the mail lists</a>.</td></tr>
           <tr><td><span class="path">Outputs\&lt;CSM&gt;\_Archive\</span></td><td>Decks replaced by a newer build, one folder per client. It stays at the top of the folder. Nothing is deleted.</td></tr>

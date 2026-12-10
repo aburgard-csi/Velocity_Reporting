@@ -6,9 +6,9 @@
 "make sure client names are only stored in CSM_Reporting, not in github": the repo is public. The
 names this checks for are read at RUN time from the share, never from the repo:
 
-  * the roster, `<RPE_DATA_ROOT>/clients.md` (`rpe_env.roster_file()`), every table's Client cell;
-  * `<RPE_DATA_ROOT>/Client CSM List.csv`, every column whose header has "name" in it;
-  * `<RPE_DATA_ROOT>/client_names.json` (`rpe_env.client_names()`): the CashPlease sheet names, the
+  * the roster, `<RPE_DATA_ROOT>/Config/clients.md` (`rpe_env.roster_file()`), every table's Client cell;
+  * `<RPE_DATA_ROOT>/Config/Client CSM List.csv`, every column whose header has "name" in it;
+  * `<RPE_DATA_ROOT>/Config/client_names.json` (`rpe_env.client_names()`): the CashPlease sheet names, the
     reference clients, `leak_check_aliases` (short forms, {name: id}) and `leak_check_allow` (strings
     that contain a client's name but are not about the client, such as a competitor's name in the
     Transaction Intelligence dictionaries).
@@ -141,7 +141,7 @@ def main(argv=None):
             pass
     loaded = load_names()
     if loaded is None:
-        print("name leaks: SKIPPED — the roster on the share (<RPE_DATA_ROOT>/clients.md) could not be read; "
+        print("name leaks: SKIPPED — the roster on the share (<RPE_DATA_ROOT>/Config/clients.md) could not be read; "
               "nothing was checked")
         return 2
     names, allow = loaded

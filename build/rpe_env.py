@@ -87,6 +87,24 @@ def data_root() -> Path:
     return root
 
 
+# ------------------------------------------------------------------ Config/
+# The data files the code reads by name (the roster, client_names.json, the Client CSM List and
+# CSM Contacts) live in `<RPE_DATA_ROOT>/Config/` (Aaron, 2026-12-10: "Only CSM Sheila App.bat, and
+# the user guide need to stay" at the root). Until the files are moved there, a file not yet in
+# Config/ is read from the root: ONE copy either way, never both. Drop the fallback once the move
+# is done and every PC runs this release.
+CONFIG_DIRNAME = "Config"
+
+
+def config_file(name: str) -> Path:
+    """`<RPE_DATA_ROOT>/Config/<name>`; the root copy while it has not been moved yet."""
+    root = data_root()
+    p = root / CONFIG_DIRNAME / name
+    if not p.exists() and (root / name).exists():
+        return root / name
+    return p
+
+
 def inputs() -> Path:
     return _require_subdir("Inputs")
 
@@ -118,17 +136,17 @@ _csm_cache = {}
 
 
 def csm_list_file() -> Path | None:
-    """`<RPE_DATA_ROOT>/Client CSM List.csv` — client id to CSM for every CSM's book.
+    """`<RPE_DATA_ROOT>/Config/Client CSM List.csv` — client id to CSM for every CSM's book.
     `RPE_CSM_LIST` replaces the path (a subprocess test build points it at a synthetic list)."""
     if os.environ.get("RPE_CSM_LIST"):
         return Path(os.environ["RPE_CSM_LIST"])
     try:
-        return data_root() / CSM_LIST_NAME
+        return config_file(CSM_LIST_NAME)
     except SystemExit:
         return None
 
 
-# The client roster (which clients get which programs) lives at `<RPE_DATA_ROOT>/clients.md`
+# The client roster (which clients get which programs) lives at `<RPE_DATA_ROOT>/Config/clients.md`
 # and never in git (Aaron, 2026-12-09: "make sure client names are only stored in CSM_Reporting,
 # not in github"; the repo is public). There is no copy in the repo and no fallback to one.
 # `RPE_ROSTER` replaces the path: the unit suite points it at the synthetic
@@ -137,26 +155,26 @@ ROSTER_NAME = "clients.md"
 
 
 def roster_file() -> Path:
-    """`<RPE_DATA_ROOT>/clients.md`, the one client roster; `RPE_ROSTER` replaces the path."""
+    """`<RPE_DATA_ROOT>/Config/clients.md`, the one client roster; `RPE_ROSTER` replaces the path."""
     if os.environ.get("RPE_ROSTER"):
         return Path(os.environ["RPE_ROSTER"])
-    return data_root() / ROSTER_NAME
+    return config_file(ROSTER_NAME)
 
 
 # Client names the CODE needs (the CashPlease weekly's truncated sheet names, the reference
 # clients the validation gate refuses to see on another client's deck) live beside the
-# roster in `<RPE_DATA_ROOT>/client_names.json`, never in git (Aaron, 2026-12-09).
+# roster in `<RPE_DATA_ROOT>/Config/client_names.json`, never in git (Aaron, 2026-12-09).
 # `RPE_CLIENT_NAMES` replaces the path; the unit suite points it at a synthetic file.
 CLIENT_NAMES_NAME = "client_names.json"
 _client_names_cache = {}
 
 
 def client_names_file() -> Path | None:
-    """`<RPE_DATA_ROOT>/client_names.json`; `RPE_CLIENT_NAMES` replaces the path; None with no root."""
+    """`<RPE_DATA_ROOT>/Config/client_names.json`; `RPE_CLIENT_NAMES` replaces the path; None with no root."""
     if os.environ.get("RPE_CLIENT_NAMES"):
         return Path(os.environ["RPE_CLIENT_NAMES"])
     try:
-        return data_root() / CLIENT_NAMES_NAME
+        return config_file(CLIENT_NAMES_NAME)
     except SystemExit:
         return None
 
@@ -219,7 +237,7 @@ def client_csm(client_id) -> str | None:
 # Every deck's Contact Us card names the client's MANAGING CSM (Aaron, 2026-09-16: "James's
 # name would go on the contact card. The contact card should always show the managing
 # CSM."). The builders used to print one CSM's card on every deck, whoever managed the
-# client. The card comes from `<RPE_DATA_ROOT>/CSM Contacts.csv` (one row per CSM, taken
+# client. The card comes from `<RPE_DATA_ROOT>/Config/CSM Contacts.csv` (one row per CSM, taken
 # from their email signatures) for the CSM `client_csm` names — and never falls back to
 # another CSM: a card naming the wrong person sends the client to the wrong person.
 CSM_CONTACTS_NAME = "CSM Contacts.csv"
@@ -227,10 +245,10 @@ _contacts_cache = {}
 
 
 def csm_contacts_file() -> Path:
-    """`<RPE_DATA_ROOT>/CSM Contacts.csv`; `RPE_CSM_CONTACTS` replaces the path."""
+    """`<RPE_DATA_ROOT>/Config/CSM Contacts.csv`; `RPE_CSM_CONTACTS` replaces the path."""
     if os.environ.get("RPE_CSM_CONTACTS"):
         return Path(os.environ["RPE_CSM_CONTACTS"])
-    return data_root() / CSM_CONTACTS_NAME
+    return config_file(CSM_CONTACTS_NAME)
 
 
 def format_phone(raw) -> str:
@@ -696,8 +714,11 @@ _ARTIFACTS_MADE: set = set()
 # "added a Drop Folder for input files here: \\PADMIS105\Velocity_company\CSM_Reporting\-Drop Folder.
 # You can move, sort, and rename them"; 2026-11-16: "Drop folder during a file get"). The morning
 # file get (`watch_sources.py --copy`) files what it recognises into Inputs/ by kind and leaves the
-# rest for a person. The leading dash keeps it at the top of the root folder.
-DROP_FOLDER_DIRNAME = "-Drop Folder"
+# rest for a person. It was `-Drop Folder` until 2026-12-10 (Aaron: "also remove the dash from
+# '-Drop Folder'"); until the share's folder is renamed, the old name is read when the new one is
+# not there.
+DROP_FOLDER_DIRNAME = "Drop Folder"
+_OLD_DROP_FOLDER_DIRNAME = "-Drop Folder"
 
 
 def drop_folder():
@@ -706,20 +727,23 @@ def drop_folder():
     Never created: a missing folder means the share is not mounted or nobody has made one, and
     a sweep has nothing to do either way."""
     try:
-        p = data_root() / DROP_FOLDER_DIRNAME
+        root = data_root()
     except SystemExit:
         return None
-    try:
-        return p if p.is_dir() else None
-    except OSError:
-        return None
+    for name in (DROP_FOLDER_DIRNAME, _OLD_DROP_FOLDER_DIRNAME):
+        try:
+            if (root / name).is_dir():
+                return root / name
+        except OSError:
+            return None
+    return None
 
 
 # ------------------------------------------------------------------ the peer reference
 # One compiled, dated reference of every figure any peer comparison uses (Aaron, 2026-11-20: "develop a peer comparison
 # reference file that gets saved to the reporting folder. any metrics we use for peer comparisons should be compiled in
 # one source, tagged and dated"). Written by scripts/build_peer_reference.py: `peer_metrics_<YYYY-MM-DD>.csv`, a
-# `peer_metrics_latest.csv` copy and `manifest.json`. It sits at the root beside `Client CSM List.csv`, not in Outputs/
+# `peer_metrics_latest.csv` copy and `manifest.json`. It sits at the root (`Client CSM List.csv` is in Config/), not in Outputs/
 # (decks only) and not in Build Artifacts/ (build evidence). No repo-local fallback: a reference written anywhere but
 # the share is a second copy, so an unset or missing RPE_DATA_ROOT raises (data_root()).
 PEER_REFERENCE_DIRNAME = "Peer Reference"

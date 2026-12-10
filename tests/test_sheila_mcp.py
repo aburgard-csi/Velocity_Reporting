@@ -317,7 +317,7 @@ def test_the_extension_is_a_windows_mcpb_that_starts_sheila_from_the_share(tmp_p
 
 def test_the_launchers_never_touch_claude_and_the_release_ships_the_extension():
     ps = Path(REPO, "scripts", "release_launcher.ps1").read_text(encoding="utf-8")
-    assert "'sheila_mcp')" in ps and "pack_extension.py') --out (Join-Path $Root 'CSM Sheila.mcpb')" in ps
+    assert "'sheila_mcp')" in ps and "pack_extension.py') --out (Join-Path $tools 'CSM Sheila.mcpb')" in ps
     lines = Path(REPO, "scripts", "launchers", "runtime.cmd").read_text(encoding="utf-8").lower().splitlines()
     cmd = "\n".join(ln for ln in lines if not ln.lstrip().startswith("rem"))
     assert "register" not in cmd and "claude" not in cmd and "sheila_mcp" not in cmd
