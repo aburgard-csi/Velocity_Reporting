@@ -76,7 +76,8 @@ here.
 
 CSM Sheila builds the ILS analysis review from this folder, so the newest pull of each client on the analysts' review
 schedule is copied here by `scripts/land_ils_analysis.py`, its own step (a hand run, or the "RPE ILS Analysis Landing" task
-that `scripts/register_ils_landing_task.ps1` registers, daily at 08:20). `python scripts/land_ils_analysis.py` prints the plan
+that `scripts/register_ils_landing_task.ps1` registers, daily at 08:20, watched from outside by the "RPE ILS Analysis Landing
+Watchdog" at 08:35: see `docs/OPERATIONS-source-watch.md`). `python scripts/land_ils_analysis.py` prints the plan
 and writes nothing; `--apply` lands it; `--client <id>` limits it; `--current-only` leaves out the clients whose newest pull is
 an earlier review's.
 
