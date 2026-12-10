@@ -91,8 +91,9 @@ def _tiles(slide, items, L=8.45, W=4.38, T0=1.80):
         shapes.tile(slide, L, T0 + i * (h + 0.18), W, h, v, lab, small_label=True)
 
 
-def _read(slide, text, L=8.45, W=4.38, T0=5.55):
-    T.band_real(slide, L, T0, W, "HOW TO READ IT", h=0.34)
+def _read(slide, text, L=8.45, W=4.38, T0=5.55, label="WHAT THE DATA SHOWS"):
+    """A finding under the tiles. A line that only says how to read the chart goes to the notes (CS.add_note) instead."""
+    T.band_real(slide, L, T0, W, label, h=0.34)
     T.bullets_real(slide, L, T0 + 0.42, W, 0.75, [text], size=14, min_size=11)
 
 
@@ -177,7 +178,7 @@ def add_calculating(dk, cfg, fr, S, *, section, progress=None):
                    extra="Eligible = the OD Status Code can overdraft, per the OD STATUS CODE MAPPING in the matrix validation extract.")
         CS.table(s, {"headers": ["Overdraft status", "Open accounts", "Can overdraft"], "rows": main}, 0.5, 1.80, 7.6, 4.7, max_fs=14)
         _tiles(s, [(f"{ne:,}", "Eligible open accounts"), (f"{n - ne:,}", "Held out by status"), (f"{ne / n * 100:.1f}%", "Share eligible")])
-        _read(s, "Each row is one status. 'Can overdraft' is the matrix's own setting for that status.")
+        CS.add_note(s, "Each row is one status. 'Can overdraft' is the matrix's own setting for that status.")
         dk.sidecars.append({"key": "calc_eligibility", "title": "Open accounts by overdraft status", "numbers": {"open": n, "eligible": ne, "rows": rows}})
         el = o[elig.to_numpy()]
         lim = pd.to_numeric(el["ODLimit"], errors="coerce").fillna(0)
@@ -197,7 +198,7 @@ def add_calculating(dk, cfg, fr, S, *, section, progress=None):
         T.image_real(s2, png, 0.5, 1.75, 7.8, 4.75)
         _tiles(s2, [(f"{int(lim.median()):,}".join(["$", ""]), "Median limit, eligible accounts"), (f"{ns[0]:,}", "Eligible accounts at $0"),
                     (f"{int((lim > 0).sum()):,}", "Eligible accounts with a limit")])
-        _read(s2, "Each bar is a limit band; the tallest is orange. n is the number of accounts in the band.")
+        CS.add_note(s2, "Each bar is a limit band; the tallest is orange. n is the number of accounts in the band.")
         dk.sidecars.append({"key": key, "title": "Limit distribution", "png": key + ".png", "numbers": {"bands": [l for l, _, _ in LIMIT_BANDS], "accounts": ns}})
         u = pd.to_numeric(el["UniqueODLimit"], errors="coerce").fillna(1)
         ch = int((u > 1).sum())
@@ -209,7 +210,7 @@ def add_calculating(dk, cfg, fr, S, *, section, progress=None):
                         "calc_limit_changes", ylab="Share of eligible accounts", fmt=lambda v: f"{v:.0f}%")
         T.image_real(s3, png3, 0.5, 1.75, 7.8, 4.75)
         _tiles(s3, [(f"{ch:,}", "Accounts with 2+ limits"), (f"{float(u.median()):.0f}", "Median distinct limits"), (f"{int(u.max()):,}", "Most limits on one account")])
-        _read(s3, "Bars show how many distinct limits an account has carried. The extract has the count, not the dates.")
+        CS.add_note(s3, "Bars show how many distinct limits an account has carried. The extract has the count, not the dates.")
     return notes
 
 
@@ -317,7 +318,7 @@ def add_nsf_share(dk, cfg, fr, S, *, section, progress=None):
                extra="NSF = collected fees on returned items (PD 0); OD = collected fees on paid items (PD 1); not netted for refunds. Complete months only.")
     T.image_real(s, png, 0.5, 1.75, 7.8, 4.75)
     _tiles(s, [(f"{cur:.1f}%", f"NSF share, {labels[-1]}"), (f"{old:.1f}%", f"NSF share, {labels[-13]}"), (money(nsf[-1]), f"NSF fees, {labels[-1]}")])
-    _read(s, f"Each point is one month. {labels[-1]} is {ph} in {labels[-13]}.")
+    _read(s, f"{labels[-1]} is {ph} in {labels[-13]}.")
     dk.sidecars.append({"key": "mix_nsf_share", "title": "NSF share of fee revenue", "png": "mix_nsf_share.png",
                         "numbers": {"months": labels, "nsf_fees": nsf, "od_fees": od, "nsf_share_pct": share,
                                     "nsf_share_12m_pct": share12}})
@@ -355,7 +356,7 @@ def add_chargeoffs(dk, cfg, fr, S, *, section, progress=None):
                extra="Charge-offs counted by Chargeoff_Date month; accounts opened by opendate month; complete months only.")
     T.image_real(s, png, 0.5, 1.75, 7.8, 4.75)
     _tiles(s, [(f"{sum(cos):,}", "Accounts charged off, 12 months"), (f"{sum(ops):,}", "Accounts opened, 12 months"), (f"{ratio:.0f}%", "Charge-offs per account opened")])
-    _read(s, "Navy is accounts opened and orange is accounts charged off, month by month.")
+    CS.add_note(s, "Navy is accounts opened and orange is accounts charged off, month by month.")
     dk.sidecars.append({"key": "mix_chargeoffs_growth", "title": "Charge-offs against account growth", "png": "mix_chargeoffs_growth.png",
                         "numbers": {"months": labels, "opened": ops, "charged_off": cos}})
     return []
@@ -405,7 +406,7 @@ def add_pullback(dk, cfg, fr, S, *, section, progress=None):
                      "between lowered and unchanged accounts. No savings are claimed.")
     T.image_real(s, png, 0.5, 1.75, 7.8, 4.1)
     _tiles(s, [(f"{low:,}", "Accounts with a lowered limit"), (f"{removed:,}", "Of which now at $0"), (f"${med:,.0f}", "Median reduction")])
-    CS.caption(s, "each bar is the size of the reduction in the account's limit.", T0=5.88, size=12)
+    CS.add_note(s, "Each bar is the size of the reduction in the account's limit.")
     shapes.textbox(s, 0.5, 6.18, 10.3, 0.75,
                    "What the data shows: how many eligible accounts have a limit below their own earlier maximum, and by how much. "
                    "What it does not show: when or why a limit was lowered, or what happened to those accounts afterwards, so no savings are claimed.",

@@ -224,6 +224,16 @@ def say_first(slide, text):
     slide.notes_slide.notes_text_frame.text = f"Say first: {text}\n" + slide.notes_slide.notes_text_frame.text
 
 
+def _month_year(day):
+    """'2024-09-01' -> 'Sep 2024' (a subtitle names months; the exact days are in the notes)."""
+    return pd.Timestamp(str(day)).strftime("%b %Y")
+
+
+def add_note(slide, text):
+    """A line for the speaker notes: what a slide used to explain on its face (Aaron, 2026-12-10: remove text where the slide is obvious to a banker)."""
+    slide.notes_slide.notes_text_frame.text += "\n" + text
+
+
 CAPTION_MIN_PT = 11
 
 
@@ -302,8 +312,8 @@ def add_kpi_rollup(dk, cfg, fr, *, section, progress=None):
         caption(s, "each tile shows Personal and Business side by side. Charge-offs and loss rate read n/a: the charge-off "
                    "data in this extract is not usable (see About this data). The full table is in the appendix.", T0=6.40, size=12)
     else:
-        caption(s, "each tile shows Personal and Business side by side; loss rate is charge-off dollars over collected fees. "
-                   "The full table is in the appendix.", T0=6.40, size=12)
+        add_note(s, "Each tile shows Personal and Business side by side; loss rate is charge-off dollars over collected fees. "
+                    "The full table is in the appendix.")
     say_first(s, "These six numbers are the size of the program and what it costs us in charge-offs.")
     dk.defer(lambda: _kpi_detail(dk, cfg, fr, res))
     return notes
@@ -343,13 +353,16 @@ def add_fee_trends(dk, cfg, fr, *, section, progress=None):
             continue
         _emit(dk, res, cfg, fr, "zt")
         first, last = res.tables["monthly"]["rows"][0][0], res.tables["monthly"]["rows"][-1][0]
-        s = dk.content(f"Collected fee trending — {t}", f"{t} accounts, collected NSF/OD fees per notice day, {res.numbers['first_day']} to "
-                       f"{res.numbers['last_day']}; table {first} to {last}, per business day.", section=section,
+        fee_window = (f"Chart: collected fees per notice day, {res.numbers['first_day']} to {res.numbers['last_day']}. "
+                      f"Table: {first} to {last}, per business day.")
+        s = dk.content(f"Collected fee trending — {t}", f"{t} accounts, collected NSF/OD fees, {_month_year(res.numbers['first_day'])} to "
+                       f"{_month_year(res.numbers['last_day'])}.", section=section,
                        source=_src(cfg, fr, "zt", "za", extra="Fees are CollectedFees summed by notice date, one point per "
                                    "date with notices (no zero-filled weekends or holidays). The 30-day line is an "
                                    f"exponentially weighted moving average over those dates (span {RF.EWMA_SPAN}, its first "
                                    f"{RF.EWMA_WARMUP} dates left out as warm-up): the analysis notebook's 01_TS_FEES. The table "
                                    "is the notebook's 198_NEWTS_BETA, the 12 months to the last complete month. " + FEE_TABLE_NOTE))
+        add_note(s, fee_window)
         _picture(s, res, LEFT, BODY_T + 0.05, 6.4, 4.5)
         table(s, res.tables["monthly"], 7.05, BODY_T + 0.05, RIGHT - 7.05, BODY_B - BODY_T - 0.15)
         yoy = res.numbers.get("year_on_year")
@@ -373,11 +386,9 @@ def add_fee_trends(dk, cfg, fr, *, section, progress=None):
         top = bottom + 0.15
         _picture(s, res, LEFT, top, 7.0, BODY_B - top)
         say_line, reading = RF.paid_vs_returned_words({t: res.numbers[t] for t in ("Personal", "Business") if t in res.numbers})
-        T.band_real(s, 8.0, top, 4.83, "HOW TO READ IT")
-        T.bullets_real(s, 8.0, top + 0.5, 4.83, BODY_B - top - 0.5, [
-            "The first bar splits collected fee dollars between paid and returned items; the second splits item counts.",
-            reading,
-        ], size=14)
+        T.band_real(s, 8.0, top, 4.83, "WHAT THE DATA SHOWS")
+        T.bullets_real(s, 8.0, top + 0.5, 4.83, BODY_B - top - 0.5, [reading], size=14)
+        add_note(s, "The first bar splits collected fee dollars between paid and returned items; the second splits item counts.")
         say_first(s, say_line)
     for t in (("Personal", "Business") if getattr(cfg, "include_not_repaid", False) else ()):
         res = RF.not_repaid(fr, t, dk.chart_dir, ref=ref)
@@ -431,8 +442,7 @@ def add_exception_items(dk, cfg, fr, *, section, progress=None):
         _emit(dk, res, cfg, fr, "zt")
         shapes.textbox(s, L, BODY_T + 0.02, 6.0, 0.4, label, 16, T.NAVY, True, PP_ALIGN.LEFT, T.BODY, MSO_ANCHOR.TOP)
         _picture(s, res, L, BODY_T + 0.5, 6.0, 3.6)
-    shapes.textbox(s, LEFT, 6.35, FULL_W, 0.35, f"Median item amounts are from {wtxt}: the 365 days to the newest notice in "
-                   "the extract.", 12, T.SUBTLE, False, PP_ALIGN.LEFT, T.BODY, MSO_ANCHOR.TOP)
+    add_note(s, f"Median item amounts are from {wtxt}: the 365 days to the newest notice in the extract.")
     return notes
 
 
@@ -501,7 +511,7 @@ def add_eligibility(dk, cfg, fr, *, section, progress=None):
         _picture(s, res, LEFT, BODY_T + 0.05, 6.4, 4.5)
         table(s, {"headers": ["Status code", "Accounts", "Can overdraft", "NSF/OD users", "Pay rate"], "rows": rows}, 7.1,
               BODY_T + 0.1, 5.73, BODY_B - BODY_T - 0.5, highlight_last=True, max_fs=14)
-        caption(s, "bars split each status code by 33-day deposits"
+        add_note(s, "Bars split each status code by 33-day deposits"
                 + (f"; codes that can overdraft ({', '.join(off[:2])}{' and others' if len(off) > 2 else ''}) are in the table only."
                    if off else "; a blank code means the account carries no status code."))
         say_first(s, "Most of our NSF/OD users sit on one status code; this is where the program's users are.")
@@ -588,7 +598,7 @@ def add_branch_summary(dk, cfg, fr, *, section, progress=None):
     if tabs is None:
         return [f"Branch summary was skipped — fewer than three branches have {RA.BRANCH_MIN_OPEN}+ open personal accounts."]
     sub = (f"Personal accounts of any status, {tabs['chart_branches']} branches with {RA.BRANCH_MIN_OPEN}+ open accounts; "
-           "bubble size is NSF/OD users. Tables: top ten, NSF/OD users of any status.")
+           "bubble size is NSF/OD users.")
     pairs = (("branch_eligibility", "Eligibility and items per user", "eligible", "PERCENT ELIGIBLE"),
              ("branch_regE", "Reg E opt-in and items per user", "items_per_user", "ITEMS PER USER"))
     for k, ttl, tk, band in pairs:
@@ -688,7 +698,7 @@ def add_reg_e(dk, cfg, fr, *, section, progress=None):
         T.image_real(s0, png, LEFT, BODY_T + 0.05, 7.8, 4.55)
         _tiles_real(s0, [(f"{overall:.0f}%", "Opted in, every account opened"), (f"{rates[hi_i]:.0f}%", f"Highest: {labels[hi_i]}"),
                          (f"{rates[lo_i]:.0f}%", f"Lowest (orange): {labels[lo_i]}")])
-        caption(s0, "each bar is the share of accounts opened in that year, open or closed now, that opted in to Reg E.", T0=6.35)
+        add_note(s0, "Each bar is the share of accounts opened in that year, open or closed now, that opted in to Reg E.")
         say_first(s0, "Reg E opt-in is not the same for every group of accounts; look at which opening years are low.")
         dk.sidecars.append({"key": "reg_e_by_year_opened", "title": "Reg E opt-in by year opened", "png": "reg_e_by_year_opened.png",
                             "numbers": {"years": labels, "opt_in_pct": rates, "accounts": ns,
@@ -762,15 +772,15 @@ def add_debit_declines(dk, cfg, fr, *, section, progress=None):
         elif seg is not None:
             who = (f"Personal accounts that can overdraft, updated in the 365 days to {asof}, not opted in to Reg E (D or N), "
                    f"with a debit decline in 365 days ({d['population']:,})")
-            s = dk.content("Debit declines — personal accounts not opted in to Reg E", who + ", by declines in 365 days.",
+            s = dk.content("Debit declines — personal accounts not opted in to Reg E",
+                           f"Personal accounts not opted in to Reg E with a debit decline in 365 days ({d['population']:,}).",
                            section=section,
                            source=_src(cfg, fr, "za", extra=who + ", any account status: the analysts' debit_decline_file.py. "
                                        "The averages are over the accounts with a 33-day deposit; a blank deposit is left out, "
                                        "as that script reads it."))
             table(s, seg, LEFT, BODY_T + 0.1, FULL_W, 3.9, highlight_last=True, max_fs=12)
-            T.bullets_real(s, LEFT, 5.85, FULL_W, 0.8, [
-                "Each row shows the NSF/OD items and fees these accounts already generate; the deposit averages are over the "
-                "accounts with a deposit in the last 33 days."], size=14)
+            add_note(s, who + ", by declines in 365 days. Each row shows the NSF/OD items and fees these accounts already "
+                        "generate; the deposit averages are over the accounts with a deposit in the last 33 days.")
         if d["score_bands"] and d["score_bands"]["rows"]:
             cap = d.get("limit_cap")
             capt = f", with a limit of ${float(cap):,.0f} (the matrix maximum) or less" if cap else ""
@@ -821,17 +831,15 @@ def add_scoring_figures(dk, cfg, fr, *, section, progress=None):
         sample = (f"a sample of {cn['sample']:,} of the {cn['notices']:,} notices" if cn["sample"] < cn["notices"]
                   else f"all {cn['notices']:,} notices")
         s = dk.content("Scoring summary — notices by matrix position",
-                       f"{t} accounts, {sample} dated {cn['window'][0]} to {cn['window'][1]}, by account age and 33-day "
+                       f"{t} accounts, notices dated {cn['window'][0]} to {cn['window'][1]}, by account age and 33-day "
                        "deposits at the notice.",
                        section=section, source=_src(cfg, fr, "zt", "za", extra=" ".join(ct.notes)))
         _picture(s, ct, LEFT, BODY_T + 0.05, 7.3, 4.95)
-        T.band_real(s, 8.1, BODY_T + 0.05, 4.73, "HOW TO READ IT")
-        T.bullets_real(s, 8.1, BODY_T + 0.55, 4.73, 4.0, [
-            "Each cell counts the " + ("sampled " if cn["sample"] < cn["notices"] else "")
-            + "notices that fired at that account age and 33-day deposit level.",
-            cn["read"],
-            "Compare with the limit heat map on the previous slide, which shows the median limit at each age and deposit level.",
-        ], size=14)
+        T.band_real(s, 8.1, BODY_T + 0.05, 4.73, "WHAT THE DATA SHOWS")
+        T.bullets_real(s, 8.1, BODY_T + 0.55, 4.73, 4.0, [cn["read"]], size=14)
+        add_note(s, f"The chart counts {sample}. Each cell counts the " + ("sampled " if cn["sample"] < cn["notices"] else "")
+                 + "notices that fired at that account age and 33-day deposit level. Compare with the limit heat map on the "
+                 "previous slide, which shows the median limit at each age and deposit level.")
     if st and st["rows"]:
         s = dk.content("Scoring summary — limit band profile",
                        f"Open active {t.lower()} accounts that can overdraft ({st['population']:,}), by current ILS limit.", section=section,

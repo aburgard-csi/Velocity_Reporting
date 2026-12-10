@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from pptx.enum.text import PP_ALIGN
 
+from . import client_slides as CS
 from . import matrix_data as MD
 from . import theme as T
 
@@ -64,8 +65,8 @@ def slides_comm_strategies(dk, S, *, section, show_all=False):
     if len(lines) > cap:
         shown.append(f"and {len(lines) - cap} more active strategies (see the matrix validation extract)")
     slide = dk.content(f"{len(active)} communication strateg{'y is' if len(active) == 1 else 'ies are'} active",
-                       "Member outreach strategies switched on in the matrix validation extract; inactive strategies are not shown.",
-                       section=section)
+                       None, section=section)
+    CS.add_note(slide, "Member outreach strategies switched on in the matrix validation extract; inactive strategies are not shown.")
     shapes.textbox(slide, X, 1.80, 12.33, 0.45, "ACTIVE STRATEGIES", 14, T.NAVY, True, PP_ALIGN.LEFT, T.HEAD, MSO_ANCHOR.TOP)
     T.bullets_real(slide, 0.50, 2.30, 12.33, 4.2, shown, size=20, min_size=16)
     detail = "; ".join(f"{str(r.get('STRATEGY_NAME', '')).strip()}: type {r.get('COMMUNICATION_TYPE_ID', '') or 'n/a'}, priority "

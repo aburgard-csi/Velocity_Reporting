@@ -925,3 +925,20 @@ def test_a_table_is_never_set_shorter_than_its_rows_need():
     rows = list(slide.shapes)[-1].table.rows
     assert min(r.height for r in list(rows)[1:]) / 914400 >= CS.min_row_h(10) - 1e-6
     assert bottom - 1.7 >= 24 * CS.min_row_h(10)
+
+
+def test_no_how_to_read_it_text_on_the_default_slides():
+    """Aaron, 2026-12-10: "remove extra descriptions and text where the slide is obvious to a banker". A line that only says
+    how to read a chart goes to the speaker notes (client_slides.add_note). The one caption left on a slide states a data gap
+    (charge-offs read n/a), which a slide must say on its face."""
+    import re
+    from ils_review import story_slides as SS
+    src_dir = REPO / "build" / "ils_analysis" / "ils_review"
+    calls = []
+    for fn in ("client_slides.py", "analysis_slides.py", "story_slides.py", "peers_slides.py", "matrix_slides.py"):
+        src = (src_dir / fn).read_text(encoding="utf-8")
+        calls += [(fn, m.group(0)) for m in re.finditer(r"(?<![\w.])(?:CS\.)?caption\(\w+, [^\n]{0,80}", src)
+                  if not src[max(0, m.start() - 4):m.start()] == "def "]
+        assert '"HOW TO READ IT"' not in src, fn
+    assert len(calls) == 1 and "Charge-offs and loss rate" in calls[0][1], calls
+    assert SS._read.__defaults__[-1] == "WHAT THE DATA SHOWS"

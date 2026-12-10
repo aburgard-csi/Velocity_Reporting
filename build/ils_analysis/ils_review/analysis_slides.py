@@ -122,7 +122,7 @@ def add_yoy(dk, cfg, fr, S, *, section, progress=None):
         CS.table(s, {"headers": ["Measure", "Last 12 months", "Prior 12 months", "Change"], "rows": rows}, x, CS.BODY_T + 0.55, w, 3.2, max_fs=15)
         nums[t] = {"current": c_, "prior": p_,
                    "change_pct": {k_: _pct_change(c_[k_], p_[k_]) for k_ in ("fees", "notices", "accounts", "fees_per_account")}}
-    CS.caption(s, "the left column is the latest 12 complete months and the middle column the 12 before; change within 2% reads almost flat.", T0=5.3)
+    CS.add_note(s, "The left column is the latest 12 complete months and the middle column the 12 before; change within 2% reads almost flat.")
     CS.say_first(s, yoy_say_first(cur["fees"], prev["fees"]))
     # parity with the hand-built deck's year-over-year tiles (levels differ by window; the changes are compared)
     parity = []
@@ -185,7 +185,7 @@ def add_usage_segments(dk, cfg, fr, S, *, section, progress=None):
     T.image_real(s, png, CS.LEFT, CS.BODY_T + 0.05, 7.8, 4.55)
     CS._tiles_real(s, [(f"{heavy[1]:,}", "Accounts with 24+ items"), (money(heavy[2]), "Collected fees from them"),
                        (f"{segs[0][1] / n * 100:.0f}%", "Accounts with no items")])
-    CS.caption(s, "grey bars are the share of accounts and navy bars the share of fees; the orange bar is the 24+ item group's share of fees.", T0=6.35)
+    CS.add_note(s, "Grey bars are the share of accounts and navy bars the share of fees; the orange bar is the 24+ item group's share of fees.")
     # worded from the figures: "most of the fees" only when the heavy users hold more than half of them
     CS.say_first(s, f"Heavy users, {ha:.1f}% of active personal accounts, bring in {hf:.0f}% of collected fees"
                  + ("; most of the program's results and risks sit with them." if hf > 50 else "."))
