@@ -15,6 +15,13 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-10 — Tests: the synthetic ODD fixture is generated safely when the suite runs in parallel (`tests/conftest.py`)
+
+Summary: A test-suite fix only: CI no longer fails at random on a fresh run. No deck, figure or slide changes.
+
+- **Why:** CI runs the suite with `-n auto`, and each worker generated `tests/fixtures/synthetic_odd.csv` into the same path at once, so a worker could read it half written. A different ODD test failed on each fresh run, among them `test_combined_insights::test_the_responder_side_reproduces_before_after` on PR #253 (passed on re-run). Locally, with the CSV deleted first and 8 workers, 4 of 4 runs failed.
+- **The fix:** each worker writes the CSV to a file of its own and renames it into place. The first worker's copy wins and the others drop theirs, since the generator is seeded and every copy is identical. A copy already in place is never replaced, because replacing it made a Windows reader fail with "Permission denied". After the fix, 8 of 8 fresh parallel runs passed.
+
 ## 2026-12-10 — ILS not-repaid slides: no "Chart: … Table: …" caption (`build/ils_analysis/ils_review/client_slides.py`)
 
 Summary: The two "Percent of NSF/OD items not repaid" slides in the ILS analysis deck lose the "Chart: … Table: the last 12 complete months." wording under the title. The subtitle now reads "Personal accounts, notices <from> to <to>." No figures change.
