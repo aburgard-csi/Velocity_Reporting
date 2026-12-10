@@ -190,6 +190,22 @@ def test_all_zero_factor_tables_are_left_out():
     assert [c for c, _ in MP.factor_tables(S, "Personal")] == ["Age of Account"]
 
 
+def test_business_factor_table_carries_the_business_band_labels():
+    """Personal and business bands share range indexes but not labels. The business table printed the personal labels
+    (2026-12-09), so the matrix slide said the business deposit factor peaked in a personal band."""
+    from ils_review import matrix_prep_slides as MP
+    S = _S(**{"RANGES AND FACTORS": [
+        {"Account Type": "Personal", "Category": "Deposits $", "Range": "[00] - 0 to $50 (0.00, 50.00)", "Factor": "0"},
+        {"Account Type": "Personal", "Category": "Deposits $", "Range": "[01] - $50.49 to $100 (50.49, 100.00)", "Factor": "25"},
+        {"Account Type": "Business", "Category": "Deposits $", "Range": "[00] - $0 to $100 (0.00, 100.00)", "Factor": "0"},
+        {"Account Type": "Business", "Category": "Deposits $", "Range": "[01] - $15,001+ (15001.00, 999999999)", "Factor": "2000"}]})
+    (cat, rows), = MP.factor_tables(S, "Business")
+    labels = " | ".join(b for b, _ in rows)
+    assert cat == "Deposits $" and "15,001" in labels and "50.49" not in labels
+    (_, prows), = MP.factor_tables(S, "Personal")
+    assert "50.49" in " | ".join(b for b, _ in prows)
+
+
 def _long_overrides(n_rules):
     """`n_rules` overrides, every third one long enough to wrap in the panel, with sub-conditions on others."""
     rows = []
@@ -884,3 +900,21 @@ def test_a_section_that_vanishes_silently_or_a_missing_contact_slide_is_reported
         "Contact Us slide not added: no CSM for client 1", "Pulling back: a note that is fine"]}), encoding="utf-8")
     found = DC.index_findings(str(idx))
     assert [lvl for lvl, _ in found] == ["REVIEW", "REVIEW"]
+
+
+def test_a_table_is_never_set_shorter_than_its_rows_need():
+    """A 24-row status-code table squeezed into 2.45 in was set at 0.1 in a row; PowerPoint grew it over the table
+    below it and the deck failed the gate (2026-12-09). Rows now keep their one-line height and the bottom edge returned
+    is where the table really ends, and `table_fits` tells the caller beforehand."""
+    from pptx import Presentation
+    from pptx.util import Inches
+    from ils_review import client_slides as CS
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    tbl = {"headers": ["OD Status Code", "Accounts", "Pay Rate"], "rows": [[str(i), f"{i * 10:,}", "90%"] for i in range(24)]}
+    assert not CS.table_fits(24, 2.45) and CS.table_fits(5, 2.45)
+    bottom = CS.table(slide, tbl, 0.5, 1.7, 7.6, 2.45, highlight_last=True, max_fs=11)
+    rows = list(slide.shapes)[-1].table.rows
+    assert min(r.height for r in list(rows)[1:]) / 914400 >= CS.min_row_h(10) - 1e-6
+    assert bottom - 1.7 >= 24 * CS.min_row_h(10)
