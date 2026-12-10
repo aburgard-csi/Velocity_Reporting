@@ -2,7 +2,7 @@
 # Left out: test_the_report_says_read_short_at_the_top (v5's text report, not ported).
 """A file whose rows get wider partway must still be read to the end (#256).
 
-On RALLY 1100 nine of eleven "combined" transaction files parsed to exactly
+On 1100 nine of eleven "combined" transaction files parsed to exactly
 1,500,004 rows from 4.8 to 5.5 million lines, from source, with the quote fix
 in place. The only fault that stops pandas' C parser silently at a fixed row
 is every line from that row on carrying MORE fields than the first row: each

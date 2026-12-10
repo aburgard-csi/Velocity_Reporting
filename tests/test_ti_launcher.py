@@ -19,11 +19,11 @@ import ars_launcher as L                                         # noqa: E402
 import ars_launcher_web as W                                     # noqa: E402
 import rpe_env as R                                              # noqa: E402
 
-ROW = {"client_id": "1441", "client_name": "FNB Alaska", "csm": "James Gilmore", "products": "ARS"}
-ROSTER = [("1441", "FNB Alaska", "MM", ["ARS"]), ("1632", "WesBanco", None, ["ICS"]),
-          ("1537", "Brooks Bank", "MM", ["ARS", "ICS"])]
-TI_DECK = "1441-2026.10-TI-ARS-FNB Alaska Transaction Intelligence.pptx"
-RPE_DECK = "1441-2026.10-ARS-FNB Alaska ARS Results.pptx"
+ROW = {"client_id": "1441", "client_name": "Client 1441", "csm": "James Gilmore", "products": "ARS"}
+ROSTER = [("1441", "Client 1441", "MM", ["ARS"]), ("1632", "Client 1632", None, ["ICS"]),
+          ("1537", "Client 1537", "MM", ["ARS", "ICS"])]
+TI_DECK = "1441-2026.10-TI-ARS-Client 1441 Transaction Intelligence.pptx"
+RPE_DECK = "1441-2026.10-ARS-Client 1441 ARS Results.pptx"
 
 
 def levels(checks):
@@ -48,7 +48,7 @@ def test_an_rpe_build_never_archives_a_ti_deck(tmp_path, monkeypatch):
     out = tmp_path / "Outputs" / "James Gilmore"
     out.mkdir(parents=True)
     (out / TI_DECK).write_bytes(b"ti")
-    other = "1441-2026.10-ARS-ICS-FNB Alaska Results.pptx"
+    other = "1441-2026.10-ARS-ICS-Client 1441 Results.pptx"
     (out / other).write_bytes(b"old mix")
     monkeypatch.setattr(R, "output_decks", lambda pat: [out / TI_DECK, out / other])
     monkeypatch.setattr(R, "client_csm", lambda cid: "James Gilmore")
@@ -61,7 +61,7 @@ def test_an_rpe_build_never_archives_a_ti_deck(tmp_path, monkeypatch):
 
 
 def test_a_client_not_on_ars_stops_and_names_why():
-    checks = L.ti_checks("1632", "2026.10", {"client_id": "1632", "client_name": "WesBanco", "csm": "Aaron Burgard"},
+    checks = L.ti_checks("1632", "2026.10", {"client_id": "1632", "client_name": "Client 1632", "csm": "Aaron Burgard"},
                          ROSTER)
     assert L.STOP in levels(checks)
     assert any("for ARS clients" in m for _, m in checks)
@@ -150,7 +150,7 @@ def test_an_ics_client_reports_its_ics_lists(tmp_path, monkeypatch):
     monkeypatch.setattr(L, "txn_months_on_hand", lambda cid, period, months=12: (set(range(2025 * 12 + 10, 2025 * 12 + 22)), list(range(2025 * 12 + 10, 2025 * 12 + 22))))
     monkeypatch.setattr(ti_config, "config_path", lambda: tmp_path / "none.json")
     monkeypatch.setattr(ti_lens, "ics_list_files", lambda cid: {"DM": tmp_path / "1537-dm.xlsx", "REF": None})
-    row = dict(ROW, client_id="1537", client_name="Brooks Bank")
+    row = dict(ROW, client_id="1537", client_name="Client 1537")
     checks = L.ti_checks("1537", "2026.10", row, ROSTER)
     text = " | ".join(m for _, m in checks)
     assert "lenses: ARS and ICS" in text and "ICS lens: DM 1537-dm.xlsx" in text
@@ -190,14 +190,14 @@ def test_a_ti_deck_goes_to_outputs_and_supersedes_only_its_own_name(tmp_path, mo
     monkeypatch.setattr(P, "same", lambda a, b: Path(a).read_bytes() == Path(b).read_bytes())   # the real one reads a .pptx
     new = tmp_path / TI_DECK
     new.write_bytes(b"new ti")
-    lvl, msg = L.ti_to_outputs("1441", str(new), "FNB Alaska")
+    lvl, msg = L.ti_to_outputs("1441", str(new), "Client 1441")
     assert lvl == L.OK and TI_DECK in msg
     assert (dest / TI_DECK).read_bytes() == b"new ti"
     assert (dest / RPE_DECK).read_bytes() == b"rpe"           # the RPE deck is not touched
     arch = list((dest / R.ARCHIVE_DIRNAME).rglob("*superseded*"))
     assert len(arch) == 1 and arch[0].read_bytes() == b"old ti"
     # identical again: nothing moves
-    lvl, msg = L.ti_to_outputs("1441", str(new), "FNB Alaska")
+    lvl, msg = L.ti_to_outputs("1441", str(new), "Client 1441")
     assert lvl == L.OK and "already identical" in msg
     assert len(list((dest / R.ARCHIVE_DIRNAME).rglob("*superseded*"))) == 1
 
@@ -219,7 +219,7 @@ def _ti_lists_setup(tmp_path, monkeypatch):
 
 def test_the_mail_lists_and_ledger_go_to_outputs_beside_the_deck(tmp_path, monkeypatch):
     dest, tdir = _ti_lists_setup(tmp_path, monkeypatch)
-    lvl, msg = L.ti_lists_to_outputs("1441", tdir, "2026.10", "FNB Alaska")
+    lvl, msg = L.ti_lists_to_outputs("1441", tdir, "2026.10", "Client 1441")
     assert lvl == L.OK and "1441-2026.10-TI-Lists" in msg
     folder = dest / "1441-2026.10-TI-Lists"
     assert sorted(p.name for p in folder.iterdir()) == [
@@ -228,9 +228,9 @@ def test_the_mail_lists_and_ledger_go_to_outputs_beside_the_deck(tmp_path, monke
 
 def test_a_rebuilt_period_archives_the_old_lists_and_never_overwrites_them(tmp_path, monkeypatch):
     dest, tdir = _ti_lists_setup(tmp_path, monkeypatch)
-    L.ti_lists_to_outputs("1441", tdir, "2026.10", "FNB Alaska")
+    L.ti_lists_to_outputs("1441", tdir, "2026.10", "Client 1441")
     (tdir / "lists" / "finserv_master_list.csv").write_text("acct\n2\n", encoding="utf-8")
-    lvl, _ = L.ti_lists_to_outputs("1441", tdir, "2026.10", "FNB Alaska")
+    lvl, _ = L.ti_lists_to_outputs("1441", tdir, "2026.10", "Client 1441")
     assert lvl == L.OK
     assert (dest / "1441-2026.10-TI-Lists" / "finserv_master_list.csv").read_text(encoding="utf-8") == "acct\n2\n"
     arch = list((dest / R.ARCHIVE_DIRNAME).rglob("*TI-Lists (superseded*"))
@@ -241,7 +241,7 @@ def test_no_lists_in_the_build_is_not_a_problem(tmp_path, monkeypatch):
     _dest, tdir = _ti_lists_setup(tmp_path, monkeypatch)
     for p in (tdir / "lists").glob("*.csv"):
         p.unlink()
-    lvl, msg = L.ti_lists_to_outputs("1441", tdir, "2026.10", "FNB Alaska")
+    lvl, msg = L.ti_lists_to_outputs("1441", tdir, "2026.10", "Client 1441")
     assert lvl == L.OK and "No mail lists" in msg
 
 
@@ -249,7 +249,7 @@ def test_a_copy_failure_is_a_warning_never_a_stop(tmp_path, monkeypatch):
     _dest, tdir = _ti_lists_setup(tmp_path, monkeypatch)
     import shutil
     monkeypatch.setattr(shutil, "copytree", lambda *a, **k: (_ for _ in ()).throw(OSError("share is read-only")))
-    lvl, msg = L.ti_lists_to_outputs("1441", tdir, "2026.10", "FNB Alaska")
+    lvl, msg = L.ti_lists_to_outputs("1441", tdir, "2026.10", "Client 1441")
     assert lvl == L.WARN and "deck is in Outputs" in msg and "read-only" in msg
 
 

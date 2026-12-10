@@ -69,7 +69,7 @@ def test_a_five_row_agenda_shows_every_number_and_clones_get_their_own_ids():
     """Four programs need a fifth agenda row, cloned from the template's four.
 
     The clone's badge circle was left on ROW 1, drawn over the "1", and row 1's own circle
-    moved to row 5; the clones also kept their source's shape ids (1539 Marine FCU,
+    moved to row 5; the clones also kept their source's shape ids (1539,
     2026-09-15). No test assembled more than three programs, so none saw it.
     """
     sys.path.insert(0, os.path.join(REPO, "build"))
@@ -359,13 +359,13 @@ def test_combined_deck_gets_a_merged_sidecar(tmp_path, monkeypatch):
     art = tmp_path / "artifacts"; art.mkdir()
     monkeypatch.setattr(F, "_artifacts_dir", lambda: str(art))
 
-    ars = tmp_path / "1075-2026.08-ARS-Austin Bank ARS Results.pptx"
+    ars = tmp_path / "1075-2026.08-ARS-Client 1075 ARS Results.pptx"
     ars.write_text("")
     (art / (ars.name + ".figures.json")).write_text(json.dumps({"figures": [
         {"measure": "responders_latest_mailing", "value": "3,560",
          "slide": "ARS Response", "note": ""}]}))
 
-    out = tmp_path / "1075-2026.08-ARS-ICS-MRPC-Austin Bank Results.pptx"
+    out = tmp_path / "1075-2026.08-ARS-ICS-MRPC-Client 1075 Results.pptx"
     p = ac.merge_figure_sidecars(str(out), [("ARS", str(ars)), ("ICS", None), ("MRPC", None)])
     assert p and os.path.basename(p) == out.name + ".figures.json"
     rows = json.load(open(p, encoding="utf-8"))["figures"]

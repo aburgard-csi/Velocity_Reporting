@@ -64,7 +64,7 @@ def test_the_ars_shell_already_satisfies_the_contract():
 
 
 def test_the_before_after_charts_run_the_full_width():
-    """Aaron, 2026-10-15 (Brooks Bank): "both charts could be wider on this slide". Both
+    """Aaron, 2026-10-15 (Client 1537): "both charts could be wider on this slide". Both
     before/after pairs get the full 12.3in width, centered, at the image's own aspect, or the
     4.0in height cap when the image is squarer (the shell's placeholder is)."""
     p = Presentation(os.path.join(TPL, "ars_template.pptx"))

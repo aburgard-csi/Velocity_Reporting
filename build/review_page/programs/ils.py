@@ -3,7 +3,7 @@
 how accounts use the program, and how the client compares with its peers.
 
 Reads `Build Artifacts/ils_analysis/review_packs/<id>_ils_review.json`, which `scripts/ils_review_pack.py` writes from
-the review's PDF (Aaron, 2026-11-06: "build a LR page for Marine FCU using their last ILS analysis review"). Every figure
+the review's PDF (Aaron, 2026-11-06: "build a LR page for client 1539 using their last ILS analysis review"). Every figure
 is a figure the review carries; the page derives only the differences (a percent change, points apart) and records each
 as a derivation. The review is a finished document: this section is the review's figures as of its own date and data
 through date, whatever period the page is opened for, and it says so.

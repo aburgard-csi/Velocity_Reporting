@@ -275,7 +275,7 @@ def peer_index_chart(out_png, labels, ratios, box=(5.75, 4.02), wrap=18):
     xmax = top * 1.22
     # Value labels go in a right-aligned column, not at each bar's end. Trailing the
     # bar puts a label wherever the bar happens to stop — and a bar near the index of
-    # 100 lands its label on the reference line (WesBanco's "96" did exactly that).
+    # 100 lands its label on the reference line (Client 1632's "96" did exactly that).
     for i, v in zip(y, ratios):
         ax.text(xmax, i, f"{v:.0f}", va="center", ha="right",
                 fontsize=VALUE_PT, color=NAVY, weight="bold")

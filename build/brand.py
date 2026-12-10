@@ -147,7 +147,7 @@ def bar_labels(values, slot_in, pt=16, bold=True, cents=False, family=CHART_FONT
     """Value labels for a row of bars `slot_in` inches apart: the full figure ("$12,260") when
     every label fits its own slot, else the compact one ("$12.3K", "$1.2M") for ALL of them.
 
-    Measured with the chart face, never guessed: KEMBA CU's 2026.10 revenue composition chart
+    Measured with the chart face, never guessed: Client 1195's 2026.10 revenue composition chart
     carried twelve cohorts of five-digit totals on an 11.5-inch figure, and "$12,260 $12,118
     $12,558" ran together (Cindy's review; Aaron, 2026-10-26: "If labels are going to overlap
     we can summarize $17,200 as $17.2k, or M for millions"). The gate cannot see text inside a

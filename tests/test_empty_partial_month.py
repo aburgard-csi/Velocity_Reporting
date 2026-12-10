@@ -1,6 +1,6 @@
 """A month just begun, with nothing in it, is not charted (Aaron, 2026-10-06).
 
-The Austin Bank 2026.10 ICS Referral Trend and MRPC Enrollments by Month both drew Oct'26 (partial) as a
+The client 1075 2026.10 ICS Referral Trend and MRPC Enrollments by Month both drew Oct'26 (partial) as a
 bar of 0 beside a full-height bar for every month before it, which reads as a collapse.
 """
 import month_complete as MC

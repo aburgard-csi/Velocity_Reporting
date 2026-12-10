@@ -39,15 +39,15 @@ def _runs(slide):
 # --- cover ---------------------------------------------------------------------
 def test_cover_is_recognised_and_yields_client_and_month():
     prs = _prs(); s = _slide(prs)
-    CD.draw_cover(s, [CD.PRODUCT_ARS, CD.PRODUCT_ICS], "Marine FCU", "September 2026")
+    CD.draw_cover(s, [CD.PRODUCT_ARS, CD.PRODUCT_ICS], "Client 1539", "September 2026")
     assert AC._is_cover(s)
-    assert vd._cover_client_and_month(prs) == ("Marine FCU", "September 2026")
+    assert vd._cover_client_and_month(prs) == ("Client 1539", "September 2026")
     assert CD.slide_title(s) == CD.PRODUCT_ARS, "the first chip is the slide's title"
 
 
 def test_cover_period_is_read_the_way_the_combiner_reads_it():
     prs = _prs(); s = _slide(prs)
-    CD.draw_cover(s, [CD.PRODUCT_CP], "Marine FCU", "September 2026")
+    CD.draw_cover(s, [CD.PRODUCT_CP], "Client 1539", "September 2026")
     period = next(sh.text_frame.text.strip().split("•")[-1].strip()
                   for sh in s.shapes if sh.has_text_frame and "•" in sh.text_frame.text)
     assert period == "September 2026"
@@ -55,7 +55,7 @@ def test_cover_period_is_read_the_way_the_combiner_reads_it():
 
 def test_four_products_wrap_to_a_second_row_of_chips():
     prs = _prs(); s = _slide(prs)
-    CD.draw_cover(s, [CD.PRODUCT_ARS, CD.PRODUCT_ICS, CD.PRODUCT_MRPC, CD.PRODUCT_CP], "Marine FCU", "September 2026")
+    CD.draw_cover(s, [CD.PRODUCT_ARS, CD.PRODUCT_ICS, CD.PRODUCT_MRPC, CD.PRODUCT_CP], "Client 1539", "September 2026")
     chips = [sh for sh in s.shapes if sh.name == CD.TAG_COVER_CHIP]
     assert len(chips) == 4
     rows = {round(sh.top / 914400, 2) for sh in chips}
@@ -65,17 +65,17 @@ def test_four_products_wrap_to_a_second_row_of_chips():
 
 def test_combiner_replaces_the_chips_and_keeps_them_first():
     prs = _prs(); s = _slide(prs)
-    CD.draw_cover(s, [CD.PRODUCT_ARS], "Marine FCU", "September 2026")
+    CD.draw_cover(s, [CD.PRODUCT_ARS], "Client 1539", "September 2026")
     assert AC.set_title_products(s, ["ARS", "ICS", "CP"])
     chips = [sh.text_frame.text for sh in s.shapes if sh.name == CD.TAG_COVER_CHIP]
     assert chips == [AC.PRODUCT_NAME["ARS"], AC.PRODUCT_NAME["ICS"], AC.PRODUCT_NAME["CP"]]
     assert CD.slide_title(s) == AC.PRODUCT_NAME["ARS"]
-    assert vd._cover_client_and_month(prs) == ("Marine FCU", "September 2026")
+    assert vd._cover_client_and_month(prs) == ("Client 1539", "September 2026")
 
 
 def test_cover_is_fullbleed_so_it_carries_no_number():
     prs = _prs(); s = _slide(prs)
-    CD.draw_cover(s, [CD.PRODUCT_ARS], "Marine FCU", "September 2026")
+    CD.draw_cover(s, [CD.PRODUCT_ARS], "Client 1539", "September 2026")
     assert CD._is_fullbleed(s)
 
 
@@ -125,7 +125,7 @@ def test_redraw_in_place_keeps_a_swapped_second_line():
 
 # --- the rules both slides keep ----------------------------------------------------
 @pytest.mark.parametrize("draw", [
-    lambda s: CD.draw_cover(s, [CD.PRODUCT_ARS, CD.PRODUCT_ICS, CD.PRODUCT_MRPC, CD.PRODUCT_CP], "Marine FCU", "September 2026"),
+    lambda s: CD.draw_cover(s, [CD.PRODUCT_ARS, CD.PRODUCT_ICS, CD.PRODUCT_MRPC, CD.PRODUCT_CP], "Client 1539", "September 2026"),
     lambda s: CD.draw_divider(s, CD.PRODUCT_MRPC, "Enrollments · Retention · Revenue",
                               stats=[("7,942", "enrollments, program to date"), ("93", "enrollments in Sep 2026"),
                                      ("1,293", "enrollments, last 12 months")],
@@ -140,7 +140,7 @@ def test_no_run_below_the_floor_and_no_shadow(draw):
 
 def test_both_slides_pass_the_validators_geometry_and_collision_rules(tmp_path):
     prs = _prs()
-    CD.draw_cover(_slide(prs), [CD.PRODUCT_ARS, CD.PRODUCT_ICS, CD.PRODUCT_MRPC, CD.PRODUCT_CP], "Marine FCU", "September 2026")
+    CD.draw_cover(_slide(prs), [CD.PRODUCT_ARS, CD.PRODUCT_ICS, CD.PRODUCT_MRPC, CD.PRODUCT_CP], "Client 1539", "September 2026")
     CD.draw_divider(_slide(prs), CD.PRODUCT_ARS, "Mailings · Debit Card · Reg E",
                     stats=[("5.4 : 1", "revenue to fees, program to date"), ("$8.80M", "incremental profit, program to date"),
                            ("12.1%", "response to the Jul 2026 mailing")],

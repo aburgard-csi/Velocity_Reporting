@@ -1,6 +1,6 @@
 """figures — the builder-emitted provenance sidecar.
 
-The Wellworth defect (2026-08-28): the Jun 2026 drop's responder count rendered
+The client 1549 defect (2026-08-28): the Jun 2026 drop's responder count rendered
 1,077 on the mailing slides and 1,026 on Reach / Depth / Ranking / Sustained,
 because those four counted a historical mailing's responders through the CURRENT
 eligibility snapshot. Both text swaps landed, so the builder's swap gate — which

@@ -38,7 +38,7 @@ proposed rows. It writes nothing. Reports of "missing" often turn out to be a cl
 - **Path:** a blank Path on an ARS row reads as MM (every new ARS client is on the Lift Matrix model). Put SM only when the
   workbook's `Executive Financials MM` tab holds the `Bank Name` placeholder (the tool checks this).
 - **A client that left or a program that stopped** goes under the Cancelled / ending table or gets `**cancelled**` in its column, with the
-  date and who confirmed it. Do not delete the row and do not build from leftover files (the CoastLife ICS lesson).
+  date and who confirmed it. Do not delete the row and do not build from leftover files (the client 1705 ICS lesson).
 - A client with no workbook yet can still be added; its Sheila page says the build is blocked until one lands.
 
 ## 3. Edit, test, record

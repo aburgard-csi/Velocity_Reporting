@@ -289,7 +289,7 @@ def attach_deposits(facts: Facts, cadence: pd.DataFrame,
     the same thing on both series.
     """
     frame = facts.frame
-    # Upper-cased on both sides. RALLY's deposits file carries the account hash
+    # Upper-cased on both sides. Client 1100's deposits file carries the account hash
     # in upper-case hex; if the ODD spells the same hash in any other case the
     # join silently matches nothing, and every account then reads as having no
     # deposits -- which is indistinguishable from a finding.
@@ -318,7 +318,7 @@ def attach_deposits(facts: Facts, cadence: pd.DataFrame,
     frame["deposit_ratio"] = inflow_ratio(recent, prior)
 
     # The match rate, recorded so a failed join can never pass for a finding.
-    # Reporting how many accounts are in the FILE was not enough: RALLY's file
+    # Reporting how many accounts are in the FILE was not enough: Client 1100's file
     # held millions of rows and still joined almost nothing.
     facts.deposit_match_pct = round(
         100 * float((frame["deposit_n"] > 0).mean()), 1) if len(frame) else 0.0

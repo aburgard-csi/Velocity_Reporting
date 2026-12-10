@@ -31,10 +31,10 @@ def test_uncalculated(base, expect):
 
 def test_check_stops_the_build_and_names_the_workbook():
     with pytest.raises(SystemExit) as e:
-        G.check({"months": 1, "ltd_revenue": 0, "cur_revenue": 0}, "1539-2026.08-Marine FCU-Workbook_v2_1_0.xlsx")
+        G.check({"months": 1, "ltd_revenue": 0, "cur_revenue": 0}, "1539-2026.08-Client 1539-Workbook_v2_1_0.xlsx")
     msg = str(e.value)
     assert msg.startswith("UNEVALUATED WORKBOOK")
-    assert "1539-2026.08-Marine FCU-Workbook_v2_1_0.xlsx" in msg and "Excel" in msg
+    assert "1539-2026.08-Client 1539-Workbook_v2_1_0.xlsx" in msg and "Excel" in msg
     good = {"months": 96, "ltd_revenue": 1.0, "cur_revenue": 1.0}
     assert G.check(good, "x.xlsx") is good
 

@@ -37,7 +37,7 @@ import os
 import re
 
 # Both wordings are in use: the SM tab says "Total Marginal Revenues", a new client's MM tab
-# "Total Marginal Revenue" (Texar 1805, 2026-10-26).
+# "Total Marginal Revenue" (1805, 2026-10-26).
 REV_LABELS = ("total marginal revenues", "total marginal revenue")
 # A new client has three months of actuals, so three is the shortest header row read as the
 # months; fewer is a stray date, not a month row.

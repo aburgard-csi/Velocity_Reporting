@@ -101,7 +101,7 @@ _ALIAS_MAP = {
     "paiditems": PAID_ITEMS,
     "paid": PAID_ITEMS,
     "numberofitemspaid": PAID_ITEMS,
-    # 1840 FNB KY (2026-09-28 extract): Items = Paid Annualized + Returned
+    # 1840 (2026-09-28 extract): Items = Paid Annualized + Returned
     # Annualized on every account (12,919 = 10,379 + 2,540), so these are
     # the item counts under another name.
     "paidannualized": PAID_ITEMS,

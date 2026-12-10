@@ -1,6 +1,6 @@
 """lift_window: the Lift Matrix MM window and whether the data month is inside it (2026-09-15).
 
-One definition for the deck (extract_lift) and the launcher's pre-build check. 1780 USF CU's
+One definition for the deck (extract_lift) and the launcher's pre-build check. 1780's
 window ended Feb 2026 against Aug 2026 data, and nothing stopped its build.
 """
 import datetime as dt

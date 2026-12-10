@@ -54,8 +54,8 @@ section.
 
 MRPC is now **data-driven and client-agnostic**. All numbers live in a per-client JSON
 data sheet; the scripts render every chart and build the whole deck from it — no more
-Marine-hardcoded, per-client manual edits. (The old `Combined Deck/mrpc_charts.py` +
-`swap_mrpc.py` are Marine-hardcoded and retired for new builds.)
+Client 1539-hardcoded, per-client manual edits. (The old `Combined Deck/mrpc_charts.py` +
+`swap_mrpc.py` are client 1539-hardcoded and retired for new builds.)
 
 **Files:**
 - `Inputs/VIP Data/MRPC/<id>-<Name>/<id>_mrpc.json` — the per-client data sheet, resolved
@@ -91,7 +91,7 @@ them to the data sheet so the build stays repeatable — do not edit charts by h
 **Gold + Platinum**; **Business** appears as a *separate* "Enrollments by Month – Business"
 chart and is a **single series (NOT split into Business Gold / Business Platinum)**. Most
 importantly, **not all clients have Business** (and none have a "Business Platinum" tier) —
-Austin does, Marine did not (consumer-only). So: include the Business panel on the
+Client 1075 does, client 1539 did not (consumer-only). So: include the Business panel on the
 Enrollments-by-Month slide **only when the client actually has business enrollments**, and
 keep the tier-mix tile as Personal Gold/Platinum. Read the client's own VIP dashboard
 before deciding — never carry the previous client's tier/business layout over.
@@ -146,6 +146,6 @@ slide → Card Portfolio). Re-run `setup_template.py` only if the base structure
 ## Active enrollments — from the weekly (Aaron, 2026-10-02)
 **Read active figures from the MRPC Enrollment Summary weekly**, not VIP. The VIP sheet's
 `active_enrollments` carries no date or source and matches no current count, while the weekly's
-figures reconcile with each other (Marine FCU 9/27/2026: 2,825 active cardholders, of whom 2,466
+figures reconcile with each other (Client 1539 9/27/2026: 2,825 active cardholders, of whom 2,466
 are past the 90-day trial — 91–180 days plus over 180 days). The slide shows both counts; the VIP
 figure stays in the notes with the reason it is not used.

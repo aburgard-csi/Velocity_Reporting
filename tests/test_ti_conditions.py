@@ -192,7 +192,7 @@ def test_deposit_conditions_light_up_once_the_file_is_attached():
 
 def test_no_recurring_deposit_is_not_a_scoring_condition():
     """Payroll lands in ONE account per member, so at account grain the
-    condition was true of 97.3% of RALLY's base. Same objection that keeps
+    condition was true of 97.3% of client 1100's base. Same objection that keeps
     "only one product relationship" out: a member-level question asked of
     account-level data. The fact stays; the point does not."""
     assert "no_direct_deposit" not in CONDITIONS

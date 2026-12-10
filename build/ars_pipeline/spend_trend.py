@@ -3,7 +3,7 @@
 spend_trend.py — debit spend per cardholder, per card in use and per ARS-eligible account,
 month by month, with a like-for-like comparison of the months both years share.
 
-Aaron, 2026-10-12, on Brooks Bank: the Spend YTD YoY tile read n/a because the workbook's spend
+Aaron, 2026-10-12, on client 1537: the Spend YTD YoY tile read n/a because the workbook's spend
 series starts in February 2025, so January 2025 is missing and the year-to-date windows cannot
 be matched. "How are they trending on spend per cardholder? how are they trending on spend per
 eligible account? Is there a good story we can tell there?" There is, and this module is the
@@ -152,7 +152,7 @@ def _open_csv(zip_path):
     """(member name, csv reader) for the ODD extract in an ODDD zip, or an ODD .csv itself.
 
     The ODD member is chosen by `rpe_env.extract_odd_csv`, as the rest of the build chooses it:
-    several ODDD zips also carry the month's transaction file as a .csv, and 1799 Central Bank's
+    several ODDD zips also carry the month's transaction file as a .csv, and 1799's
     lists it first, so taking the first .csv read the transaction file and stopped the build
     with "no header row with 'Debit?'" (2026-11-23)."""
     path = str(zip_path)

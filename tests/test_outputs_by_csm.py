@@ -17,8 +17,8 @@ import rpe_env as R  # noqa: E402
 @pytest.fixture
 def csm_list(tmp_path, monkeypatch):
     p = tmp_path / R.CSM_LIST_NAME
-    p.write_text("client_id,client_name,csm\n1038,Sugar River,Aaron Burgard\n"
-                 "1200,Guardians,Jordan Berkowitz\n1300,Nobody,\n", encoding="utf-8")
+    p.write_text("client_id,client_name,csm\n1038,Client 1038,Aaron Burgard\n"
+                 "1200,Client 1200,Jordan Berkowitz\n1300,Nobody,\n", encoding="utf-8")
     monkeypatch.setattr(R, "csm_list_file", lambda: p)
     R._csm_cache.clear()
     yield p
@@ -54,25 +54,25 @@ def test_a_cashplease_only_client_takes_the_roster_csm(csm_list, tmp_path, monke
 
 def test_readers_search_every_csm_folder_and_the_root_but_not_archive(tmp_path):
     out = tmp_path / "Outputs"
-    for rel in ("Aaron Burgard/1038-2026.09-ARS-Sugar River ARS Results.pptx",
-                "1038-2026.08-ARS-Sugar River ARS Results.pptx",
-                "Archive/1038 Sugar River/1038-2026.09-ARS-Sugar River ARS Results (superseded 2026-09-14).pptx",
-                "Aaron Burgard/~$1038-2026.09-ARS-Sugar River ARS Results.pptx",
-                "Jordan Berkowitz/1200-2026.09-ARS-Guardians ARS Results.pptx"):
+    for rel in ("Aaron Burgard/1038-2026.09-ARS-Client 1038 ARS Results.pptx",
+                "1038-2026.08-ARS-Client 1038 ARS Results.pptx",
+                "Archive/1038 Client 1038/1038-2026.09-ARS-Client 1038 ARS Results (superseded 2026-09-14).pptx",
+                "Aaron Burgard/~$1038-2026.09-ARS-Client 1038 ARS Results.pptx",
+                "Jordan Berkowitz/1200-2026.09-ARS-Client 1200 ARS Results.pptx"):
         (out / rel).parent.mkdir(parents=True, exist_ok=True)
         (out / rel).write_bytes(b"x")
     got = [p.relative_to(out).as_posix() for p in R.output_decks("1038-*.pptx", root=out)]
-    assert got == ["1038-2026.08-ARS-Sugar River ARS Results.pptx",
-                   "Aaron Burgard/1038-2026.09-ARS-Sugar River ARS Results.pptx"]
+    assert got == ["1038-2026.08-ARS-Client 1038 ARS Results.pptx",
+                   "Aaron Burgard/1038-2026.09-ARS-Client 1038 ARS Results.pptx"]
 
 
 def test_the_delivery_dashboard_sees_a_deck_in_a_csm_folder(tmp_path):
     import deck_status as DS
     out = tmp_path / "Outputs"
     (out / "Aaron Burgard").mkdir(parents=True)
-    (out / "Aaron Burgard" / "1038-2026.09-ARS-Sugar River ARS Results.pptx").write_bytes(b"x")
+    (out / "Aaron Burgard" / "1038-2026.09-ARS-Client 1038 ARS Results.pptx").write_bytes(b"x")
     got = DS.built_deck("1038", "2026.09", str(out))
-    assert got and got["file"] == "1038-2026.09-ARS-Sugar River ARS Results.pptx"
+    assert got and got["file"] == "1038-2026.09-ARS-Client 1038 ARS Results.pptx"
     assert DS.built_deck("1038", "2026.08", str(out)) is None
 
 
@@ -80,10 +80,10 @@ def test_readers_list_each_folder_once_and_match_as_glob_did(tmp_path, monkeypat
     """output_decks reads each folder with one listing (2026-09-17): on the share a stat per entry is a round
     trip. Case folds on Windows as glob's did; a folder named like a deck is not a deck."""
     out = tmp_path / "Outputs"
-    for rel in ("Aaron Burgard/1038-2026.09-ARS-Sugar River ARS Results.pptx",
+    for rel in ("Aaron Burgard/1038-2026.09-ARS-Client 1038 ARS Results.pptx",
                 "Aaron Burgard/1038-2026.09-ars-lower case ARS Results.PPTX",
                 ".hidden/1038-2026.09-ARS-Hidden ARS Results.pptx",
-                "_Archive/1038-2026.09-ARS-Sugar River ARS Results.pptx"):
+                "_Archive/1038-2026.09-ARS-Client 1038 ARS Results.pptx"):
         (out / rel).parent.mkdir(parents=True, exist_ok=True)
         (out / rel).write_bytes(b"x")
     (out / "Aaron Burgard" / "1038-2026.09-ARS-a folder.pptx").mkdir()
@@ -91,7 +91,7 @@ def test_readers_list_each_folder_once_and_match_as_glob_did(tmp_path, monkeypat
     real = os.stat
     monkeypatch.setattr(os, "stat", lambda *a, **kw: calls.append(a[0]) or real(*a, **kw))
     got = [p.relative_to(out).as_posix() for p in R.output_decks("1038-2026.09-ARS*.pptx", root=out)]
-    want = ["Aaron Burgard/1038-2026.09-ARS-Sugar River ARS Results.pptx"]
+    want = ["Aaron Burgard/1038-2026.09-ARS-Client 1038 ARS Results.pptx"]
     if os.name == "nt":
         want.insert(0, "Aaron Burgard/1038-2026.09-ars-lower case ARS Results.PPTX")
     assert sorted(got) == sorted(want)
@@ -106,7 +106,7 @@ def test_a_test_build_is_never_read_as_a_delivered_deck(tmp_path):
     out = tmp_path / "Outputs"
     (out / "Aaron Burgard").mkdir(parents=True)
     (out / R.TEST_BUILDS_DIRNAME).mkdir()
-    (out / "Aaron Burgard" / "1539-2026.09-ARS-Marine FCU ARS Results.pptx").write_bytes(b"x")
-    (out / R.TEST_BUILDS_DIRNAME / "1539-2026.09-ARS-Marine FCU ARS Results - James views.pptx").write_bytes(b"x")
+    (out / "Aaron Burgard" / "1539-2026.09-ARS-Client 1539 ARS Results.pptx").write_bytes(b"x")
+    (out / R.TEST_BUILDS_DIRNAME / "1539-2026.09-ARS-Client 1539 ARS Results - James views.pptx").write_bytes(b"x")
     got = [p.relative_to(out).as_posix() for p in R.output_decks("1539-2026.09-*ARS*.pptx", root=out)]
-    assert got == ["Aaron Burgard/1539-2026.09-ARS-Marine FCU ARS Results.pptx"]
+    assert got == ["Aaron Burgard/1539-2026.09-ARS-Client 1539 ARS Results.pptx"]

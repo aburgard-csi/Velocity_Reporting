@@ -62,8 +62,8 @@ def load_patterns(config_dir: Path, client_config: dict | None = None) -> dict:
         entry["patterns"] = sorted(set(entry["patterns"]) | {str(p).upper() for p in pats})
     spec["categories"] = cats
     # The client's own names: internal transfers, never leakage, never queued. Each configured name
-    # carries its depository spellings (RPE matching fixes, 2026-11-05): "FirstLight FCU" is also
-    # FIRSTLIGHT CU and FIRSTLIGHT FEDERAL CREDIT UNION on a descriptor, the same family the
+    # carries its depository spellings (RPE matching fixes, 2026-11-05): "Brightwater FCU" is also
+    # BRIGHTWATER CU and BRIGHTWATER FEDERAL CREDIT UNION on a descriptor, the same family the
     # competition side generates for a local competitor.
     configured = [str(n).upper().strip() for n in (client_config or {}).get("SelfNames") or []]
     spec["self_names_configured"] = configured
@@ -417,7 +417,7 @@ def classify_strings(cores: pd.Series, spec: dict) -> pd.DataFrame:
     """
     fp = _token_regex(spec.get("false_positives", []))
     inbound = _token_regex(spec.get("inbound_words", []))
-    # the client's own names still clear the whole descriptor: FIRSTLIGHT FCU LOAN PMT is the
+    # the client's own names still clear the whole descriptor: BRIGHTWATER FCU LOAN PMT is the
     # member's own loan, and LOAN PMT beside the name must not survive as an outside lender
     own = _token_regex(spec.get("self_names", []))
     venue = _word_set(spec, "venue_words")
@@ -567,7 +567,7 @@ def _pct(n, d) -> float:
 def blank_description_decline(text: pd.Series, in_base: np.ndarray, what: str) -> str | None:
     """The reason to decline, when the file names nobody, else None.
 
-    1038 Sugar River's file (2026-11) carries a blank description, MCC, location and merchant id
+    1038's file (2026-11) carries a blank description, MCC, location and merchant id
     on all 187,902 rows. Every row went unmatched and the chapter published 0% leakage -- a
     finding of no leakage drawn from a file that cannot show any (RPE matching fixes, 2026-11-05).
     """

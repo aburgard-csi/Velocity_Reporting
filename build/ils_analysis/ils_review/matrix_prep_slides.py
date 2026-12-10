@@ -82,7 +82,7 @@ def _cond(text):
     s = re.sub(r"BETWEEN\s+(-?\d+)\s+AND\s+(-?\d+)", r"\1-\2", s, flags=re.I)
     s = s.replace("IntermediateODLimit", "Scored limit")
     s = re.sub(r"\bACCOUNTS\.", "", s)
-    # a run-together field name ('OutstandingLoanAmount') broke mid-word in the appendix table (Dannemora FCU)
+    # a run-together field name ('OutstandingLoanAmount') broke mid-word in the appendix table (Client 1781)
     s = re.sub(r"\b([A-Z][a-z]+(?:[A-Z][a-z]+){2,})\b", lambda m: re.sub(r"(?<=[a-z])(?=[A-Z])", " ", m.group(1)), s)
     return s
 
@@ -212,7 +212,7 @@ def _small_table(slide, x, y, colw, rows, heads, row_h, fs, aligns=None):
 
 def _end_size(p, fs):
     """Give the paragraph's end mark the table's size. PowerPoint sizes an EMPTY cell (an empty run is ignored) by
-    its end mark, and with none it falls back to the deck's default text size (14 pt): RBFCU's 8 pt override rows with
+    its end mark, and with none it falls back to the deck's default text size (14 pt): Client 1125's 8 pt override rows with
     no Returns or Stop drew at 14 pt and ran under the Trend Settings bar (2026-11-25)."""
     from pptx.oxml.ns import qn
     el = p._p.find(qn("a:endParaRPr"))
@@ -253,7 +253,7 @@ def _fit_overrides(data, colw, note_required=False):
     """(font size, row heights, caveat on the slide) for the overrides table: the largest size whose rows, drawn at
     the height they will really take, leave room under them for the Trend Settings block.
 
-    THE DEFECT THIS FIXES: the panel gave the table a fixed 2.55" whatever its length. RBFCU's personal matrix has 17
+    THE DEFECT THIS FIXES: the panel gave the table a fixed 2.55" whatever its length. Client 1125's personal matrix has 17
     override rows, two of them long enough to wrap ("RDI (33 days) / Deposits (33-days) Non-zero BETWEEN 0.25 AND
     0.50"), so 10 pt rows set at 0.14" grew to ~5.05" in PowerPoint and ran under the Trend Settings bar at 4.75"
     (2026-11-25; validate_deck FAILed the build). Sizes step down to 8 pt; past that the caveat line, which the
@@ -360,7 +360,7 @@ def add_matrix_detail_slides(dk, cfg, S, settings, *, section, fr=None, only=Non
         aligns = [PP_ALIGN.CENTER, PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.CENTER]
         if ovr:
             # A worded return ("minus Outstanding Loan Amount") wrapped in this narrow panel and pushed the last rows
-            # under the Trend Settings bar; widening the column squeezed the rules instead (Dannemora FCU, 2026-11).
+            # under the Trend Settings bar; widening the column squeezed the rules instead (Client 1781, 2026-11).
             # The cell says "note †" and the expression is written out under the trend chips.
             long_rets = [o["ret"] for o in ovr if len(str(o["ret"])) > 9]
             rows = [[o["n"], ("   " if o["sub"] else "") + o["text"],
@@ -368,7 +368,7 @@ def add_matrix_detail_slides(dk, cfg, S, settings, *, section, fr=None, only=Non
             retw = 0.95
             colw = [0.32, rw - 0.32 - retw - 0.5, retw, 0.5]
             # Every row is drawn at the height PowerPoint will give it, at the largest size that leaves the Trend
-            # Settings block its room (_fit_overrides), so a long list cannot grow under the bar (RBFCU, 2026-11-25).
+            # Settings block its room (_fit_overrides), so a long list cannot grow under the bar (client 1125, 2026-11-25).
             fs, hs, keep_note = _fit_overrides([heads] + rows, colw, note_required=bool(long_rets or both))
             budget = PANEL_BOTTOM - OVR_TOP - TREND_GAP - TREND_CHIPS
             if sum(hs) > budget - (TREND_NOTE if keep_note else 0):

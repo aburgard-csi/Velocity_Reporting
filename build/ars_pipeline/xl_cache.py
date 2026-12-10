@@ -3,7 +3,7 @@
 `ws.cell(r, c)` on a read-only worksheet streams the sheet's XML from the top to reach row r, every
 call. The ARS extractors read a workbook cell by cell (label searches, header rows, the Mail Response
 loop), so a 10 MB workbook was parsed again and again: 2.7 million cells and ~19 s for a client whose
-figures sit in a few hundred cells (profiled 2026-10-08, 1038 Sugar River).
+figures sit in a few hundred cells (profiled 2026-10-08, 1038).
 
 `load()` returns the workbook with each sheet read ONCE, on first use, into a list of rows. Everything
 the extractors use is kept: `wb[name]`, `wb.sheetnames`, `ws.cell(r, c).value`, `ws.max_row`,

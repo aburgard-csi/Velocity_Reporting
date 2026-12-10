@@ -1,7 +1,7 @@
 """MRPC Program to Date and Current Program Status (Aaron, 2026-10-02).
 
 Both slides read the MRPC Enrollment Summary weekly. They replaced Card Portfolio and Key
-Metrics, whose VIP figures — Active Enrollments 4,396 and Total Cards Billed 6,729 for Marine
+Metrics, whose VIP figures — Active Enrollments 4,396 and Total Cards Billed 6,729 for client 1539
 FCU — did not reconcile with each other or with any current count. These pin what each figure
 is, that the windows are complete months, that the retired VIP figures survive in the notes
 with the reason, and that a client missing from the weekly is stated rather than zeroed.
@@ -120,7 +120,7 @@ def test_the_charts_draw_at_their_slot_size(tmp_path):
 
 
 def test_a_month_with_no_enrollments_still_counts_toward_the_twelve():
-    """The weekly lists only months that had an enrollment. Capital Bank 1502's last twelve
+    """The weekly lists only months that had an enrollment. 1502's last twelve
     rows ran Jul'25-Aug'26 — fourteen months — and the tile said so."""
     rows = [r for r in month_rows(14) if r["month"] not in ("2026-01", "2026-03")]
     f = SS.figures(weekly(monthly=rows))

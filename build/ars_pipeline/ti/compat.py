@@ -33,7 +33,7 @@ def str_values(s: pd.Series, fn=None) -> pd.Series:
     The loader keeps transaction_type, merchant_key, mcc_code and the other repeated fields as
     categoricals. Under pandas 2 semantics `Categorical.astype(str)` first builds a fixed-width
     numpy string array over EVERY row (4 bytes x the longest value x rows) and only then boxes it:
-    1100 Rally's 46,941,130 rows of merchant_key asked for 8.39 GiB at once and the build stopped
+    1100's 46,941,130 rows of merchant_key asked for 8.39 GiB at once and the build stopped
     with a MemoryError in financial_services (James Gilmore, 2026-11-13, issue #161). Here the
     categories are cast (and `fn` run) once each, a missing value becoming "nan" exactly as
     astype(str) writes it, and every row points at its category's string.

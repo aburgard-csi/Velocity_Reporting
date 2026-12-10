@@ -1,10 +1,10 @@
-"""The first four-program combined deck (1539 Marine FCU, ARS-ICS-MRPC-CP, 2026-09-14)
+"""The first four-program combined deck (1539, ARS-ICS-MRPC-CP, 2026-09-14)
 failed the gate on two things no earlier combined deck could reach:
 
   * its cover listed four products in a box that seats three, and the lines drew over
     the client name beneath them;
-  * its CashPlease source notes named "Marine Federal Credit Union" - the same client the
-    cover calls "Marine FCU" - and the leak checks read that as another client's
+  * its CashPlease source notes named "Client 1539 Federal Credit Union" - the same client the
+    cover calls "Client 1539" - and the leak checks read that as another client's
     provenance, because both names are on the reference list as if they were two clients.
 """
 import os
@@ -71,23 +71,23 @@ def _names_flagged(findings):
 
 
 def test_a_clients_other_name_is_still_its_own(tmp_path):
-    path, prs = _deck(tmp_path, "1539-2026.09-ARS-ICS-MRPC-CP-Marine FCU Results.pptx",
-                      "Marine FCU\nExecutive Review",
-                      "Source — CashPlease Summary weekly, Marine Federal Credit Union tab.")
+    path, prs = _deck(tmp_path, "1539-2026.09-ARS-ICS-MRPC-CP-Client 1539 Results.pptx",
+                      "Client 1539\nExecutive Review",
+                      "Source — CashPlease Summary weekly, Client 1539 Federal Credit Union tab.")
     assert _names_flagged(vd.source_note_findings(path, prs)) == []
 
 
 def test_the_alias_works_in_both_directions(tmp_path):
-    path, prs = _deck(tmp_path, "1539-2026.09-CP-Marine Federal Credit Union CashPlease Module.pptx",
-                      "Marine Federal Credit Union\nCashPlease",
-                      "Source — Marine FCU ARS workbook.")
+    path, prs = _deck(tmp_path, "1539-2026.09-CP-Client 1539 Federal Credit Union CashPlease Module.pptx",
+                      "Client 1539 Federal Credit Union\nCashPlease",
+                      "Source — Client 1539 ARS workbook.")
     assert _names_flagged(vd.source_note_findings(path, prs)) == []
 
 
 def test_a_genuinely_different_client_still_fails(tmp_path):
-    """The alias must not become a hole: True Sky's deck naming Marine is still a leak."""
-    path, prs = _deck(tmp_path, "1676-2026.09-ARS-ICS-True Sky CU Results.pptx",
-                      "True Sky CU\nExecutive Review",
-                      "Source — CashPlease Summary weekly, Marine Federal Credit Union tab.")
+    """The alias must not become a hole: Client 1676's deck naming client 1539 is still a leak."""
+    path, prs = _deck(tmp_path, "1676-2026.09-ARS-ICS-Client 1676 Results.pptx",
+                      "Client 1676\nExecutive Review",
+                      "Source — CashPlease Summary weekly, Client 1539 Federal Credit Union tab.")
     assert _names_flagged(vd.source_note_findings(path, prs)), \
         "a note naming another client must still FAIL"

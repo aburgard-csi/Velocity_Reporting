@@ -93,7 +93,7 @@ def test_a_document_that_is_not_a_review_is_refused():
 
 
 def test_the_client_number_comes_from_the_file_name():
-    assert R.client_from_filename("C:/x/1539-2026.07-ILS-Marine FCU ILS Review.pdf") == "1539"
+    assert R.client_from_filename("C:/x/1539-2026.07-ILS-Client 1539 ILS Review.pdf") == "1539"
     assert R.client_from_filename("report.pdf") is None
 
 

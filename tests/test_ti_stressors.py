@@ -130,7 +130,7 @@ def test_roster_carries_the_raw_values_not_just_the_score(tmp_path):
 
 
 def test_a_condition_true_of_nearly_everyone_is_refused_not_counted(monkeypatch):
-    """RALLY's deposits condition was true of 97.3% of the base and produced
+    """Client 1100's deposits condition was true of 97.3% of the base and produced
     59.9% of the book at 2+ stressors with no score-0 row at all -- a signal
     that cannot separate anyone, wearing the shape of a finding.
 

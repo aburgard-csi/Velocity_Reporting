@@ -122,7 +122,7 @@ def test_both_slides_are_in_the_opt_in_set():
 
 
 def test_one_mailing_is_a_mailing_not_one_mailings():
-    """1549 Wellworth has run exactly ONE mailing, and every view that counted them said
+    """1549 has run exactly ONE mailing, and every view that counted them said
     "1 mailings" — seven FAILs from validate_deck's plural check, on a client whose whole
     program is one drop. build_ars_gen has carried MAILING_W for this since the first deck;
     these views did not."""

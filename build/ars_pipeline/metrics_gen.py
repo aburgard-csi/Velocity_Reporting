@@ -118,7 +118,7 @@ NOW=(_lm.replace(day=28)+datetime.timedelta(days=4)).replace(day=1)-datetime.tim
 M=out={}
 # ---- complete months (Aaron, 2026-09-17) ----
 # "Don't calculate YoY or comparisons on partial months, only use complete months."
-# Marine FCU 1539's 2026.09 extract carried whole August swipes and spend but only 390
+# 1539's 2026.09 extract carried whole August swipes and spend but only 390
 # NSF/OD items (19,451 in July), and the NSF/OD slide reported "-98% Items YoY". Which
 # months are complete is decided ONCE, per measure family, in build/month_complete.py;
 # every activity comparison below reads only the months that family allows:
@@ -151,8 +151,8 @@ def _data_issue(what, detail=""):
 
     A slide cannot be built on a base of nothing, and a traceback says nothing about
     why the base is empty. The cause is in the extract, so the message says what is
-    missing and what the extract carries instead (2026-09-14: 1226 Ellafi writes its
-    status only to Stat Code; 1121 Timberland writes numbers into Prod Desc).
+    missing and what the extract carries instead (2026-09-14: 1226 writes its
+    status only to Stat Code; 1121 writes numbers into Prod Desc).
     """
     raise SystemExit("POSSIBLE DATA ISSUE: %s %s.%s Nothing was computed from it. Check the "
                      "extract with the data team, then rebuild."
@@ -163,7 +163,7 @@ elig=[r for r in data if personal(r) and g(r,f'{LATEST} Elig')=='Yes']
 # eligibility. Counting a past mailing's responders through the `{LATEST} Elig`
 # snapshot is a survivorship filter: it silently drops anyone who responded and has
 # since closed or gone ineligible, and the same mailing then reports a different
-# responder count on different slides. Wellworth 1549 Jun 2026 read 1,077 on the
+# responder count on different slides. 1549 Jun 2026 read 1,077 on the
 # mailing slides (personal + mailed) but 1,026 on Program Reach, Depth of
 # Engagement, Ranking and Sustained — 51 responders short (Aaron, 2026-08-28).
 # Slides 18/19 already used this cohort for exactly this reason; the rest now match.
@@ -191,7 +191,7 @@ def tier(r):
     # into the nearest segment"). The bands are inclusive integer ranges tested against a
     # 3-month MEAN, so without the floor every account whose average landed between two
     # bands -- 5.5, 10.4, 20.2 -- matched none of them and fell through to the '26+'
-    # catch-all at the end of the loop. On 1539 Marine that was 1,381 of the 15,676
+    # catch-all at the end of the loop. On 1539 that was 1,381 of the 15,676
     # accounts in '26+' (8.8%) averaging fewer than 26 swipes: the top tier inflated, the
     # middle tiers short by those same accounts, and the Lift Matrix reads its per-tier
     # values off these buckets. 5.5 swipes is a 5-swipe account.
@@ -230,7 +230,7 @@ M['ranking']=rank  # newest last
 #   NU 5+ rate     = NU respondents / NU recipients
 #   Threshold rate = TH respondents / TH recipients
 # Both used to divide by the whole mailed population, which mixes the two offers into one
-# denominator and understates both — Austin Feb 2026 read NU 2.5% where the NU offer
+# denominator and understates both — client 1075 Feb 2026 read NU 2.5% where the NU offer
 # actually drew 337 of 4,420 (7.6%). The offer a recipient was sent is the '<mon> Mail'
 # value ('NU' or 'TH-10'..'TH-25'); '<mon> Resp' carries what they achieved ('NU 5+' or
 # 'TH-nn' when met, 'NU 1-4' when not). Only the overall Response % spans both groups.
@@ -268,7 +268,7 @@ M['mail_summary_total']=[_tot_sent, _tot_rs,
 # A mailing in the extract's own last month has offers but no measured response: its
 # '<mon> Resp' is filled only once the following month's activity lands. `mature` drops
 # it, which is right for every rate on the deck, but it also left the drop off the
-# Mailing Response Summary entirely — 1549 Wellworth's Aug 2026 mailing was on 9,643
+# Mailing Response Summary entirely — 1549's Aug 2026 mailing was on 9,643
 # accounts and appeared nowhere (Aaron, 2026-09-14: "if the client has a mailing in
 # process but incomplete, list it here"). Offers are counted exactly as the completed
 # rows count them — personal accounts carrying a value. No response figure is produced,
@@ -288,7 +288,7 @@ M['latest_resprate']=round(100*len(resp_latest)/len(mailed_p),1)
 M['latest_tier']=[ [t, sum(1 for r in resp_latest if g(r,f'{latest} Resp')==t)] for t in TIER_ORDER]
 # movement vs prior mailing — the loop below scans every earlier mailing, so no
 # second-to-last mailing is needed. (Was `prior=mature[-2]`, dead but fatal for a
-# client with one mailing, e.g. 1549 Wellworth.)
+# client with one mailing, e.g. 1549.)
 def tier_rank(v): return TIER_ORDER.index(v) if v in TIER_ORDER else -1
 mv=Counter()
 for r in resp_latest:
@@ -357,7 +357,7 @@ def _ask(r, m):
 # (Aaron, 2026-08-28). Each row carries its own post-window length so the caption
 # can state what was actually measured rather than claiming a 3-month window.
 # A response is measured in the month AFTER the offer — the same convention the
-# dot plot uses ("swipes in the month after the latest met-goal offer"). Wellworth
+# dot plot uses ("swipes in the month after the latest met-goal offer"). Client 1549
 # confirms it: 44% of the Jun 2026 responders cleared their ask in June, 100% in
 # July. So the RESPONSE month is mailing+1 and attrition can only show from
 # mailing+2 onward (Aaron, 2026-08-28). Complete months only: a half-loaded final
@@ -462,7 +462,7 @@ M['rege_branch_table']=_bt   # (branch, in, out, no_election, total, pct)
 M['rege_branch_table_total']=[sum(x[1] for x in _bt), sum(x[2] for x in _bt),
                               sum(x[3] for x in _bt), sum(x[4] for x in _bt)]
 # The window ACTUALLY used. J25 falls back to the first activity month when the extract
-# carries fewer than 12, so a short extract's cohort is NOT a full year — Wellworth's is
+# carries fewer than 12, so a short extract's cohort is NOT a full year — client 1549's is
 # Mar-Jul 2026. The heading states this rather than claiming twelve months.
 M['rege_new_window']=[J25.strftime('%b %Y'), J26.strftime('%b %Y'), len(smonths[-12:])]
 # ---- Reg E by vintage (slide 26) ----
@@ -505,7 +505,7 @@ M['take_branch']=tbl  # (branch, cards, elig, pct)
 # Monthly new-card counts by branch: one column for EVERY month the cohort was opened in, J25 through J26,
 # so a row's months add to its Cards. The columns used to be the extract's last 11 ACTIVITY months
 # (smonths[-11:], written for a pull whose table ran Aug25..Jun26) while the cohort is 12 opening months,
-# so its first month had no column: Austin Bank 1075's 2026.11 appendix ran Dec..Oct, the months summed to
+# so its first month had no column: 1075's 2026.11 appendix ran Dec..Oct, the months summed to
 # 6,383 against 6,755 cards, and Nov 2025's 372 were nowhere on the page.
 def _months_between(a,b):
     out=[]; y,m=a.year,a.month
@@ -643,7 +643,7 @@ M['balance']=balrows
 M['bal_resp_med']=round(statistics.median([curbal(r) for r in scored if id(r) in resp_set]))
 M['bal_non_med']=round(statistics.median([curbal(r) for r in scored if id(r) not in resp_set]))
 # ============ STAGE 3: NEW ACCOUNTS / RETENTION / BAYES ============
-# A credit union's checking account is a SHARE DRAFT (1200 Guardians: 'Share Draft',
+# A credit union's checking account is a SHARE DRAFT (1200: 'Share Draft',
 # 'Share Draft Aspire'). Matching 'checking' alone found no new checking accounts
 # there and mean() of nothing crashed the build (2026-09-14).
 CHECKING_WORDS = ('checking', 'share draft')
@@ -665,7 +665,7 @@ M['new_topcheck']=topchk; M['new_topcheck_pct']=round(100*prodc.get(topchk,0)/le
 # OPEN accounts only, like the book it is compared with (open_chk below). newp keeps closed accounts on purpose -
 # new_stillopen_pct above is about them - but a closed account reads as no card and a zero balance (the current-state
 # ODD fields are blank on it), so counting it here made new checking look 11 points worse on debit penetration and
-# thinner on balances than the book (First State Bank 1204, 2026.10: 67.0% over 990 accounts, 119 of them closed or
+# thinner on balances than the book (1204, 2026.10: 67.0% over 990 accounts, 119 of them closed or
 # charged off; 75.9% over the 871 that are open).
 new_chk=[r for r in newp if ischecking(r) and isopen(r)]
 open_chk=[r for r in data if personal(r) and ischecking(r) and isopen(r)]
@@ -693,7 +693,7 @@ open_pers_card=[r for r in data if personal(r) and isopen(r) and hascard(r)]
 def act_rate(pool): return round(100*sum(1 for r in pool if active_jun(r))/len(pool),1)
 new_act=[r for r in new_card if active_jun(r)]; book_act=[r for r in open_pers_card if active_jun(r)]
 if not new_act or not book_act:
-    # 1615 Cape & Coast (2026-09-15): 18,912 personal accounts carry Stat Code '0' and a blank
+    # 1615 (2026-09-15): 18,912 personal accounts carry Stat Code '0' and a blank
     # Stat Desc, so only 720 read as open, and none of their 287 card holders swiped in Aug26.
     # mean() of nothing crashed the build with a StatisticsError that named no cause.
     _notopen=Counter(g(r,'Stat Desc') or "blank description, Stat Code %r" % g(r,'Stat Code')
@@ -775,7 +775,7 @@ for r in allp:
         else: t=(dc-do).days/30.44; ev=1
     if t>=0: recs.append((t,ev))
 # Kaplan-Meier. Was O(event times x records) — two full scans of `recs` per event time,
-# 38.7M generator steps and ~11s on Austin 1075. The at-risk count is just "how many
+# 38.7M generator steps and ~11s on 1075. The at-risk count is just "how many
 # records have tt >= et", which one sort plus a binary search answers, and the deaths per
 # time are one Counter. Same numbers, same order.
 import bisect as _bisect
@@ -880,7 +880,7 @@ if _charts:
         _tot=len(_pairs)+len(_unmapped)
         _cov=(len(_pairs)/_tot) if _tot else 0
         # A low match rate means the two files are numbering different things, not that the
-        # Charts file is missing rows. Texas Bay 1509's ODD branch column holds ids like
+        # Charts file is missing rows. 1509's ODD branch column holds ids like
         # 114413 / 707221 while its Charts file lists 01-10: exactly 2 "matched", and both
         # were coincidences that would have put the wrong branch name against the wrong
         # number. Publish the mapping only when most of the deck's branches resolve.

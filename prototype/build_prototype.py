@@ -2,7 +2,7 @@
 """
 build_prototype.py — a TEST-ONLY prototype of the redesigned Executive Review.
 
-Builds the deck described in docs/STYLE-PROPOSAL-2026-10-02.md from the Marine FCU
+Builds the deck described in docs/STYLE-PROPOSAL-2026-10-02.md from the client 1539
 2026.09 figures already on hand (the launcher's metrics/base/lift packs and the VIP
 sheets), so the look can be judged on real numbers before any builder changes.
 
@@ -150,7 +150,7 @@ def headline(slide, text, dark=False, size=None, w=12.33):
     tb(slide, MARGIN, Y_HEAD, w, 1.1, text, size=size, font=HEAD, color=(WHITE if dark else NAVY),
        anchor=MSO_ANCHOR.TOP, spacing=1.05)
 
-def footer(slide, n, selection="", client="Marine FCU", month="September 2026", dark=False):
+def footer(slide, n, selection="", client="Client 1539", month="September 2026", dark=False):
     col = "#9DB8CC" if dark else TICK
     parts = [p for p in (selection, client, f"Executive Review · {month}") if p]
     tb(slide, MARGIN, Y_FOOT, 10.6, 0.3, "   ·   ".join(parts), size=10, font=BODY, color=col,
@@ -571,10 +571,10 @@ def build(data_dir: Path, out: Path):
     c_paired(cd / "cp.png", cp_labels, cp_cohort, cp_client, span(0, 7)[1], 3.6,
              ["{:.1f}", "{:.1f}%", "${:,.0f}", "${:,.0f}", "{:.2f}%"])
 
-    SRC_ODD = "Source: 1539 Marine FCU ODD extract, pulled 09/04/26 (Aug 2026 data), via the 2026.09 launcher data pack."
-    SRC_WB = "Source: ARS Workbook 1539 — Marine FCU, Executive Financials MM / Actuals MM, data through Aug 2026."
-    SRC_VIP_ICS = "Source: VIP ICS Referral Data dashboard for Marine FCU (1539), pulled 2026-10-01."
-    SRC_VIP_MRPC = "Source: VIP MyRewards Premium Cards dashboards for Marine FCU (1539), pulled 2026-10-01."
+    SRC_ODD = "Source: 1539 Client 1539 ODD extract, pulled 09/04/26 (Aug 2026 data), via the 2026.09 launcher data pack."
+    SRC_WB = "Source: ARS Workbook 1539 — Client 1539, Executive Financials MM / Actuals MM, data through Aug 2026."
+    SRC_VIP_ICS = "Source: VIP ICS Referral Data dashboard for Client 1539 (1539), pulled 2026-10-01."
+    SRC_VIP_MRPC = "Source: VIP MyRewards Premium Cards dashboards for Client 1539 (1539), pulled 2026-10-01."
     SRC_CP = "Source: CashPlease Summary workbook (Bradford Sanders), generated 2026-09-27; figures as shipped in the 2026.09 deck."
 
     # ================================================================ 1 cover
@@ -584,7 +584,7 @@ def build(data_dir: Path, out: Path):
     pic(s, client_logo, MARGIN + (2.9 - lw) / 2, 0.5 + (1.0 - lh) / 2, w=lw)
     tb(s, MARGIN, 2.4, 12, 0.4, "EXECUTIVE REVIEW", size=14, font=KICK, bold=True, color="#9DB8CC")
     tb(s, MARGIN, 2.8, 12, 1.5, "September 2026", size=84, font=HERO, color=WHITE)
-    tb(s, MARGIN, 4.35, 12, 0.7, "Marine FCU", size=32, font=HEAD, color=ORANGE)
+    tb(s, MARGIN, 4.35, 12, 0.7, "Client 1539", size=32, font=HEAD, color=ORANGE)
     x = MARGIN
     for prod in ("Account Revenue Solution®", "Invitation Checking® System", "MyRewards Premium Cards®", "CashPlease®"):
         w = 0.105 * len(prod) + 0.5
@@ -877,11 +877,11 @@ def build(data_dir: Path, out: Path):
     notes(s, SRC_CP)
     s = new()
     kicker_row(s, "CashPlease · Peer comparison", "PTD · SEP 27, 2026")
-    headline(s, "Marine FCU lends 39.6 loans per 1,000 DDAs against a client average of 17.0: "
+    headline(s, "Client 1539 lends 39.6 loans per 1,000 DDAs against a client average of 17.0: "
                 "smaller loans, more paid off, fewer charged off.")
     x, w = span(0, 7)
     pic(s, cd / "cp.png", x, Y_BAND + 0.2, w=w)
-    tb(s, x, Y_BAND + 3.9, w, 0.3, "Marine FCU (large dot) against the all-clients cohort (small dot) on an index where the cohort is 100",
+    tb(s, x, Y_BAND + 3.9, w, 0.3, "Client 1539 (large dot) against the all-clients cohort (small dot) on an index where the cohort is 100",
        size=11, font=BODY, color=TICK)
     x, w = span(7, 5)
     hero_cell(s, x, Y_BAND, w, 2.4, "39.6", "loans per 1,000 DDAs, last 12 months", navy=True, vsize=60,
@@ -915,9 +915,9 @@ def build(data_dir: Path, out: Path):
 
     # ================================================================ 21 MRPC revenue
     s = new()
-    kicker_row(s, "MRPC · Revenue to Marine FCU", "JUN 2025 – MAY 2026")
+    kicker_row(s, "MRPC · Revenue to Client 1539", "JUN 2025 – MAY 2026")
     avg = sum(rev["revenue"]) / len(rev["revenue"])
-    headline(s, f"MRPC pays Marine FCU about ${avg/1e3:.1f}K a month, ${sum(rev['revenue'])/1e3:.1f}K over the "
+    headline(s, f"MRPC pays Client 1539 about ${avg/1e3:.1f}K a month, ${sum(rev['revenue'])/1e3:.1f}K over the "
                 f"twelve months to May, ahead of 2025's ${mr['revenue']['year_2025']/1e3:.1f}K.")
     x, w = span(0, 8)
     pic(s, cd / "mrev.png", x, Y_BAND, w=w)
@@ -932,7 +932,7 @@ def build(data_dir: Path, out: Path):
     # ================================================================ 22 closing
     s = new(dark=True)
     tb(s, MARGIN, 1.4, 12.3, 1.2, "Questions & Discussion", size=60, font=HERO, color=WHITE)
-    tb(s, MARGIN, 2.65, 12.3, 0.5, "Marine FCU  ·  September 2026", size=18, font=HEAD, color=ORANGE)
+    tb(s, MARGIN, 2.65, 12.3, 0.5, "Client 1539  ·  September 2026", size=18, font=HEAD, color=ORANGE)
     x, w = span(7, 5)
     rect(s, x, 4.0, w, 2.2, fill=WHITE, radius=0.12)
     tb(s, x + 0.35, 4.3, w - 0.7, 0.5, "Aaron Burgard", size=24, font=HEAD, color=NAVY)

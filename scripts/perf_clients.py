@@ -35,7 +35,7 @@ import re
 _PERIOD_DIR_RX = re.compile(r"^\d{4}\.\d{2}$")
 _FILE_RX = re.compile(r"^(\d{3,5})-(\d{4}\.\d{2})-(.+)\.xls[xm]?$", re.I)
 # Everything from the first kind marker on is not part of the client's name:
-# "Brooks Bank-DCO v2_2", "First State Bank-MI-Workbook_v2_1_0", "Austin-Invitation Checking ...".
+# "Client 1537-DCO v2_2", "Client 1204-Workbook_v2_1_0", "Client 1075-Invitation Checking ...".
 _KIND_TAIL_RX = re.compile(r"-(?:DCO|MRPCPM|Invitation Checking|Workbook).*$", re.I)
 
 DCO, WORKBOOK, MRPCPM, ICS_WORKBOOK = "DCO", "WORKBOOK", "MRPCPM", "ICS WORKBOOK"

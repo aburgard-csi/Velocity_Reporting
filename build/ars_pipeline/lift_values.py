@@ -35,7 +35,7 @@ THE METHOD
                takes 2-13% (spend: 1-4%) — the tail, not the revenue.
                The open-ended 26 Plus segment is valued on its first TOP_BAND swipes (26-30)
                so it steps like every other segment instead of carrying the whole right tail
-               (Marine: 26 to 455 swipes/month). Distribution still counts every account.
+               (Client 1539: 26 to 455 swipes/month). Distribution still counts every account.
   Distribution each segment's share of EVERY eligible account, NH included, so the eight shares
                add to 100% (Aaron, 2026-09-25: "recalculate the distribution including NH
                accounts"). It was the share of card holders only, with NH at 0% as in the
@@ -494,7 +494,7 @@ def out_name(cid, period, client_name):
 
 
 def write_xlsx(vals, out):
-    """The file emailed to Bradford, in the layout his system loads (CoastLife CU Lift Matrix
+    """The file emailed to Bradford, in the layout his system loads (Client 1705 CU Lift Matrix
     Values.xlsx): Revenue Segmentation (NH + seven segments) and the Monthly Incremental Revenue
     Lift triangle. Nothing else goes in it — method notes live in Sheila and the CHANGELOG."""
     from openpyxl import Workbook
