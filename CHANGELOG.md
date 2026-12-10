@@ -15,6 +15,14 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-10 — ILS not-repaid slides: no "Chart: … Table: …" caption (`build/ils_analysis/ils_review/client_slides.py`)
+
+Summary: The two "Percent of NSF/OD items not repaid" slides in the ILS analysis deck lose the "Chart: … Table: the last 12 complete months." wording under the title. The subtitle now reads "Personal accounts, notices <from> to <to>." No figures change.
+
+- Aaron, 2026-12-10: "look for text like this 'Table: the last 12 complete months.', it's unnecessary".
+- The chart's window stays in the subtitle, because the chart does not state it. The table's months are in its own rows. The speaker notes still say the table covers the last 12 complete months.
+- No other ILS slide carries a "Chart:" or "Table:" caption.
+
 ## 2026-12-10 — Transaction Intelligence: branches are named for clients with a hand-built config entry (`build/ars_pipeline/ti/config.py`)
 
 Summary: Transaction Intelligence and Attrition & Retention slides name a client's branches, rather than "Branch 180", whenever the branch-name dataset knows them. Until now a client with an entry in `ti_clients_config.json` got names only if that entry carried its own, and 12 of its 317 entries did.

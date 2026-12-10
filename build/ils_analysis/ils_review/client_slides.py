@@ -386,9 +386,10 @@ def add_fee_trends(dk, cfg, fr, *, section, progress=None):
         _emit(dk, res, cfg, fr, "zt", "za")
         w0, w1 = res.numbers["window"]
         s = dk.content(f"Percent of NSF/OD items not repaid — {t}",
-                       f"{t} accounts. Chart: notices {w0} to {w1}. Table: the last 12 complete months.",
+                       f"{t} accounts, notices {w0} to {w1}.",
                        section=section, source=_src(cfg, fr, "zt", "za", extra="Chart window ends 60 days before the newest "
-                                                    "notice so each notice has had time to resolve. " + " ".join(res.notes)
+                                                    "notice so each notice has had time to resolve; the table is the last 12 "
+                                                    "complete months. " + " ".join(res.notes)
                                                     + " " + FEE_TABLE_NOTE))
         _picture(s, res, LEFT, BODY_T + 0.05, 5.9, 4.55)
         table(s, res.tables["monthly"], 6.55, BODY_T + 0.05, 6.28, BODY_B - BODY_T - 0.55)
