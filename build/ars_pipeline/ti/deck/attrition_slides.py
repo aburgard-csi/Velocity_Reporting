@@ -189,6 +189,28 @@ def _conditions(names) -> str:
     return ", ".join(str(n) for n in names) if names else "none"
 
 
+# Each stressor in words a reader can check (Daniel Wood on 1100's 2026.11 deck: "define gone quiet
+# and hazard-peak tenure"). The definitions are core/conditions.py's; a label not here is shown as is.
+def _defined(label, t) -> str:
+    from ..monthly_analysis.balance import FLIGHT_RISK_THRESHOLD
+    from ..monthly_analysis.retention import DECLINING_RATIO, DORMANT_ZERO_MONTHS
+    peak = (t.get("attrition_hazard_peak") or [None])[0]
+    words = {
+        "Spend health declining": "card spend falling or stopped",
+        "Deposits leaving": f"${FLIGHT_RISK_THRESHOLD / 1000:,.0f}K+ balance falling",
+        "Gone quiet": f"no card spend for {DORMANT_ZERO_MONTHS} months",
+        "Deposits slowing": f"deposits under {DECLINING_RATIO:.0%} of before",
+        "In the hazard-peak tenure band": (f"open {band_phrase(peak)}, the age closing most often"
+                                           if peak else "open for as long as closing peaks"),
+        "Banking elsewhere": "paying another bank or credit union",
+    }
+    return words.get(str(label), str(label))
+
+
+def _defined_list(names, t) -> str:
+    return "; ".join(_defined(n, t) for n in names) if names else "none"
+
+
 def _stressors_both_bases(h, t) -> str | None:
     odd = t.get("stress_by_count") or []
     txn = t.get("stress_txn_by_count") or []
@@ -197,13 +219,19 @@ def _stressors_both_bases(h, t) -> str | None:
     odd_avail = list(t.get("stress_available") or [])
     txn_avail = list(t.get("stress_txn_available") or [])
     added = [c for c in txn_avail if c not in odd_avail]
+    dropped = [c for c in odd_avail if c not in txn_avail]
     skipped = [c for c in (t.get("stress_txn_skipped") or []) if c and c not in odd_avail]
 
-    head = (f"{n_odd:,} accounts carry 2+ stressors on the ODD alone; "
-            f"{n_txn:,} once banking elsewhere is counted")
-    sub = (f"two bases side by side: the ODD's conditions on "
-           f"{t.get('stress_base') or 'the ODD base'}, and the same plus the transaction "
-           f"file on {t.get('stress_txn_base') or 'the transacting base'}")
+    # The transaction count is not always "the same plus banking elsewhere": on 1100 (2026.11) it
+    # could not read deposits slowing, so it ran lower (12,451 against 24,225) while the headline
+    # said "once banking elsewhere is counted". Say what each column counts.
+    if dropped:
+        head = f"{n_odd:,} accounts carry 2+ stressors on the ODD; {n_txn:,} on the card-file count"
+        sub = ("Both columns count the accounts open at the end of the data. The second adds the card "
+               f"transaction file but cannot read {_conditions(dropped).lower()}, so it can run lower")
+    else:
+        head = f"{n_odd:,} accounts carry 2+ stressors on the ODD; {n_txn:,} once banking elsewhere counts"
+        sub = "Both columns count the accounts open at the end of the data; the second adds the card transaction file"
     slide, top = h["slide"]((head, sub), "Accounts under several stresses")
 
     by_odd = {r[0]: r for r in odd}
@@ -234,8 +262,7 @@ def _stressors_both_bases(h, t) -> str | None:
                       "from the with-transactions 2+"))
     h["rail"](slide, items, top=top)
 
-    note = (f"ODD only counts: {_conditions(odd_avail)}. "
-            f"With transactions adds: {_conditions(added)}.")
+    note = f"Stressors: {_defined_list(odd_avail, t)}. With transactions adds: {_defined_list(added, t)}."
     if skipped:
         note += f" Not available for this client: {_conditions(skipped)}."
     _note(h, slide, note)

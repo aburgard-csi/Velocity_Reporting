@@ -15,6 +15,17 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-10 — Attrition & Retention: each account count says which accounts it is, and the stressor slide says what it counts (`ti/deck/retention_slides.py`, `attrition_inline.py`, `attrition_slides.py`)
+
+Summary: Three Attrition & Retention slides now say in plain words which accounts they count, and the stressor slide no longer claims its second count only adds "banking elsewhere". No figure changes.
+
+Raised by Daniel Wood on client 1100's 2026.11 deck.
+- **Closures by month (slide 4).** "Accounts compared … open on April 30" read as the status Open: the CSM expected about 150k against 186,639. The count is every account with no close date by then, Inactive, Dormant and $0 accounts included. The tile now reads "not closed on <date>" and the footnote says every account not closed counts, whatever its status or balance. Which accounts SHOULD count is a separate question (see `ti/PORTING.md` rule 3).
+- **Attrition by branch and group (slide 5).** The group table's "At risk" (202,367 on 1100) is a 12-month base, every account open at some point in the window, against the slide before's six-month one (186,639). The footnote now names the window.
+- **Accounts under several stresses (slide 22).** The subtitle read "Open at anchor, transacting join" and the footnote listed condition names ("Gone quiet", "In the hazard-peak tenure band") with no meaning. The subtitle and footnote now say what each condition is, with the thresholds read from the code that applies them.
+- **A corrected claim on the same slide.** The headline said the second count was the ODD's "once banking elsewhere is counted". The transaction count cannot read deposits slowing, so on 1100 it ran LOWER (12,451 against 24,225). When the transaction count leaves out a condition the ODD count has, the headline now reads "on the card-file count" and the subtitle names what it leaves out. Why that count cannot read deposits slowing is not changed here.
+- Checked on 1100 (2026.11), redrawn from its pack: 0 FAIL on all three decks, the same REVIEW counts as before (7, 38, 38), and the longer footnotes wrap to two lines inside their boxes. Tests: `tests/test_ti_retention_deck.py`, `tests/test_ti_attrition_review_1798.py`.
+
 ## 2026-12-10 — Transaction Intelligence: branches are named for clients with a hand-built config entry (`build/ars_pipeline/ti/config.py`)
 
 Summary: Transaction Intelligence and Attrition & Retention slides name a client's branches, rather than "Branch 180", whenever the branch-name dataset knows them. Until now a client with an entry in `ti_clients_config.json` got names only if that entry carried its own, and 12 of its 317 entries did.

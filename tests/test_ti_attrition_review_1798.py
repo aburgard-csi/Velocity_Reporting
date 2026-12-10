@@ -185,11 +185,12 @@ def test_one_stressor_slide_shows_both_bases():
     assert title == "Accounts under several stresses"
     assert "908" in head and "20,991" in head
     assert len(head) <= 90, "past 90 characters the frame splits a headline at a clause"
-    assert "Open at anchor" in sub and "transacting join" in sub
+    assert "open at the end of the data" in sub and "anchor" not in sub and "join" not in sub
     assert h.tables[0][0] == ["Stressors", "ODD only", "% of base", "With transactions", "% of base"]
     assert h.tables[0][3][1] == "906" and h.tables[0][3][3] == "19,816"
     notes = " ".join(t for t, _ in h.texts)
-    assert "With transactions adds: Banking elsewhere" in notes
+    assert "With transactions adds: paying another bank or credit union" in notes
+    assert "no card spend for 3 months" in notes and "hazard-peak" not in notes
     _no_empty_tiles(h)
 
 
@@ -308,3 +309,31 @@ def test_ics_chapter_declines_without_ics_accounts(tmp_path, monkeypatch):
     deck = made[-1]
     assert len(deck.slides) == len(deck.declines) == 1
     assert deck.declines[0][0] == "ICS accounts"
+
+
+def test_a_transaction_count_that_loses_a_stressor_does_not_claim_it_only_adds_one():
+    """1100 (2026.11): the transaction column could not read deposits slowing, so it ran lower than the
+    ODD's (12,451 against 24,225) under a headline that said "once banking elsewhere is counted"."""
+    m = dict(M1798, stress_available=M1798["stress_available"] + ["Deposits slowing"],
+             attrition_hazard_peak=["0-6 mo", 9.7])
+    h = _Harness()
+    assert P.concurrent_stressors(h, m) is None
+    (head, sub), _ = h.slides[0]
+    assert "banking elsewhere" not in head and "card-file count" in head and len(head) <= 90
+    assert "cannot read deposits slowing" in sub
+    notes = " ".join(t for t, _ in h.texts)
+    assert "open 0-6 months" in notes and "In the hazard-peak tenure band" not in notes
+
+
+def test_the_group_table_states_its_12_month_base():
+    """1100 (2026.11): 202,367 at risk here against 186,639 compared on the slide before."""
+    h = _Harness()
+    m = dict(M1798, attrition_window=["2025-11", "2026-10"],
+             attrition_by_branch=M1798.get("attrition_by_branch") or [["180", 8.6, 2000, 172]],
+             attrition_by_lens=M1798.get("attrition_by_lens") or [
+                 ["all", "All accounts", 202367, 11048, 5.5, 186314.3, 5.9],
+                 ["responders", "Responders", 21002, 1045, 5.0, 20434.2, 5.1],
+                 ["not_mailed", "Not mailed", 154585, 7747, 5.0, 141182.0, 5.5]])
+    I.attrition_branch_and_group(h, m)
+    notes = " ".join(t for t, _ in h.texts)
+    assert "At risk: every account open at some point from Nov 2025 to Oct 2026" in notes
