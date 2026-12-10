@@ -123,7 +123,7 @@ class Frame:
 
     `za` accounts, `zt` ZTrend rows (one item per row, with `accttype`), `notices` ZTrend
     de-duplicated to one row per account per notice date (what the Scoring Summary counts as a
-    "notice": Achieva's 216,062 distinct account-days against 317,064 item rows in the window),
+    "notice": Client 1544's 216,062 distinct account-days against 317,064 item rows in the window),
     `asof` the data as-of date.
     """
 
@@ -132,7 +132,7 @@ class Frame:
         self.asof = pd.Timestamp(loaded.snapshot).normalize()
         self.default_days = default_days
         za = loaded.zaccounts
-        # A third account type (Northwest Bank's "Private Banking", its own matrix) stays out of the
+        # A third account type (Client 1245's "Private Banking", its own matrix) stays out of the
         # Personal and Business figures, as in the analysis team's notebook (paid vs returned, Scoring
         # Summary, branches), EXCEPT the KPI rollup, which groups by IsPersonal (kpi_rollup, `segment`).
         self.folded = {}
@@ -145,7 +145,7 @@ class Frame:
                 self.folded[str(raw)] = (seg, int(n))
         self.za = za
         self.client_types = ("Personal", "Business")
-        # Charge-off data the extract cannot be trusted with (Dannemora FCU 1781, 2026-11: every account flagged
+        # Charge-off data the extract cannot be trusted with (1781, 2026-11: every account flagged
         # charged off, $2.0B charged off and -$5.3B recovered on a $320M credit union). A program charges off a few
         # percent of its accounts; past half, the flag is a load fault. Charge-off DOLLARS (losses, loss rates,
         # charge-offs against growth) are withheld and said so, never shown as $0 or 0%. The default and fatal-notice
@@ -153,7 +153,7 @@ class Frame:
         # logic"), with the flag stated beside them: on such an extract they are driven by it.
         # The loss rate is the other check (Aaron, 2026-11-17: "4 to 12% would be the loss rate ... a high charge-off
         # client will have maybe 20%"): 365-day charge-off dollars over 365-day collected fees, the whole extract.
-        # Real pulls read 12-17% (Adirondack 1403, Affinity 1568, Northwest 1245); 1781 reads 303,433% ($2.0B against
+        # Real pulls read 12-17% (1403, 1568, 1245); 1781 reads 303,433% ($2.0B against
         # $667K). Past LOSS_RATE_LIMIT, more charged off than every fee collected in the year, the dollars are a load fault.
         self.co_problem = None
         self.co_flag_share = None
@@ -195,7 +195,7 @@ class Frame:
 
     def segment(self, accttype):
         """Accounts in a KPI-rollup segment: the account type, plus any third type whose IsPersonal flag
-        puts it there (Northwest's Private Banking counts with Personal in the rollup)."""
+        puts it there (Client 1245's Private Banking counts with Personal in the rollup)."""
         za = self.za
         if not self.folded:
             return za[za["accttype"] == accttype]
@@ -289,7 +289,7 @@ class Frame:
 
     def scoring_window(self):
         """The Scoring Summary window: 365 days ending 60 days before the as-of date, so every notice
-        has had time to be repaid or not (Achieva: 2025-07-12 to 2026-07-12 for a 2026-09-10 as-of)."""
+        has had time to be repaid or not (Client 1544: 2025-07-12 to 2026-07-12 for a 2026-09-10 as-of)."""
         end = self.asof - pd.Timedelta(days=60)
         return end - pd.Timedelta(days=365), end
 

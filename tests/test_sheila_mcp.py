@@ -131,20 +131,20 @@ def test_the_windows_user_is_read_as_a_csm(monkeypatch):
 
 # ------------------------------------------------------------------ a fake Sheila behind the tools
 CLIENTS = [
-    {"id": "1826", "name": "Air Academy FCU", "csm": "James Gilmore", "programs": ["ARS"], "covered": ["ARS"]},
-    {"id": "1156", "name": "BancFirst", "csm": "James Gilmore", "programs": ["ARS"], "covered": ["ARS"]},
-    {"id": "1615", "name": "Cape & Coast Bank", "csm": "James Gilmore", "programs": ["ARS"], "error": True},
-    {"id": "1453", "name": "Connex CU", "csm": "James Gilmore", "programs": ["ARS"], "decks": ["1453-2026.10-ARS-Connex CU ARS Results.pptx"]},
-    {"id": "1776", "name": "CoastHills CU", "csm": "James Gilmore", "programs": ["ARS"], "decks": ["1776-2026.10-ARS-CoastHills CU ARS Results.pptx"], "ti_decks": ["x"]},
-    {"id": "1798", "name": "FirstLight FCU", "csm": "Jordan Berkowitz", "programs": ["ARS"]},
-    {"id": "1539", "name": "Marine FCU", "csm": "Aaron Burgard", "programs": ["ARS", "ICS"]},
+    {"id": "1826", "name": "Client 1826", "csm": "James Gilmore", "programs": ["ARS"], "covered": ["ARS"]},
+    {"id": "1156", "name": "Client 1156", "csm": "James Gilmore", "programs": ["ARS"], "covered": ["ARS"]},
+    {"id": "1615", "name": "Client 1615", "csm": "James Gilmore", "programs": ["ARS"], "error": True},
+    {"id": "1453", "name": "Client 1453", "csm": "James Gilmore", "programs": ["ARS"], "decks": ["1453-2026.10-ARS-Client 1453 ARS Results.pptx"]},
+    {"id": "1776", "name": "Client 1776", "csm": "James Gilmore", "programs": ["ARS"], "decks": ["1776-2026.10-ARS-Client 1776 ARS Results.pptx"], "ti_decks": ["x"]},
+    {"id": "1798", "name": "Client 1798", "csm": "Jordan Berkowitz", "programs": ["ARS"]},
+    {"id": "1539", "name": "Client 1539", "csm": "Aaron Burgard", "programs": ["ARS", "ICS"]},
 ]
 STATUS = {
     "1826": {"state": "ready", "checks": [{"level": "ok", "text": "fine"}], "builds": {"ars_only": True, "has_ars": True, "base": ["ARS"]}},
     "1156": {"state": "stop", "checks": [{"level": "stop", "text": "ARS workbook: not in Inputs"}],
              "builds": {"ars_only": True, "has_ars": True, "base": ["ARS"]}},
     "1798": {"state": "ask", "period": "2026.10",
-             "checks": [{"level": "ask", "text": "The 2026.10 deck is already in Outputs (1798-2026.10-ARS-FirstLight FCU ARS Results.pptx)."}],
+             "checks": [{"level": "ask", "text": "The 2026.10 deck is already in Outputs (1798-2026.10-ARS-Client 1798 ARS Results.pptx)."}],
              "builds": {"ars_only": True, "has_ars": True, "base": ["ARS"]},
              "ti": {"state": "ready", "checks": []}},
     "1539": {"state": "ready", "period": "2026.10", "checks": [],
@@ -174,21 +174,21 @@ def test_my_month_groups_the_book_and_says_what_to_do_next(fake):
     assert g == {"ready": ["1826"], "blocked": ["1156"], "failed": ["1615"], "in_outputs": ["1453", "1776"],
                  "unchecked": []}
     assert "James Gilmore's book for 2026.10: 5 clients on RPE Decks." in r["answer"]
-    assert "1156 BancFirst (ARS workbook)" in r["answer"], "a blocked client says what blocks it"
+    assert "1156 Client 1156 (ARS workbook)" in r["answer"], "a blocked client says what blocks it"
     assert "build all ready" in r["answer"]
     assert "1798" not in r["answer"], "only the CSM's own book"
 
 
 def test_a_name_that_matches_two_clients_is_asked_about_not_guessed(fake):
-    c, why = core.find_client("fcu")
-    assert c is None and "More than one client matches" in why and "1826 Air Academy FCU" in why
-    assert core.find_client("firstlight")[0]["id"] == "1798"
+    c, why = core.find_client("client")
+    assert c is None and "More than one client matches" in why and "1826 Client 1826" in why
+    assert core.find_client("client 1798")[0]["id"] == "1798"
     assert "not a client Sheila builds for" in core.find_client("9999")[1]
 
 
 def test_a_blocked_client_is_not_built(fake):
     r = actions.build("1156")
-    assert r["answer"].startswith("Not started: 1156 BancFirst can't build yet.")
+    assert r["answer"].startswith("Not started: 1156 Client 1156 can't build yet.")
     assert "ARS workbook: not in Inputs" in r["answer"] and not fake.started
 
 
@@ -219,10 +219,10 @@ def test_a_ti_build_and_a_deck_only_redraw(fake):
 
 
 def test_build_progress_reads_the_launchers_own_lines():
-    c = {"id": "1798", "name": "FirstLight FCU"}
-    running = {"lines": ["  [ok]   1798 FirstLight FCU", "  [..]   Validating the deck  (3 min)"], "done": False,
+    c = {"id": "1798", "name": "Client 1798"}
+    running = {"lines": ["  [ok]   1798 Client 1798", "  [..]   Validating the deck  (3 min)"], "done": False,
                "seconds": 300, "queued": None}
-    assert actions._job_text(c, running) == "1798 FirstLight FCU: building, 5 min so far. Now: Validating the deck  (3 min)."
+    assert actions._job_text(c, running) == "1798 Client 1798: building, 5 min so far. Now: Validating the deck  (3 min)."
     done = {"lines": ["  [ok]   Validation of x.pptx: 0 FAIL, 26 REVIEW"], "done": True, "code": 0, "seconds": 2000,
             "deck": r"M:\Outputs\Jordan Berkowitz\x.pptx"}
     assert "In Outputs: M:\\Outputs\\Jordan Berkowitz\\x.pptx (0 FAIL, 26 REVIEW)." in actions._job_text(c, done)
@@ -237,7 +237,7 @@ def test_build_progress_reads_the_launchers_own_lines():
 def test_the_validators_report_is_read_slide_by_slide(tmp_path, monkeypatch):
     period = tmp_path / "Build Artifacts" / "launcher" / "2026.10" / "1798" / "ti"
     period.mkdir(parents=True)
-    name = "1798-2026.10-TI-ARS-FirstLight FCU Transaction Intelligence.pptx"
+    name = "1798-2026.10-TI-ARS-Client 1798 Transaction Intelligence.pptx"
     (period / name).write_bytes(b"")
     (period / (name + ".validation.txt")).write_text(
         "validate_deck: x\n  0 FAIL, 2 REVIEW\n\n"

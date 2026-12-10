@@ -151,7 +151,7 @@ def c_benchmark(d,out):
     canvas(fig,2400,940,out)
 
 # ---- monthly detail (cohort by opening month) ----
-# EVERY cohort from the program's start (Aaron, 2026-11-03, Cindy's review of KEMBA CU 1195: "Why
+# EVERY cohort from the program's start (Aaron, 2026-11-03, Cindy's review of 1195: "Why
 # show newest accounts (least profitable) instead of onboarded accounts? Started ICS in December of
 # 2022 - can we show all?"). The charts read the workbook's full Monthly Detail tab when the sheet
 # carries it (`monthly_detail_full`), else the newest-twelve window an older sheet has. The first 12

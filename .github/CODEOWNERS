@@ -11,7 +11,6 @@
 /build/              @aburgard-csi
 /validation/         @aburgard-csi
 /templates/          @aburgard-csi
-/clients.md          @aburgard-csi
 /CLAUDE.md           @aburgard-csi
 /.github/            @aburgard-csi
 /scripts/release_launcher.ps1   @aburgard-csi

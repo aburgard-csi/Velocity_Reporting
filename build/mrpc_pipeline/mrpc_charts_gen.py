@@ -133,7 +133,7 @@ def chart_channel(d, out, dims):
     # the same fact:
     #   count is 0, or None with a 0% share  -> the channel genuinely has none
     #   count is None with a NON-ZERO share  -> enrolments exist, VIP would not
-    #                                           surface the number (Marine 1539's
+    #                                           surface the number (1539's
     #                                           Paper bar is too small to trigger
     #                                           a tooltip; 0.04% implies ~3)
     # Both draw a zero-length bar; only the LABEL differs, so the chart never
@@ -171,7 +171,7 @@ def chart_perf(d, out, dims):
     read `new_checking_approx`, a key no client sheet has ever carried, and fell
     back to `enrollments / 0.11` — a guessed 11% penetration. The real counts sit
     in `new_accounts` and the real goal in `goal`, present in every sheet. On
-    Austin 1075 the fabrication drew 1,036 new accounts for a month that actually
+    1075 the fabrication drew 1,036 new accounts for a month that actually
     had 873, and because the goal line was derived from those same invented bars,
     every month's goal was wrong too. There is no fallback now: absent keys raise,
     because a chart that cannot be drawn from the client's data must not be drawn
@@ -296,7 +296,7 @@ def chart_revenue_month(d, out, dims):
     cols=[ORANGE if i==len(m)-1 else NAVY for i in range(len(m))]
     ax.bar(x,v,color=cols,width=0.7)
     # Twelve bars of nearly equal height put twelve "$32.1K" labels side by side at the same height,
-    # and they ran into each other ("$32.1K$32.8K$33.1K", Austin Bank 2026.10). Each label is turned
+    # and they ran into each other ("$32.1K$32.8K$33.1K", client 1075 2026.10). Each label is turned
     # upright above its bar, so it is as wide as one line of text and no wider than its own column:
     # they can never touch. Navy, never the canvas colour (tests/test_chart_colors.py).
     top=max(v)
@@ -368,7 +368,7 @@ SLOT_IN={
     "status":   (6.3, 3.2),
 }
 
-# slot pixel targets (match the Marine MRPC template slot aspect ratios)
+# slot pixel targets (match the client 1539 MRPC template slot aspect ratios)
 DIMS={
     "enroll":   (1980,1133),
     "channel":  (2070,1018),

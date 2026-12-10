@@ -300,5 +300,5 @@ def test_the_dashboard_and_live_review_read_each_program_through_one_module():
     import refresh_performance_dashboard as P
     for name in ("ics_section", "mrpc_section", "cp_section", "complete_trend"):
         assert getattr(P, name) is getattr(peer_data, name)
-    assert peer_data.wb_period("1539-2026.08-Marine FCU-Invitation Checking Workbook v1.7.1.xlsx") == "2026.08"
+    assert peer_data.wb_period("1539-2026.08-Client 1539-Invitation Checking Workbook v1.7.1.xlsx") == "2026.08"
     assert peer_data.complete_trend({"months": ["Jul 26", "Aug 26", "Sep 26"], "referrals": [3, 4, 1], "goal": [5, 5, 5], "partial_last": True})["months"] == ["Jul 26", "Aug 26"]

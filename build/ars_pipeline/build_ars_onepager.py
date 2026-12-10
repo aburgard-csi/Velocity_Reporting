@@ -12,7 +12,7 @@ deck contract (16 pt floor, slide numbers bottom-left, logo bottom-right) which
 would destroy a letter-size portrait layout. Typography matches the reference
 one-pager exactly: Montserrat 23/21/14/9.5/9, Calibri 12/10.5/9.5.
 
-SM-path clients (e.g. 1038 Sugar River) take financials from base_tab_extract;
+SM-path clients (e.g. 1038) take financials from base_tab_extract;
 account profile and Reg E come from the ODD data pack.
 
 Usage:

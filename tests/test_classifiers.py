@@ -3,7 +3,7 @@
 These are four lines of table-driven logic that decide how tens of thousands of
 accounts are bucketed, and they have been wrong in production twice:
 
-  * 2026-08-28 — 1549 Wellworth fills `Stat Code` (O/C/X) and leaves `Stat Desc`
+  * 2026-08-28 — 1549 fills `Stat Code` (O/C/X) and leaves `Stat Desc`
     BLANK on every non-open account. classify_status read only the description,
     so 18,274 of 50,218 rows came back "Other".
   * 2026-07-25 — core lifecycle wording ("Purge at Yearend", "Pending Closeout",
@@ -66,7 +66,7 @@ def test_blank_with_no_code_is_other():
     assert status([""]) == ["Other"]
 
 
-# --- the 1549 Wellworth regression ---------------------------------------
+# --- the 1549 regression ---------------------------------------
 @pytest.mark.parametrize("code,expected", sorted(STAT_CODE_MAP.items()))
 def test_blank_description_resolves_from_code(code, expected):
     assert status([""], [code]) == [expected]
@@ -100,11 +100,11 @@ def test_every_result_is_a_declared_bucket():
 
 # --- Reg E ----------------------------------------------------------------
 @pytest.mark.parametrize("raw,expected", [
-    # Marine wording
+    # Client 1539 wording
     ("Opt-In Accepted", REGE_IN),
     ("Opt-In Declined", REGE_OUT),
     ("No Response Recevied", REGE_DEFAULT),     # the core's own misspelling
-    # Austin wording
+    # Client 1075 wording
     ("Reg E Opt In", REGE_IN),
     ("Reg E Opt Out", REGE_OUT),
     ("Reg E Default", REGE_DEFAULT),

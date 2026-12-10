@@ -1,6 +1,6 @@
 """validate_deck — the figure-identity rule.
 
-Reproduces the 2026-08-28 Wellworth defect in miniature: one measure rendered
+Reproduces the 2026-08-28 client 1549 defect in miniature: one measure rendered
 with two different values on two different slides, where the older rule 7 was
 blind because "responder" was not among its four hardcoded label words and the
 values are not percentages.
@@ -171,7 +171,7 @@ def test_future_month_caption_fails():
 
 
 def test_carried_forward_ics_figure_is_review_not_fail():
-    """CoastLife's ICS section correctly reads an older month than its ARS section.
+    """Client 1705's ICS section correctly reads an older month than its ARS section.
 
     ICS financials are quarterly and carry forward, so an older month is right.
     The check raises it for confirmation; it must not block the ship.
@@ -269,23 +269,23 @@ def test_structural_slides_need_no_source(tmp_path):
     assert vd.source_note_findings(str(tmp_path / "1204-2026.08-ARS-Client.pptx"), prs) == []
 
 
-# --- the CoastLife-defaults defect ---------------------------------------
+# --- the client 1705-defaults defect ---------------------------------------
 def test_note_naming_another_client_fails(tmp_path):
-    """build_ars_gen defaulted ODD_SRC/WB_SRC to CoastLife 1705, so every other
-    client inherited CoastLife's source notes. reference_leak_findings reads
+    """build_ars_gen defaulted ODD_SRC/WB_SRC to 1705, so every other
+    client inherited client 1705's source notes. reference_leak_findings reads
     slide TEXT only, so a leak living in the NOTES was invisible."""
     prs = deck_with_notes([("Monthly Summary — Last 12 Months", ["Chart"],
-                            "Source: client ODD, July 2026 (1705-CoastLife Credit Union-ODD.csv).")])
-    out = vd.source_note_findings(str(tmp_path / "1204-2026.08-ARS-FSB Michigan.pptx"), prs)
-    assert any(f[0] == "FAIL" and "CoastLife" in f[2] for f in out)
+                            "Source: client ODD, July 2026 (1705-Client 1705-ODD.csv).")])
+    out = vd.source_note_findings(str(tmp_path / "1204-2026.08-ARS-Client 1204.pptx"), prs)
+    assert any(f[0] == "FAIL" and "Client 1705" in f[2] for f in out)
 
 
 def test_the_decks_own_client_is_not_a_leak(tmp_path):
-    """CoastLife's OWN deck may name CoastLife in its notes."""
+    """Client 1705's OWN deck may name client 1705 in its notes."""
     prs = deck_with_notes([("Monthly Summary — Last 12 Months", ["Chart"],
-                            "Source: client ODD, July 2026 (1705-CoastLife Credit Union-ODD.csv).")])
+                            "Source: client ODD, July 2026 (1705-Client 1705-ODD.csv).")])
     out = vd.source_note_findings(
-        str(tmp_path / "1705-2026.08-ARS-CoastLife Credit Union ARS Results.pptx"), prs)
+        str(tmp_path / "1705-2026.08-ARS-Client 1705 ARS Results.pptx"), prs)
     assert out == []
 
 
@@ -322,7 +322,7 @@ def write_sidecar(tmp_path, rows, deck_name="1204-2026.08-ARS-Client.pptx"):
 
 
 def test_sidecar_conflict_fails(tmp_path):
-    """The Wellworth shape, now provable rather than inferred."""
+    """The client 1549 shape, now provable rather than inferred."""
     deck = write_sidecar(tmp_path, [
         {"measure": "responders_jun2026", "value": "1,077",
          "slide": "Mailing Response Summary", "note": ""},
@@ -380,13 +380,13 @@ def test_sidecar_rule_is_fail_where_the_inferred_rule_is_review(tmp_path):
 
 
 def test_credit_union_financials_is_not_a_union_financial_leak(tmp_path):
-    """'CoastLife Credit Union financials' contains 'Union Financial' as a raw
+    """'client 1705 financials' contains 'Union Financial' as a raw
     substring. A plain `in` test flagged every credit union's own correct note."""
     prs = deck_with_notes([("ARS Key Takeaways", ["Chart"],
-        "Source: summary of ARS Workbook 1705 — CoastLife Credit Union financials "
-        "+ ODD extract 1705 CoastLife Credit Union, Jul 2026 snapshot.")])
+        "Source: summary of ARS Workbook 1705 — Client 1705 financials "
+        "+ ODD extract 1705 Client 1705, Jul 2026 snapshot.")])
     out = vd.source_note_findings(
-        str(tmp_path / "1705-2026.08-ARS-CoastLife Credit Union ARS Results.pptx"), prs)
+        str(tmp_path / "1705-2026.08-ARS-Client 1705 ARS Results.pptx"), prs)
     assert out == [], f"false positive: {out}"
 
 
@@ -394,7 +394,7 @@ def test_a_real_union_financial_leak_is_still_caught(tmp_path):
     prs = deck_with_notes([("ARS Key Takeaways", ["Chart"],
         "Source: ARS Workbook — Union Financial financials, Jul 2026 snapshot.")])
     out = vd.source_note_findings(
-        str(tmp_path / "1705-2026.08-ARS-CoastLife Credit Union ARS Results.pptx"), prs)
+        str(tmp_path / "1705-2026.08-ARS-Client 1705 ARS Results.pptx"), prs)
     assert out and "Union Financial" in out[0][2]
 
 
@@ -402,27 +402,27 @@ def test_a_real_union_financial_leak_is_still_caught(tmp_path):
 def test_period_pack_is_not_applied_to_an_mrpc_deck(tmp_path):
     """An ODD snapshot says nothing about VIP-sourced MRPC currency.
 
-    Marine 1539's MRPC deck reads "as of August 2026" against a Jul 2026 ODD and
+    1539's MRPC deck reads "as of August 2026" against a Jul 2026 ODD and
     is right to — different data, different cadence. Judging it against the ARS
     pack produced eight FAILs on a correct deck.
     """
     import json
     (tmp_path / "oddd_metrics.json").write_text(json.dumps({"latest_month": "Jul26"}))
-    deck = tmp_path / "1539-2026.08-MRPC-Marine FCU MRPC Results.pptx"
+    deck = tmp_path / "1539-2026.08-MRPC-Client 1539 MRPC Results.pptx"
     assert vd.find_period_pack(str(deck)) is None
 
 
 def test_period_pack_is_not_applied_to_a_combined_deck(tmp_path):
     import json
     (tmp_path / "oddd_metrics.json").write_text(json.dumps({"latest_month": "Jul26"}))
-    deck = tmp_path / "1539-2026.08-ARS-ICS-MRPC-Marine FCU Results.pptx"
+    deck = tmp_path / "1539-2026.08-ARS-ICS-MRPC-Client 1539 Results.pptx"
     assert vd.find_period_pack(str(deck)) is None, "one pack cannot arbitrate three programs"
 
 
 def test_period_pack_is_applied_to_an_ars_only_deck(tmp_path):
     import json
     (tmp_path / "oddd_metrics.json").write_text(json.dumps({"latest_month": "Jul26"}))
-    deck = tmp_path / "1204-2026.08-ARS-FSB Michigan ARS Results.pptx"
+    deck = tmp_path / "1204-2026.08-ARS-Client 1204 ARS Results.pptx"
     assert vd.find_period_pack(str(deck)) == {"latest_month": "Jul26"}
 
 
@@ -504,7 +504,7 @@ def test_footnote_pulled_onto_a_row_of_pills_fails():
               anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER, shape=True)
     _text(s, 0.5, 6.14, 12.0, 0.6,
           ["Cohort: the workbook's all-clients rollup — 96,014 CashPlease loans across all 73 "
-           "tabs, WesBanco Bank included."], [16])
+           "tabs, Client 1632 included."], [16])
     out = vd.text_collision_findings(prs)
     assert out and all(f[0] == "FAIL" for f in out), out
     assert "text drawn over text" in out[0][2]
@@ -700,38 +700,38 @@ def _closing_deck(cover_lines, closing_line, one_frame=True):
 
 def test_the_2026_09_ars_closing_slide_is_caught():
     """Every 2026.09 ARS deck: September cover, "<Client>  •  July 2026" closing slide."""
-    prs = _closing_deck(["Sugar River Bank", "Executive Review  •  September 2026"],
-                        "Sugar River Bank  •  July 2026")
+    prs = _closing_deck(["Client 1038", "Executive Review  •  September 2026"],
+                        "Client 1038  •  July 2026")
     out = vd.closing_month_findings(prs)
     assert len(out) == 1 and out[0][0] == "FAIL" and out[0][1] == 2, out
     assert "July 2026" in out[0][2] and "September 2026" in out[0][2]
 
 
 def test_a_matching_closing_slide_is_clean():
-    prs = _closing_deck(["Sugar River Bank", "Executive Review  •  September 2026"],
-                        "Sugar River Bank  •  September 2026")
+    prs = _closing_deck(["Client 1038", "Executive Review  •  September 2026"],
+                        "Client 1038  •  September 2026")
     assert vd.closing_month_findings(prs) == []
 
 
 def test_the_mrpc_single_line_cover_is_read():
     """MRPC writes the cover as one line: "<client> | Executive Review  •  <month>"."""
-    prs = _closing_deck(["Capital Bank | Executive Review  •  September 2026"],
-                        "Capital Bank  •  September 2026")
+    prs = _closing_deck(["Client 1502 | Executive Review  •  September 2026"],
+                        "Client 1502  •  September 2026")
     assert vd.closing_month_findings(prs) == []
-    prs = _closing_deck(["Capital Bank | Executive Review  •  September 2026"],
-                        "Capital Bank  •  August 2026")
+    prs = _closing_deck(["Client 1502 | Executive Review  •  September 2026"],
+                        "Client 1502  •  August 2026")
     assert [f[0] for f in vd.closing_month_findings(prs)] == ["FAIL"]
 
 
 def test_a_closing_slide_naming_another_client_fails():
-    prs = _closing_deck(["Sugar River Bank", "Executive Review  •  September 2026"],
+    prs = _closing_deck(["Client 1038", "Executive Review  •  September 2026"],
                         "Union Financial  •  September 2026")
     out = vd.closing_month_findings(prs)
     assert any("names 'Union Financial'" in f[2] for f in out), out
 
 
 def test_a_deck_without_a_cover_line_is_not_judged():
-    prs = _closing_deck(["Sugar River Bank"], "Sugar River Bank  •  July 2026")
+    prs = _closing_deck(["Client 1038"], "Client 1038  •  July 2026")
     assert vd.closing_month_findings(prs) == []
 
 

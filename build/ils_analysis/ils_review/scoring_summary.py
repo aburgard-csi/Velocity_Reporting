@@ -13,22 +13,22 @@ documented definitions where they hold and from the hand-built deck where they d
     % FATAL NOTICES (the default basis, "notebook", since 2026-11-30; Aaron: "switch it to % Fatal
     Notices"): a charged-off account's ONE notice nearest its last positive date (the R scripts'
     FATAL2, the not-repaid slides' flag), over all notices in the band. Until then this basis
-    counted every notice on or after that date (the notebook's CURE flag, Tim Barrett's Northwest
+    counted every notice on or after that date (the notebook's CURE flag, Tim Barrett's client 1245
     tables), four to ten times the fatal rate. Fatal notice rates run 2% or less at the highest
     limits and higher at the lower ones. The "deck" and "readme" bases below keep their
     repayment-day default and its "Default Rate" label.
 
     DEFINITIONS (what this implementation does, and where it departs from the README)
         Notice      One account on one notice date. The ZTrend extract has one row per ITEM, and
-                    the deck's "# Notices" counts account-days: Achieva's window holds 317,064
+                    the deck's "# Notices" counts account-days: Client 1544's window holds 317,064
                     item rows and 216,062 account-days, and the deck's bands sum to 216,034.
-        Window      365 days ending 60 days before the data as-of date (Achieva: 2025-07-12 to
+        Window      365 days ending 60 days before the data as-of date (Client 1544: 2025-07-12 to
                     2026-07-12 for a 2026-09-10 as-of), so every notice has had time to be repaid.
         Default     A notice whose account next returned to a positive balance MORE THAN
                     `default_days` after the notice. A notice that never returned positive is
                     excluded from the count, not counted as a default.
                     README says 30 days with never-repaid counted as a default. That gives 40% in
-                    Achieva's first Days On Book band; the hand-built deck prints 10.1%. A scan
+                    Client 1544's first Days On Book band; the hand-built deck prints 10.1%. A scan
                     of the threshold against the deck's tables lands on 39-40 days with
                     never-repaid excluded (every Days On Book band within 0.3 points), so 40 is
                     the default here and `default_basis="readme"` restores the README rule.
@@ -38,7 +38,7 @@ documented definitions where they hold and from the hand-built deck where they d
         Default     Defaulted notices / notices in the band.
           Rate
 
-    PARITY (Achieva 1544, Days On Book, Personal): # Notices and Collected Fees match the deck
+    PARITY (1544, Days On Book, Personal): # Notices and Collected Fees match the deck
     in 11 of 13 bands to the dollar; default rates are within 0.3 points; Losses match to within
     5% in bands 3-5 and are off in the first band (the deck's loss figures come from a charge-off
     table the extract does not carry). Each figure's comparison is written to its sidecar.
@@ -140,7 +140,7 @@ PREDICTORS = (
 
 PREDICTORS_BY_KEY = {p.key: p for p in PREDICTORS}
 
-# The three predictors whose bands on the hand-built (Achieva, Sept. 2026) slides differ from the
+# The three predictors whose bands on the hand-built (Client 1544, Sept. 2026) slides differ from the
 # registry above. Days OD there is days since the account last had a positive balance (the deck's
 # counts match noticedate - Last_Positive_Date, 157,932 notices, exactly), not days to repayment.
 DECK_BANDS = {

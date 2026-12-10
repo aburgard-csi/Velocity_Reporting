@@ -315,7 +315,7 @@ def _eligibility(dk, d, *, section):
     T.band_label(slide, rx, y, rw, "  READ")
     items = []
     per = {r["type"]: r for r in e.rows}
-    # Reg E opt-in is a consumer-account election: Business at 0% is expected, not an opportunity (Dannemora FCU
+    # Reg E opt-in is a consumer-account election: Business at 0% is expected, not an opportunity (Client 1781
     # 1781 read "Business at 0.0% ... the clearest Reg E opportunity"). Compare consumer types only.
     consumer = [r for r in e.rows if r["optin_pct"] is not None and "business" not in str(r["type"]).lower()]
     lowest = min(consumer, key=lambda r: r["optin_pct"], default=None)
@@ -559,7 +559,7 @@ def _limits(dk, d, *, section):
     rw = T.SLIDE_W - rx - X
     T.band_label(slide, rx, y, rw, "  OVERRIDE EFFECTIVENESS")
     rows = []
-    # eight rows: ten two-line rule rows ran past the slide bottom into the caption and the logo (Northwest, 2026-11)
+    # eight rows: ten two-line rule rows ran past the slide bottom into the caption and the logo (Client 1245, 2026-11)
     for r in d.overrides[:8]:
         # The export gives no account type, and the same rule text is configured
         # per type — so the rule id is what distinguishes otherwise identical rows.

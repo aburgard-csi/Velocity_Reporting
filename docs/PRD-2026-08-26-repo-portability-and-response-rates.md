@@ -20,7 +20,7 @@ next safer.
 
 **No version history.** The pipeline exists in at least three places — `build/`
 in Google Drive, the Mac, and stale snapshots (`ARS Build Package.zip` from
-July, `Marine deck build scripts.zip`, compiled `.pyc` files). Nothing indicates
+July, `Client 1539 deck build scripts.zip`, compiled `.pyc` files). Nothing indicates
 which is current. A deliberate behavior reversal on 2026-08-20 is recorded only
 as a comment inside an 80KB source file.
 
@@ -114,7 +114,7 @@ unpack in `build_ars_gen.py`. Add a warning when the NU and TH splits fail to
 reconstitute the mailed population, so an unexpected `Mail` value can't silently
 drop accounts from both denominators. Rewrite the stale comment block.
 
-Rebuild CoastLife 1705 from the ODD and compare against the v3 stopgap figures.
+Rebuild 1705 from the ODD and compare against the v3 stopgap figures.
 Then the remaining eight decks.
 
 ### Phase 4 — skills
@@ -135,7 +135,7 @@ The parsed token is the highest-ranked product present, because VIP expects a
 single value there. Display text after the client name may name both products.
 
 ```
-1705-2026.08-ARS-CoastLife Credit Union ARS & ICS Results v1.pptx
+1705-2026.08-ARS-Client 1705 ARS & ICS Results v1.pptx
  │    │       │   └ display text (not parsed)
  │    │       └ product token — highest-ranked product in the deck
  │    └ period
@@ -152,7 +152,7 @@ decks stay in Drive. Nothing client-identifiable enters the repo.
 
 - TH covers all four threshold strategies — TH-10, TH-15, TH-20, TH-25. Five
   offer levels total including NU.
-- CoastLife v3 is a stopgap, not a reference implementation.
+- Client 1705 v3 is a stopgap, not a reference implementation.
 - The ODD is the source for response rates. The workbook is out.
 - The ODD does carry per-account mailed strategy, so the denominators exist.
 
@@ -171,7 +171,7 @@ Nothing outstanding.
 
 - **`ics_pipeline/data/` and `mrpc_pipeline/data/` held CLIENT DATA** (deleted
   2026-08-29; the store is `Inputs/VIP Data/`), not
-  runtime fixtures assembled from the VIP dashboards — `1549-Wellworth Bank`,
+  runtime fixtures assembled from the VIP dashboards — `1549-Client 1549`,
   `1705_ics.json` and the like,
   correctly gitignored and untracked. They therefore have to resolve through
   `RPE_DATA_ROOT` like every other input, or success criterion 1 is unreachable

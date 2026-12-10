@@ -193,7 +193,7 @@ def _set_run(run, text, size, *, bold=False, color=DARK, font=BODY, italic=False
 
 def expr_text(s):
     """A matrix value that is a SQL expression, in words: '-[ACCOUNTS].[OutstandingLoanAmount]' -> 'minus Outstanding
-    Loan Amount' (Dannemora FCU's loan override printed the raw expression, which wrapped under the next bar)."""
+    Loan Amount' (Client 1781's loan override printed the raw expression, which wrapped under the next bar)."""
     import re
     s = str(s).strip()
     neg = s.startswith("-")

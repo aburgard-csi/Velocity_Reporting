@@ -41,7 +41,7 @@ def test_summit_period_reads_the_current_slide():
 @pytest.mark.parametrize("text,expected", [
     ("Boston, MA  August 31-September 1, 2026", (2026, 8, 31)),
     ("Chicago, IL  September 9-10, 2027", (2027, 9, 9)),
-    ("Austin, TX  May 4, 2028", (2028, 5, 4)),
+    ("Client 1075, TX  May 4, 2028", (2028, 5, 4)),
     ("Boston, MA  August 31 – September 1, 2026", (2026, 8, 31)),
     ("Boston, MA  August 31—September 1, 2026", (2026, 8, 31)),
 ])

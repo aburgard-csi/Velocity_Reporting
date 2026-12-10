@@ -156,7 +156,7 @@ def test_both_extractors_carry_it_into_base_json():
 
 
 def test_a_new_client_with_three_months_is_read(tmp_path):
-    """Texar 1805 (2026-10-26): Jul-Sep, one mailing. The reader wanted five month columns."""
+    """1805 (2026-10-26): Jul-Sep, one mailing. The reader wanted five month columns."""
     p = workbook(tmp_path / "new.xlsx", "Actuals MM", months=MONTHS[:3],
                  rev=[0, 0, 3942.67], cost=[0, -8199, -8207])
     out = A.read(p, mm=True)

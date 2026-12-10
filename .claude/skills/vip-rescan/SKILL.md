@@ -22,8 +22,8 @@ to the tiles, then update the store. `Inputs/VIP Data/` is the ONLY copy (see CL
 3. Read the current store state: `Inputs/VIP Data/README.md` (Currency, last scan),
    `manifest.json`, and one existing `<id>_ics.json` / `<id>_mrpc.json` for the shapes.
 4. Scope: **ICS** 1075 1509 1537 1539 1549 1632 1676 1734 1738. **MRPC** 1075 1218 1437 1477
-   1502 1539. Leave 1658 Truliant (inactive) and 1705 CoastLife (cancelled) as they are.
-   1549 Wellworth has no MRPC. 1437 is marked stopped in `clients.md` but is scanned anyway.
+   1502 1539. Leave 1658 (inactive) and 1705 (cancelled) as they are.
+   1549 has no MRPC. 1437 is marked stopped in `clients.md` but is scanned anyway.
    Re-check `clients.md` and the manifest if the roster has changed.
 
 ## 1. Navigation (works on the 2026-10-27 UI)
@@ -78,7 +78,7 @@ to the tiles, then update the store. `Inputs/VIP Data/` is the ONLY copy (see CL
 
 - ICS: `previous + month-to-date` against the old YTD and PTD tiles. YTD and PTD should
   move by exactly the month-to-date, plus any restatement. Branch Success referrals sum to
-  the MTD tile; the YTD table sums to the YTD tile. 1632 WesBanco has ~220 branches, so its
+  the MTD tile; the YTD table sums to the YTD tile. 1632 has ~220 branches, so its
   lists are top rows only (`partial_list: true`) and do not sum.
 - A closed month that changes is a **restatement by VIP**: record it (old -> new), let the
   PTD and YTD follow, and do not "correct" it.

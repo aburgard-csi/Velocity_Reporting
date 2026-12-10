@@ -35,7 +35,7 @@ otherwise be silent.
 
 1. Double-click **`Generate ILS Program Review.bat`**.
 2. Click **Browse…** next to **Client folder** and pick the client's analysis
-   folder — e.g. `…\UCCU\Analysis\2026-9`.
+   folder — e.g. `…\<client>\Analysis\2026-9`.
    The ZAccounts, ZTrend, Matrix Validation and DBIC files fill in
    automatically, and the log says what it found and what it didn't.
 3. Confirm **Organization reviewed** — the bank or credit union this deck is
@@ -56,14 +56,14 @@ the ZAccounts file unless you set **Save to folder**.
 ## Use it (command line)
 
 ```bash
-python -m ils_review.cli --from-folder "C:\...\UCCU\Analysis\2026-9" --client "Utah Community CU"
+python -m ils_review.cli --from-folder "C:\...\<client>\Analysis\2026-9" --client "Client 1206"
 ```
 
 `--from-folder` finds the four inputs by filename and infers the client from the
 path. Everything is overridable:
 
 ```bash
-python -m ils_review.cli --client "Utah Community CU" --template "ILS Program Analysis - New CSI Format 2026.pptx" --zaccounts 1206_zaccounts_20260826.csv --ztrend 1206_Ztrend_20260826.csv --matrix 1206_MatrixValidation_20260826.txt
+python -m ils_review.cli --client "Client 1206" --template "ILS Program Analysis - New CSI Format 2026.pptx" --zaccounts 1206_zaccounts_20260826.csv --ztrend 1206_Ztrend_20260826.csv --matrix 1206_MatrixValidation_20260826.txt
 ```
 
 Useful flags — `--list-sections` prints the registry, `--dry-run` reports what
@@ -183,9 +183,9 @@ Details that matter:
 
 - **Formatting survives.** PowerPoint splits a paragraph into runs at every
   formatting change, and the name is regularly split across them — the cover
-  stores `['Horizon Bank', '  |  August ', '27', ', 2026']`. The replacement is
+  stores `['Template Bank', '  |  August ', '27', ', 2026']`. The replacement is
   run-aware, so the 40 pt bold name stays 40 pt bold.
-- **Case and possessives** are handled: `HORIZON BANK` and `Horizon Bank's` both
+- **Case and possessives** are handled: `TEMPLATE BANK` and `Template Bank's` both
   convert.
 - **Third parties are left alone.** The industry-update slides mention SunTrust,
   Regions, Equity Bank and others; only the one detected incumbent is replaced.
@@ -204,7 +204,7 @@ Controls: **Check…** next to the organization field previews what will be
 replaced. On the Options tab, *Replace the institution name already in the
 template* turns the pass off, and *Name currently in the template* forces the
 incumbent when a template uses an unusual form. On the command line these are
-`--no-rebrand` and `--template-org "Horizon Bank"`.
+`--no-rebrand` and `--template-org "Template Bank"`.
 
 ## The previous client's data slides are removed
 
@@ -240,7 +240,7 @@ titled slide preserves the running order and tells you what belongs there. A
 blanked slide is marked in its notes and is **not** re-blanked on the next run,
 so content you paste in survives a rebuild.
 
-`keep` is an escape hatch only. On FNB Alaska it left 43 pasted images of
+`keep` is an escape hatch only. On client 1441 it left 43 pasted images of
 another bank's numbers in the deck.
 
 ## Confidentiality notice on the cover
@@ -285,7 +285,7 @@ a line chart renders each blank as a break — 61 days otherwise draws as nine
 disconnected segments that read as erratic data rather than as a closed bank.
 The weekend flags drive the feed-gap check instead.
 
-Skips cleanly when no DBIC file is present (UCCU has none).
+Skips cleanly when no DBIC file is present (<client> has none).
 
 ## Branch classification is automatic
 
@@ -302,7 +302,7 @@ eyeballed once per institution. It is now inferred, in this order:
    flattens every per-branch chart
 4. codes with fewer than 25 open accounts, set aside as operational noise
 
-For Utah Community CU this correctly finds all 27 physical branches, classifies
+For client 1206 this correctly finds all 27 physical branches, classifies
 Online Account Opening and ITM Branch as digital, and holds out Corporate
 (54% of open accounts), Administration, Call Center and 17 more. The
 classification and the largest held-out units are stated on the Data Notes slide.
@@ -310,7 +310,7 @@ classification and the largest held-out units are stated on the Data Notes slide
 **Digital channels count as branches.** Only back-office codes are held out of
 the branch metrics; online, virtual and e-service channels originate and hold
 real accounts, so excluding them understates the portfolio and hides the
-origination channel entirely. For Meritrust, Virtual Banking was the largest
+origination channel entirely. For client 1165, Virtual Banking was the largest
 single originator of 2025 personal accounts (1,865) and Internet Application
 carries the highest deposit intensity ($8,079/account) — neither appeared at all
 while digital was excluded. Pass `--exclude-digital` (or clear the checkbox on
@@ -404,7 +404,7 @@ pip install python-pptx pandas matplotlib
 - No automated test suite. Validation is end-to-end runs against two real client
   extracts with visual QA of the rendered slides, plus smoke, degradation and
   idempotency checks:
-  - **Utah Community CU** (1206) — 41 generated slides in an 83-slide deck.
+  - **Client 1206** — 41 generated slides in an 83-slide deck.
     Exercises branch behaviour, matrix validation, communication strategies, and
     the skip paths (empty `Deposit_Score`, no Deposit Score matrix sections, no
     strategic-refund ranges).
@@ -412,11 +412,11 @@ pip install python-pptx pandas matplotlib
     Deposit Score output analysis and rule logic against a genuinely populated
     score (49,166 scored accounts, 17 enabled rules, 3 account types), including
     alignment variables taken from the rules rather than the defaults.
-  - **First National Bank Alaska** (FNB) — 46 generated slides in a 65-slide
+  - **Client 1441** — 46 generated slides in a 65-slide
     deck. Exercises three account types (`Personal`, `Business`, `Status40`), a
     client with no tier table, a 271-row trending model, the DBIC section, and
     the full stale-data removal: all 23 previous-client slides gone, zero
     residual references.
-  - **First County Bank** (FCB) — 45 generated slides in a 64-slide deck.
+  - **Client 1407** — 45 generated slides in a 64-slide deck.
     Exercises the DBIC section end to end (18 recognised sections, a clean
     integrity check, 44 nightly runs) and mixed-format branch codes.

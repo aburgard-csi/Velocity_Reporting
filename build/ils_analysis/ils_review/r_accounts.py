@@ -48,7 +48,7 @@ def _dep_band(v):
 
 
 def _code_label(s):
-    """The OD status code as a label: numeric codes as whole numbers, text codes (Northwest Bank's
+    """The OD status code as a label: numeric codes as whole numbers, text codes (Client 1245's
     "ACTIVE", "CUST OUT", ...) as written, an empty cell as "Blank"."""
     def one(v):
         if pd.isna(v) or not str(v).strip():
@@ -59,7 +59,7 @@ def _code_label(s):
 
 
 def _eligible_codes(p):
-    """Codes whose accounts mostly CAN overdraft (Achieva's blank, Northwest's "ACTIVE"): the drilldown
+    """Codes whose accounts mostly CAN overdraft (Client 1544's blank, client 1245's "ACTIVE"): the drilldown
     draws the codes that take accounts out of the program, so these are left off the chart."""
     can = _yes(p["CanOverdraft"]) if "CanOverdraft" in p.columns else pd.Series(False, index=p.index)
     share = can.groupby(p["code"]).mean()

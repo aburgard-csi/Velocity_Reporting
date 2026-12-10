@@ -48,7 +48,7 @@ rows) when you must diagnose a new column layout.
    Confirm the exact file before running. A bare CSV path also works.
 
 2. **Run the aggregator.** It uses **pyarrow** to clean the ~285 monthly money columns
-   in C++ (~13x faster). With pyarrow a big client (Austin, 271k rows) runs in ~33s; the
+   in C++ (~13x faster). With pyarrow a big client (Client 1075, 271k rows) runs in ~33s; the
    pure-pandas fallback is ~60s. Install pyarrow if it is absent:
 
    ```bash
@@ -103,8 +103,8 @@ products by enrollment, and a DERIVED block for the Key Metrics slide.
 
 ## Known per-FI variations — flag these, don't silently "fix"
 
-- **Reg E Desc labels vary by core** — Marine sends `Opt-In Accepted / Opt-In Declined /
-  No Response Recevied`; Austin (1075) sends `Reg E Opt In / Opt Out / Default`. The script
+- **Reg E Desc labels vary by core** — client 1539 sends `Opt-In Accepted / Opt-In Declined /
+  No Response Recevied`; 1075 sends `Reg E Opt In / Opt Out / Default`. The script
   classifies by keyword (`classify_rege`) so both map to Accepted/Declined/NoResp — add
   keywords there if a new core uses other wording. Blank Reg E cells are expected on closed
   and business accounts (Reg E doesn't apply) and are excluded, not counted as declines.

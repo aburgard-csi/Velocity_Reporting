@@ -70,7 +70,7 @@ def _make_wb(path, stub=False, variants=False, rollup=False, lift=False):
     ws.append(["", "Mailed: Goal of 15 swipes", 648])
     ws.append(["", "Swipes: 15+", 40])
     ws.append(["", "Cumulative Profit:", 500, 1200])
-    # REAL shape (CoastHills Apr 2025): the monthly series runs left to
+    # REAL shape (client 1776, Apr 2025): the monthly series runs left to
     # right, then Annualized and To Date sit under LABELLED columns past
     # column J -- exactly where the old max_col=10 window stopped looking.
     ws.append(["Financial Summary"] + [None] * 11 + ["Annualized", "To Date"])
@@ -116,7 +116,7 @@ def _make_wb(path, stub=False, variants=False, rollup=False, lift=False):
         ws.append(["", "Total Revenue:", 500, 300, None, None, None, None,
                    None, None, None, None, 3200, 800])
 
-        # REAL shape (CoastHills): a Summary section, then one section per
+        # REAL shape (client 1776): a Summary section, then one section per
         # wave, each with its own month header row and a Total Incremental
         # Income row. Wave rows sum to Summary; Summary sums to the P&L.
         months = [datetime.date(2026, 1, 1), datetime.date(2026, 2, 1),
@@ -415,7 +415,7 @@ def test_hero_declines_when_a_workbook_was_found_but_gave_no_profit():
     sys.path.insert(0, str(HERE))
     from test_ti_deck_layout import _build_fixture, _wave3_metrics
     mm = _wave3_metrics()
-    mm["wb_found"] = "1217-2026.08-Pioneer FCU-Workbook_v2_1_0.xlsx"
+    mm["wb_found"] = "1217-2026.08-Client 1217-Workbook_v2_1_0.xlsx"
     d = _build_fixture(mm)
     text = d.storyboard.read_text(encoding="utf-8")
     rendered, _, gaps = text.partition("Not rendered")
@@ -506,14 +506,14 @@ def test_lift_matrix_slide_skips_and_names_the_workbook():
     sys.path.insert(0, str(HERE))
     from test_ti_deck_layout import _build_fixture, _wave3_metrics
     mm = _wave3_metrics()
-    mm["wb_found"] = "1217-2026.08-Pioneer FCU-Workbook_v2_1_0.xlsx"
+    mm["wb_found"] = "1217-2026.08-Client 1217-Workbook_v2_1_0.xlsx"
     d = _build_fixture(mm)
     gaps = d.storyboard.read_text(encoding="utf-8").partition("Not rendered")[2]
     assert "What an account earns as it climbs" in gaps
 
 
 def test_a_tab_with_no_life_to_date_figures_leaves_the_economics_unset(tmp_path):
-    """1075 Austin Bank's SM workbook carries an Executive Financials MM shell: it read as "$0 of program
+    """1075's SM workbook carries an Executive Financials MM shell: it read as "$0 of program
     profit in 1 months" (2026-10-28). The figures are stated as missing, never printed as zero."""
     import openpyxl
     wb = openpyxl.Workbook()
@@ -526,7 +526,7 @@ def test_a_tab_with_no_life_to_date_figures_leaves_the_economics_unset(tmp_path)
     ws.append(["", 1, "Total Incremental Revenue", 0, 0, 0, 0])
     ws.append(["", 6, "Total Costs", 0, 0, 0, 0])
     ws.append(["", 7, "Incremental Profit", 0, 0, 0, 0])
-    path = tmp_path / "1075-2026.10-Austin-Workbook_v2_1_0.xlsx"
+    path = tmp_path / "1075-2026.10-Client 1075-Workbook_v2_1_0.xlsx"
     wb.save(path)
     warnings = []
     out = workbook.read(path, warnings.append)

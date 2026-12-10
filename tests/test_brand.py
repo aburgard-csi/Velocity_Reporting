@@ -127,7 +127,7 @@ from brand import usd_compact
 @_pytest.mark.parametrize("value,expected", [
     (1_240_000, "$1.24M"),
     (1_000_000, "$1.00M"),
-    (829_523,   "$830K"),      # True Sky's Present Value — the figure that prompted this
+    (829_523,   "$830K"),      # Client 1676's Present Value — the figure that prompted this
     (830_000,   "$830K"),
     (53_868,    "$54K"),
     (1_000,     "$1K"),
@@ -185,7 +185,7 @@ def test_every_builder_uses_the_shared_formatter():
 
 # ---------------------------------------------------------------- bar labels (2026-10-26)
 def test_bar_labels_stay_full_when_they_fit_and_shorten_all_alike_when_one_would_not():
-    """KEMBA CU's composition chart: twelve five-digit totals 0.74 in apart ran together."""
+    """Client 1195's composition chart: twelve five-digit totals 0.74 in apart ran together."""
     vals = [12260, 12118, 12558, 10845, 8708, 6937, 4587, 3002, 4052, 3241, 980, 483]
     wide = brand.bar_labels(vals, slot_in=2.0, pt=16)
     assert wide[:3] == ["$12,260", "$12,118", "$12,558"]

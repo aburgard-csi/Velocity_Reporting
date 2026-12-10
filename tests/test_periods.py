@@ -146,7 +146,7 @@ def test_reporting_month_env_overrides_everything(monkeypatch):
 
 @pytest.mark.parametrize("label", ["Marshall\n74", "Decatur\n12", "Augusta\n12", "Mayfield\n26", "Junction\n5"])
 def test_a_branch_name_is_not_a_month(label):
-    """A word is a month only when it IS one: "Marshall" read as March, and Leading Edge CU's
+    """A word is a month only when it IS one: "Marshall" read as March, and client 1745's
     branch label stopped the build through the month-axis guard (Aaron, 2026-09-17)."""
     assert parse_month(label) is None
 

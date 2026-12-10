@@ -191,8 +191,8 @@ Berkowitz `JBerkowitz\OD Data Dumps`. **Each CSM names month folders differently
 that reads them; a folder it cannot read (`Archive`, `2025`) is not a month and is
 skipped. **Every client's files are copied — ODD extracts, DCOs and workbooks alike, for
 all five CSMs' books, not only roster clients** — except the clients `clients.md` marks
-as stopped (`read_roster`'s skipped rows: 1437 Canandaigua, 1174 PointBank, 1658
-Truliant), whose files the data team keeps landing. `clients.md` still decides what gets
+as stopped (`read_roster`'s skipped rows: 1437, 1174, 1658
+Client 1658), whose files the data team keeps landing. `clients.md` still decides what gets
 BUILT; the copy only decides what is on hand. If `clients.md` cannot be read the copy
 falls back to roster clients only, which copies nothing rather than everything. If two
 CSM folders hold the same client and month (a handover), the more recent write is
@@ -205,11 +205,11 @@ the share for that client.** The watch scans two months and the local copy carri
 period in its name, so once this month's extract is in `Inputs/` last month's at source
 "differs" from it forever — copying it back would be the stale-ODD failure in its
 purest form. `copy_plan` is where that rule lives, and `tests/test_watch_sources.py`
-pins it. A client `clients.md` marks as stopped (1437 Canandaigua, ended) gets nothing
+pins it. A client `clients.md` marks as stopped (1437, ended) gets nothing
 copied at all — no extract, DCO or workbook — even though the data team keeps landing its
 files.
 
-**The share refuses some zipped extracts, silently (2026-10-13, 1815 FedChoice).** The log
+**The share refuses some zipped extracts, silently (2026-10-13, 1815).** The log
 read `1815_ODDD.zip FAILED: size mismatch after copy (13838993 vs 13410387)` on 10-07, 10-08
 and 10-13 while `Inputs/ODDD/1815_ODDD.zip` stayed September's (13.8 MB; October's is 13.4 MB).
 Probed by hand: a `.part` file, a plain zip and both raw CSVs written to `Inputs/ODDD` survive;
@@ -229,7 +229,7 @@ source, so the next morning's "differs" is left alone by the changed-on-purpose 
 copy modified after the landing is a deliberate change, not a re-landing — a workbook
 opened and saved in Excel so its formulas carry values, which is what the extractors
 read. The first copy run clobbered 1539's recalculated 2026.08 workbook with the
-share's never-evaluated original and every ARS figure for Marine FCU read 0
+share's never-evaluated original and every ARS figure for client 1539 read 0
 (2026-09-08; recovered by recalculating in Excel). **A landed workbook can arrive with
 its formulas unevaluated**: openpyxl then reads the template defaults (1 month, 0
 mailings, $0). `build/ars_pipeline/base_guard.py` is the one definition of that
@@ -409,7 +409,7 @@ with 0 CPU and 0 handles, or one from yesterday, by hand.
   Small files first (`_copy_order`): every DCO, workbook and analysis before any extract, extracts
   smallest first, so a cut-short run never leaves a workbook waiting behind an extract.
 - **An extract the share refuses as a zip is re-landed as its ODD member alone** (2026-10-13, 1815
-  FedChoice): a security agent on the share deletes a zipped extract that carries the data team's
+  Client 1815): a security agent on the share deletes a zipped extract that carries the data team's
   monthly transaction file the instant it is written, under any name, with no error — the copy
   "succeeded", the `.part` was gone, and three mornings logged "size mismatch after copy" while
   Inputs kept September's extract. The raw CSVs and a zip of the ODD member alone are held.

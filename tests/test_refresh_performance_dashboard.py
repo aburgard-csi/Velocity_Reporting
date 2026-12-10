@@ -30,31 +30,31 @@ def test_main_defaults_to_the_calendar_month_not_the_newest_workbook():
 
 def test_newest_ars_workbook_is_still_readable():
     names = [
-        "1038-2026.08-Sugar River-Workbook_v2_1_0.xlsx",
-        "1075-2026.09-Austin-Workbook_v2_1_0.xlsx",
-        "1509-2026.09-Texas Bay-Invitation Checking Workbook v1.7.1.xlsx",   # ICS, ignored
-        "1075-2026.10-Austin-DCO v2_2.xlsx",                                  # not a workbook
-        "~$1204-2026.11-First State Bank-MI-Workbook_v2_1_0.xlsx",            # lock file
+        "1038-2026.08-Client 1038-Workbook_v2_1_0.xlsx",
+        "1075-2026.09-Client 1075-Workbook_v2_1_0.xlsx",
+        "1509-2026.09-Client 1509-Invitation Checking Workbook v1.7.1.xlsx",   # ICS, ignored
+        "1075-2026.10-Client 1075-DCO v2_2.xlsx",                                  # not a workbook
+        "~$1204-2026.11-Client 1204-Workbook_v2_1_0.xlsx",            # lock file
     ]
     assert P.derive_period("unused", names) == "2026.09"
 
 
 def test_no_workbooks_means_no_period():
-    assert P.derive_period("unused", ["1075-2026.08-Austin-DCO v2_2.xlsx"]) is None
+    assert P.derive_period("unused", ["1075-2026.08-Client 1075-DCO v2_2.xlsx"]) is None
 
 
 # ------------------------------------------------------------------ roster
 ROSTER = """
 ## Active clients
-| 1038 | Sugar River Bank | SM | yes | — | — | ARS |
+| 1038 | Client 1038 | SM | yes | — | — | ARS |
 
 ### CashPlease roster — BUILD ONLY THESE
 
 | ID | Client | CSM | Build | Loans | Ships as | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1131 | People's Bank AL | Aaron Burgard | yes | 10,507 | standalone module | |
-| 1658 | Truliant FCU | Aaron Burgard | **no** | 8,296 | — | cancelled |
-| 1734 | Altamaha Bank and Trust Company | | yes | 646 | ICS-CP | |
+| 1131 | Client 1131 | Aaron Burgard | yes | 10,507 | standalone module | |
+| 1658 | Client 1658 | Aaron Burgard | **no** | 8,296 | — | cancelled |
+| 1734 | Client 1734 | | yes | 646 | ICS-CP | |
 
 ## Something else
 | 9999 | Not a CashPlease client | | yes | | | |
@@ -70,8 +70,8 @@ def _roster_file(tmp_path, text):
 def test_cashplease_roster_reads_build_yes_rows_only(tmp_path):
     """Build is found by header, not position: the CSM column sits where Build used to."""
     assert P.cashplease_roster(_roster_file(tmp_path, ROSTER)) == {
-        "1131": {"name": "People's Bank AL", "csm": "Aaron Burgard"},
-        "1734": {"name": "Altamaha Bank and Trust Company", "csm": None}}
+        "1131": {"name": "Client 1131", "csm": "Aaron Burgard"},
+        "1734": {"name": "Client 1734", "csm": None}}
 
 
 def test_cashplease_roster_absent_is_empty(tmp_path):
@@ -123,30 +123,30 @@ def test_mark_published_records_the_built_hash(tmp_path, monkeypatch, capsys):
 
 # ------------------------------------------------------------------ newest per client
 NAMES = [
-    "1038-2026.08-Sugar River-Workbook_v2_1_0.xlsx",
-    "1038-2026.09-Sugar River-Workbook_v2_1_0.xlsx",
-    "1075-2026.08-Austin-Workbook_v2_1_0.xlsx",                       # no September yet
-    "1075-2026.08-Austin-Invitation Checking Workbook v1.7.1.xlsx",   # ICS, never ARS
-    "1075-2026.10-Austin-Workbook_v2_1_0.xlsx",                       # a month AHEAD of the cycle
-    "~$1075-2026.09-Austin-Workbook_v2_1_0.xlsx",
+    "1038-2026.08-Client 1038-Workbook_v2_1_0.xlsx",
+    "1038-2026.09-Client 1038-Workbook_v2_1_0.xlsx",
+    "1075-2026.08-Client 1075-Workbook_v2_1_0.xlsx",                       # no September yet
+    "1075-2026.08-Client 1075-Invitation Checking Workbook v1.7.1.xlsx",   # ICS, never ARS
+    "1075-2026.10-Client 1075-Workbook_v2_1_0.xlsx",                       # a month AHEAD of the cycle
+    "~$1075-2026.09-Client 1075-Workbook_v2_1_0.xlsx",
 ]
 
 
 def test_workbook_is_the_clients_newest_at_or_before_the_cycle():
-    assert P.pick_workbook(NAMES, "1038", "2026.09") == ("2026.09", "1038-2026.09-Sugar River-Workbook_v2_1_0.xlsx")
-    assert P.pick_workbook(NAMES, "1075", "2026.09") == ("2026.08", "1075-2026.08-Austin-Workbook_v2_1_0.xlsx")
+    assert P.pick_workbook(NAMES, "1038", "2026.09") == ("2026.09", "1038-2026.09-Client 1038-Workbook_v2_1_0.xlsx")
+    assert P.pick_workbook(NAMES, "1075", "2026.09") == ("2026.08", "1075-2026.08-Client 1075-Workbook_v2_1_0.xlsx")
     assert P.pick_workbook(NAMES, "1204", "2026.09") == (None, None)
 
 
 def test_sidecar_and_deck_follow_the_same_rule():
-    sc = ["1038-2026.07-ARS-Sugar River Bank ARS Results.pptx.figures.json",
-          "1038-2026.08-ARS-Sugar River Bank ARS Results.pptx.figures.json",
-          "1038-2026.08-ARS-ICS-Sugar River Bank Results.pptx.figures.json"]   # combined: not ARS-only
-    assert P.pick_sidecar(sc, "1038", "2026.09")[1] == "1038-2026.08-ARS-Sugar River Bank ARS Results.pptx.figures.json"
-    decks = ["1539-2026.07-ARS-ICS-MRPC-Marine FCU Results.pptx",
-             "1539-2026.08-ARS-ICS-MRPC-Marine FCU Results.pptx",
-             "1539-2026.08-CP-Marine Federal Credit Union CashPlease Module.pptx",
-             "~$1539-2026.09-ARS-Marine FCU ARS Results.pptx"]
+    sc = ["1038-2026.07-ARS-Client 1038 ARS Results.pptx.figures.json",
+          "1038-2026.08-ARS-Client 1038 ARS Results.pptx.figures.json",
+          "1038-2026.08-ARS-ICS-Client 1038 Results.pptx.figures.json"]   # combined: not ARS-only
+    assert P.pick_sidecar(sc, "1038", "2026.09")[1] == "1038-2026.08-ARS-Client 1038 ARS Results.pptx.figures.json"
+    decks = ["1539-2026.07-ARS-ICS-MRPC-Client 1539 Results.pptx",
+             "1539-2026.08-ARS-ICS-MRPC-Client 1539 Results.pptx",
+             "1539-2026.08-CP-Client 1539 Federal Credit Union CashPlease Module.pptx",
+             "~$1539-2026.09-ARS-Client 1539 ARS Results.pptx"]
     assert P.newest_deck_period(decks, "1539", "2026.09") == "2026.08"
     assert P.newest_deck_period(decks, "1539", "2026.07") == "2026.07"
     assert P.newest_deck_period([], "1539", "2026.09") is None
@@ -329,7 +329,7 @@ def _share(tmp_path, files):
 
 
 def test_csm_is_the_account_manager_folder_the_reports_land_in(tmp_path):
-    root = _share(tmp_path, ["2026.09/Aaron Burgard/1204-2026.09-First State Bank-DCO.xlsx",
+    root = _share(tmp_path, ["2026.09/Aaron Burgard/1204-2026.09-Client 1204-DCO.xlsx",
                              "2026.09/Daniel Wood/1095-2026.09-Workbook.xlsx",
                              "2026.09/Daniel Wood/readme.txt",
                              "OIS Pricing Reports/2010.02/9999-old.xlsx"])
@@ -403,8 +403,8 @@ def test_the_client_csm_list_outranks_the_share_and_a_disagreement_is_logged(tmp
 
 def test_csm_list_reads_the_file_and_skips_blank_rows(tmp_path):
     f = tmp_path / "Client CSM List.csv"
-    f.write_text("﻿client_id,client_name,csm,csm_source\n1811, Dutch Point ,Max Willett,x\n"
-                 "1816,Beginnings CU,,\n,no id,Aaron Burgard,\n", encoding="utf-8")
+    f.write_text("﻿client_id,client_name,csm,csm_source\n1811, Client 1811 ,Max Willett,x\n"
+                 "1816,Client 1816,,\n,no id,Aaron Burgard,\n", encoding="utf-8")
     assert P.csm_list(f) == {"1811": "Max Willett"}
     assert P.csm_list(tmp_path / "missing.csv") == {}
 
@@ -419,21 +419,21 @@ def test_settings_csm_reads_the_record_and_is_none_without_one(tmp_path, monkeyp
 
 # ------------------------------------------------------------------ every current client
 def test_page_lists_current_clients_beyond_the_roster_but_not_stopped_ones(tmp_path, monkeypatch):
-    root = _share(tmp_path, ["2026.09/Daniel Wood/1095-2026.09-Landmark Bank-DCO.xlsx",
-                             "2026.09/Daniel Wood/1095-2026.09-Landmark Bank-Workbook_v2.xlsx",
-                             "2026.09/Aaron Burgard/1204-2026.09-First State Bank-MI-DCO.xlsx",
-                             "2026.09/Aaron Burgard/1437-2026.09-Canandaigua-DCO.xlsx",
-                             "2026.09/Gregg Miller/1147-2026.09-Sutton-DCO.xlsx",
-                             "2026.09/Gregg Miller/1156-2026.09-BancFirst-DCO.xlsx"])
+    root = _share(tmp_path, ["2026.09/Daniel Wood/1095-2026.09-Client 1095-DCO.xlsx",
+                             "2026.09/Daniel Wood/1095-2026.09-Client 1095-Workbook_v2.xlsx",
+                             "2026.09/Aaron Burgard/1204-2026.09-Client 1204-DCO.xlsx",
+                             "2026.09/Aaron Burgard/1437-2026.09-Client 1437-DCO.xlsx",
+                             "2026.09/Gregg Miller/1147-2026.09-Client 1147-DCO.xlsx",
+                             "2026.09/Gregg Miller/1156-2026.09-Client 1156-DCO.xlsx"])
     work = tmp_path / "work"
     work.mkdir()
     packs = tmp_path / "cp"
     packs.mkdir()
     (packs / "1147_cashplease.json").write_text("{}")
     monkeypatch.setattr(P, "roster_clients", lambda: {"1204": {
-        "id": "1204", "name": "First State Bank - Michigan", "path": "MM", "programs": [],
+        "id": "1204", "name": "Client 1204", "path": "MM", "programs": [],
         "roster_programs": ["ARS"]}})
-    monkeypatch.setattr(P, "read_roster", lambda path: ([], [("1437", "Canandaigua National Bank", "cancelled / ending")]))
+    monkeypatch.setattr(P, "read_roster", lambda path=None: ([], [("1437", "Client 1437", "cancelled / ending")]))
     monkeypatch.setattr(P, "reports_share", lambda: root)
 
     def no_sheet(cid, program):
@@ -445,17 +445,17 @@ def test_page_lists_current_clients_beyond_the_roster_but_not_stopped_ones(tmp_p
     assert folder == "2026.09"
     assert sorted(clients) == ["1095", "1147", "1156", "1204"], "1437 is stopped in clients.md"
     assert clients["1204"]["programs_from"] == "clients.md" and clients["1204"]["roster_programs"] == ["ARS"]
-    assert clients["1095"] == {"id": "1095", "name": "Landmark Bank", "path": None, "programs": [],
+    assert clients["1095"] == {"id": "1095", "name": "Client 1095", "path": None, "programs": [],
                                "roster_programs": ["ARS"], "programs_from": "data",
                                "share_kinds": ["DCO", "WORKBOOK"]}
     assert clients["1147"]["roster_programs"] == ["CP"]
     assert clients["1156"]["roster_programs"] == [], "a DCO alone implies no program"
 
     # Last month's workbook in Inputs keeps an inferred client on ARS, the way a roster
-    # client without this month's workbook (1075 Austin Bank) shows last month's, tagged.
+    # client without this month's workbook (1075) shows last month's, tagged.
     # One that ended long ago does not come back.
     clients, _ = P.page_clients("2026.09", work, weekly, packs, log=_quiet, workbook_names=[
-        "1147-2026.08-Sutton-Workbook_v2_1_0.xlsx", "1156-2026.03-BancFirst-Workbook_v2_1_0.xlsx"])
+        "1147-2026.08-Client 1147-Workbook_v2_1_0.xlsx", "1156-2026.03-Client 1156-Workbook_v2_1_0.xlsx"])
     assert clients["1147"]["roster_programs"] == ["ARS", "CP"]
     assert clients["1156"]["roster_programs"] == [], "a workbook six months old is not a current ARS client"
 
@@ -468,8 +468,8 @@ def test_months_before_counts_across_a_year_end():
 
 def test_a_refused_workbook_is_labelled_in_the_extractors_words():
     """A workbook's own fault reads as the extractor's verdict, never "extract failed"."""
-    assert P._flagged("Traceback...\nSystemExit\nUNEVALUATED WORKBOOK: 1192-2026.09-Ascend FCU-Workbook.xlsx carries no calculated values\n") \
-        == "UNEVALUATED WORKBOOK: 1192-2026.09-Ascend FCU-Workbook.xlsx carries no calculated values"
+    assert P._flagged("Traceback...\nSystemExit\nUNEVALUATED WORKBOOK: 1192-2026.09-Client 1192-Workbook.xlsx carries no calculated values\n") \
+        == "UNEVALUATED WORKBOOK: 1192-2026.09-Client 1192-Workbook.xlsx carries no calculated values"
     assert P._flagged("POSSIBLE DATA ISSUE: Key Trends month Aug 2026 is blank\n") \
         == "POSSIBLE DATA ISSUE: Key Trends month Aug 2026 is blank"
     assert P._flagged("TypeError: type NoneType doesn't define __round__ method") is None
@@ -518,13 +518,13 @@ def test_built_decks_are_found_in_csm_folders_and_the_flat_folder(tmp_path, monk
     out, ba = tmp_path / "Outputs", tmp_path / "ba"
     (out / "Aaron Burgard").mkdir(parents=True)
     ba.mkdir()
-    (out / "Aaron Burgard" / "1204-2026.09-ARS-First State Bank - Michigan ARS Results.pptx").write_text("x")
-    (out / "1204-2026.08-ARS-First State Bank - Michigan ARS Results.pptx").write_text("x")
+    (out / "Aaron Burgard" / "1204-2026.09-ARS-Client 1204 ARS Results.pptx").write_text("x")
+    (out / "1204-2026.08-ARS-Client 1204 ARS Results.pptx").write_text("x")
     monkeypatch.setattr(P.R, "output_decks",
                         lambda pattern, root=None: sorted(p for p in out.rglob(pattern) if "Archive" not in p.parts),
                         raising=False)
     decks, sent, dp = P.decks_and_sent("1204", "2026.09", out, ba)
-    assert dp == "2026.09" and decks == ["1204-2026.09-ARS-First State Bank - Michigan ARS Results.pptx"]
+    assert dp == "2026.09" and decks == ["1204-2026.09-ARS-Client 1204 ARS Results.pptx"]
     monkeypatch.delattr(P.R, "output_decks", raising=False)
     decks, sent, dp = P.decks_and_sent("1204", "2026.09", out, ba)
     assert dp == "2026.08", "without the helper, only the flat folder is read"
@@ -597,9 +597,9 @@ def test_readiness_periods_bracket_the_cycle_oldest_first():
 
 
 def test_period_views_carry_each_periods_own_decks_and_sends():
-    names = ["1676-2026.09-ARS-ICS-True Sky CU Results.pptx",
-             "1676-2026.10-ARS-ICS-True Sky CU Results.pptx",
-             "1676-2026.10-ARS-True Sky CU ARS Results.pptx"]
+    names = ["1676-2026.09-ARS-ICS-Client 1676 Results.pptx",
+             "1676-2026.10-ARS-ICS-Client 1676 Results.pptx",
+             "1676-2026.10-ARS-Client 1676 ARS Results.pptx"]
     log = {"1676|2026.09": {"client_id": "1676", "period": "2026.09", "sent_at": "2026-09-16"},
            "1676|2026.08": {"client_id": "1676", "period": "2026.08", "sent_at": "2026-08-20"}}
     v = P.period_views("1676", names, log, ["2026.09", "2026.10", "2026.11"])

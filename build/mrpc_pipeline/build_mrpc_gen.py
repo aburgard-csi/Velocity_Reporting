@@ -305,8 +305,8 @@ def build(data, template, out):
     # 0.15" tolerance; the caption sits at 6.40", so txt_at returned None, the
     # `if` fell through, and the caption was never swapped — silently. Every MRPC
     # deck ever shipped therefore carried the TEMPLATE's sentence, "averages ~55%
-    # of goal, peaking at 72% in Feb 2026", identical for Austin, Ideal, Summit,
-    # Capital and Marine alike. Geometry drifts; the words do not.
+    # of goal, peaking at 72% in Feb 2026", identical for clients 1075, 1218, 1477,
+    # 1502 and 1539 alike. Geometry drifts; the words do not.
     sh_sub=txt_at(S[4], contains="New checking accounts")
     if sh_sub is None:
         raise SystemExit("slide 5: the enrollment-vs-goal caption was not found — "
@@ -378,7 +378,7 @@ def build(data, template, out):
     t=txt_at(S[7], top=4.14);  t and set_text(t, "Trailing-12 Revenue")
     t=txt_at(S[7], top=4.95)
     # "has held around" is a claim of stability and is only made when the series
-    # is actually stable. Capital Bank 1502 swings +/-15% around its mean and was
+    # is actually stable. 1502 swings +/-15% around its mean and was
     # still told its revenue "held around" the average.
     _spread=(max(max(bmv)-bm_avg, bm_avg-min(bmv))/bm_avg*100) if bm_avg else 0
     # One decimal, matching the range beside it. At ,.0f a $669 average printed

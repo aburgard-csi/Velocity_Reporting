@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 spend_trend_slides.py — two slides on debit spend per cardholder, placed after "Overall Debit
-Swipes & Spend" (Aaron, 2026-10-12: "add the new debit card spend slides to the Brooks deck.
+Swipes & Spend" (Aaron, 2026-10-12: "add the new debit card spend slides to the client 1537 deck.
 We may include those permanently.").
 
 OPT-IN for now: build_ars_gen adds them when RPE_SPEND_SLIDES=1. Flip the default when they
@@ -124,7 +124,7 @@ def chart_odd(out, ST, w_in=CHART_BOX[2], h_in=CHART_BOX[3]):
     fig.subplots_adjust(left=0.11, right=0.98, top=0.86, bottom=0.16, hspace=0.42)
     a1.plot(range(len(months)), o["cards_in_use"], color=STEEL, linewidth=2.4, marker="o", markersize=4)
     # The window underlines and their labels sit just above the top panel's plot area, so the
-    # panel title is padded clear of them (it collided with "Feb–Sep 25" on Brooks's deck).
+    # panel title is padded clear of them (it collided with "Feb–Sep 25" on client 1537's deck).
     a1.set_title("Cards in use (any spend in the month)", loc="left", fontsize=12, color=NAVY, fontweight="bold", pad=26)
     a1.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
     v2 = [v if v is not None else float("nan") for v in o["spend_per_card_in_use"]]

@@ -15,7 +15,7 @@ Seven of the cut's slides are on the page (the selection and why the rest are no
     branch-gap   value per account by branch                         ODD only
 
 A screen whose data was not in the build says so and says what to run: a client with no transaction files
-(Marine FCU) gets the "run the TI build with the transaction files" state, never an empty chart.
+(Client 1539) gets the "run the TI build with the transaction files" state, never an empty chart.
 The ICS lens is not on the page.
 """
 import os

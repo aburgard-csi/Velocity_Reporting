@@ -317,7 +317,7 @@ def pnl(g):
             continue
         kept.append((label, vals))
     # ONE cost line is its own total (Aaron, 2026-10-02): "if we have just one fee line, we
-    # don't need that and a total line". Marine carries only a Respondent Fee, so the itemised
+    # don't need that and a total line". Client 1539 carries only a Respondent Fee, so the itemised
     # row and Total costs were the same three figures twice. The surviving row keeps the fee's
     # NAME — which "Total costs" does not say — and is styled as the total.
     if len(kept) == 1:
@@ -345,7 +345,7 @@ def pnl(g):
 def ratio_text(v):
     """THE way a profitability ratio is printed, everywhere in the deck: "5.4 : 1", from the
     UNROUNDED quotient. The ARS divider used to format base.json's two-decimal value and
-    printed 2.1 : 1 under a P&L that printed 2.2 : 1 from the same figures (True Sky,
+    printed 2.1 : 1 under a P&L that printed 2.2 : 1 from the same figures (Client 1676,
     2026-10-12); one formatter on one unrounded number is how the slides agree."""
     if v is None:
         return "\u2014"

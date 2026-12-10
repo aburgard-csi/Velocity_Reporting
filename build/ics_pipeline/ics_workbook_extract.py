@@ -51,7 +51,7 @@ warnings.filterwarnings("ignore")
 #
 # It used to be filled with the client's OWN ICS close rate, which made the row
 # compare a client against themselves. That went unnoticed because the first
-# client it was checked against, CoastLife 1705, happened to have a 6.7% ICS rate
+# client it was checked against, 1705, happened to have a 6.7% ICS rate
 # — identical to this benchmark, so the column looked right.
 VELOCITY_CLOSE_RATE_12M_PCT = 6.7
 
@@ -215,7 +215,7 @@ def extract(path):
     avg_balance = round(sum(b * a for b, a in zip(bal, acc)) / den, 2)
     avg_balance_basis = "weighted by accounts opened"
     # The workbook's OWN program-to-date average balance, when its Monthly Detail tab carries a
-    # "Program to Date" column (Cindy Draper, 2026-11-03, on KEMBA CU's Financial Summary: "Average
+    # "Program to Date" column (Cindy Draper, 2026-11-03, on client 1195's Financial Summary: "Average
     # Balance and ROI differ" — the deck said $1,195, the workbook's Program to Date column says
     # $1,163.76). The weighted mean above is a reconstruction, and it weights closed accounts as if
     # they still held a balance; the workbook's figure is the one a reader checks against.
@@ -323,9 +323,9 @@ def extract(path):
     # ---- Life of Account Data -> benchmark
     lo = wb["Life of Account Data"]
     # PROGRAM TO DATE for every life-of-account metric (Aaron, 2026-10-13: "Program-to-date
-    # everywhere", after Cindy's "YTD ONLY" on KEMBA's Comparisons). This reverses the
+    # everywhere", after Cindy's "YTD ONLY" on client 1195's Comparisons). This reverses the
     # 2026-09-01 choice of the Last 12 Months row, made because program-to-date close rates
-    # (51.66% non-ICS on Austin against 6.45% over the last year) are not comparable with a
+    # (51.66% non-ICS on client 1075 against 6.45% over the last year) are not comparable with a
     # 12-month figure — so the Velocity close-rate average, a 12-month benchmark, is named as
     # such in the notes. A workbook with no Program to Date row falls back to Last 12 Months,
     # and `window` says which row the figures came from.
@@ -355,8 +355,8 @@ def extract(path):
          ics_open12, ics_closed12, ics_rate12) = v[0], v[1], v[2], v[3], v[4], v[5]
 
     # The CLOSE RATE row is the one exception to "program to date everywhere" (Cindy Draper,
-    # 2026-11-03, on KEMBA CU's Comparisons: "Close Rate is different- using PTD or last 12 months?",
-    # arrows: Velocity's 6.7% "is first 12 months", KEMBA's 7.8% "is program to date ... would prefer
+    # 2026-11-03, on client 1195's Comparisons: "Close Rate is different- using PTD or last 12 months?",
+    # arrows: Velocity's 6.7% "is first 12 months", client 1195's 7.8% "is program to date ... would prefer
     # last 12 months - second line"). Velocity's close-rate average is a 12-month benchmark, so the
     # client's side is the workbook's Last 12 Months row too, and both sides are labelled so. The
     # program-to-date rates stay in the sheet (`close_rate_ptd`) and in the slide's note.
@@ -374,7 +374,7 @@ def extract(path):
         "close_rate_window": "12-month" if use12 else window,
         "close_rate_ptd": close_ptd,
         # The footnote names the window this figure carries; it used to be handed the
-        # program-to-date figure under a 12-month label (Marine 1539: 35.5% where the
+        # program-to-date figure under a 12-month label (1539: 35.5% where the
         # 12-month rate was 10.4%). Whatever the window, label and figure now agree.
         "non_ics_close_rate_pct": close12["non_ics"] if use12 else round((non_rate12 or 0) * 100, 1),
         "metrics": [
@@ -470,7 +470,7 @@ def main():
 
     if a.write:
         # The extractor has no mystery-shop figures; its placeholder must never replace a block
-        # the sheet carries, nor be added to a sheet that has none (Rosedale 1738, 2026-10-15:
+        # the sheet carries, nor be added to a sheet that has none (1738, 2026-10-15:
         # the re-extract wrote {"include": false, "_status": "skip"} over nothing, harmless
         # that time, and would have erased a real block from a VIP pull).
         if sections.get("mystery_shop", {}).get("_status") == "skip":

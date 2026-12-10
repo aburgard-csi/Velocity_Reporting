@@ -1,7 +1,7 @@
 # Ported from ARS v5 02-Scripts/core/deposits/streams.py at a491b5c (James Gilmore); logic unchanged.
 """Separating an account's deposit STREAMS before measuring any of them.
 
-The problem this exists to solve, measured on RALLY's real book:
+The problem this exists to solve, measured on client 1100's real book:
 
     8,031,130 rows / 156,725 accounts = 51 credits per account per year
 
@@ -50,7 +50,7 @@ STREAM_TOLERANCE = 0.15
 # How far the gaps between credits may wander, as a share of the typical gap,
 # and still be a rhythm. Twenty-six credits scattered over a year have a
 # MEDIAN gap of fourteen days -- fortnightly by the median alone -- which is
-# how RALLY's mixed transfers read as payroll. A payroll's gaps barely move:
+# how client 1100's mixed transfers read as payroll. A payroll's gaps barely move:
 # fortnightly is 14, 14, 14 with the odd holiday shift (spread near 0.05);
 # month-end pay lands on the 28th to the 33rd day (0.03). Thirty transfers
 # on no rhythm sit near 0.35 and true scatter above 0.6.
@@ -125,7 +125,7 @@ def dominant_stream(frame: pd.DataFrame, tolerance: float = STREAM_TOLERANCE
 
     # B5: a distinct recurring stream is a bin with enough deposits to have a
     # rhythm -- AND a payroll-shaped rhythm once its dates are laid out. Size
-    # alone counted six $300 credits on random days as a stream, and RALLY
+    # alone counted six $300 credits on random days as a stream, and client 1100
     # read 4+ recurring streams in 41.5% of accounts. Counted before the
     # dominant one is picked.
     n_streams = _rhythmic_bins(binned, sizes).rename("n_streams")
@@ -252,7 +252,7 @@ def income_shape(frame: pd.DataFrame, tolerance: float = STREAM_TOLERANCE
     # A tax refund is a windfall with a calendar. Largest Feb-Apr credit that
     # clears a multiple of the account's USUAL credit -- the dominant
     # stream's median where there is one. Against the whole-account median,
-    # which on a real book is a small transfer, RALLY read 63% of matched
+    # which on a real book is a small transfer, client 1100 read 63% of matched
     # accounts as receiving a refund.
     med = frame.groupby("acct")["dep_amount"].median()
     if len(streams):

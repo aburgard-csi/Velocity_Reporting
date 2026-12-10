@@ -472,7 +472,7 @@ def adapt_shell(prs, d):
 
     # Agenda: one product row plus Questions. `set_agenda` REMOVES the unused rows and
     # their orphan badge circles — blanking them reads as a section that failed to
-    # render, and a leftover circle reads as an empty bullet (Wellworth 1549).
+    # render, and a leftover circle reads as an empty bullet (1549).
     ac.PRODUCT_NAME.setdefault("CP", "CashPlease®")
     ac.AGENDA_DETAIL.setdefault("CP", AGENDA_DETAIL_CP)
     ac.set_agenda(found["agenda"], ["CP"])
@@ -664,7 +664,7 @@ def slide_overview(prs, d, pill_text, art_dir):
 # ------------------------------------------------------------------ program settings
 # The CashPlease page of the Velocity Product Settings Power BI app, one client's record
 # (Aaron, 2026-09-14). The record also carries fields that must never reach a client:
-# the free-text Loan Notes (internal — WesBanco's reads "Declined Best Practices"), the
+# the free-text Loan Notes (internal — client 1632's reads "Declined Best Practices"), the
 # contract type, core, CSM, pricing and the regulator address. Speaker notes ship inside
 # the .pptx, so "internal" means off the slide AND out of the notes. Only the fields
 # named in SETTINGS_SHOWN are ever read into the deck; anything else is ignored by
@@ -1050,7 +1050,7 @@ def slide_peer(prs, d, pill_text, art_dir):
         textbox(s, 0.70, 1.54, 1.62, 0.40, "Median client", 11,
                 TICK_RGB, True, PP_ALIGN.CENTER, BODY, MSO_ANCHOR.MIDDLE)
         # Wider and a point smaller than the pill column it sits over, because it carries a
-        # client NAME — "Altamaha Bank and Trust Company" is 31 characters and will not fit
+        # client NAME — "Client 1734" is 31 characters and will not fit
         # a 1.62" box on one line. The extra width runs into empty space above the metric
         # labels, not over any shape.
         textbox(s, 4.16, 1.54, 3.02, 0.40, d["client_name"], 11,

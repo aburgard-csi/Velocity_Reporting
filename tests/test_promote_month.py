@@ -30,11 +30,11 @@ import rpe_env as R        # noqa: E402
 
 # --- which deck ships --------------------------------------------------------
 @pytest.mark.parametrize("name,tags", [
-    ("1632-2026.09-ICS-CP-WesBanco Results.pptx", ("ICS", "CP")),
-    ("1539-2026.09-ARS-ICS-MRPC-CP-Marine FCU Results.pptx", ("ARS", "ICS", "MRPC", "CP")),
-    ("1509-2026.09-ARS-ICS-Texas Bay Credit Union Results.pptx", ("ARS", "ICS")),
-    ("1038-2026.09-ARS-Sugar River Bank ARS Results.pptx", ("ARS",)),
-    ("1131-2026.09-CP-Peoples Bank of Alabama CashPlease Module.pptx", ("CP",)),
+    ("1632-2026.09-ICS-CP-Client 1632 Results.pptx", ("ICS", "CP")),
+    ("1539-2026.09-ARS-ICS-MRPC-CP-Client 1539 Results.pptx", ("ARS", "ICS", "MRPC", "CP")),
+    ("1509-2026.09-ARS-ICS-Client 1509 Results.pptx", ("ARS", "ICS")),
+    ("1038-2026.09-ARS-Client 1038 ARS Results.pptx", ("ARS",)),
+    ("1131-2026.09-CP-Client 1131 CashPlease Module.pptx", ("CP",)),
     ("not-a-deck.pptx", ()),
 ])
 def test_program_tags_come_from_the_filename_convention(name, tags):
@@ -118,11 +118,11 @@ def test_a_blocked_deck_leaves_outputs_exactly_as_it_found_it(tmp_path, monkeypa
     """All or nothing. It used to archive each match in turn, so a lock part way
     left the PDF in Archive/ and the superseded deck still live."""
     out = _outputs(tmp_path)
-    name = "1038-2026.09-ARS-Sugar River Bank ARS Results.pptx"
-    live = _deck(out / name, "Sugar River")
+    name = "1038-2026.09-ARS-Client 1038 ARS Results.pptx"
+    live = _deck(out / name, "Client 1038")
     pdf = out / (name[:-5] + ".pdf")
     pdf.write_bytes(b"%PDF hand-made before sending\n")
-    src = _stage(tmp_path, "1038", name, _deck(tmp_path / "new.pptx", "Sugar River v2"))
+    src = _stage(tmp_path, "1038", name, _deck(tmp_path / "new.pptx", "Client 1038 v2"))
 
     before = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
               for p in out.iterdir() if p.is_file()}
@@ -146,11 +146,11 @@ def test_one_blocked_client_does_not_stop_the_others(tmp_path, monkeypatch):
     """A single deck open in PowerPoint aborted the run at the first client and
     nothing was delivered. It is reported, the run continues, the exit code carries it."""
     out = _outputs(tmp_path)
-    n1 = "1038-2026.09-ARS-Sugar River Bank ARS Results.pptx"
-    n2 = "1204-2026.09-ARS-First State Bank - Michigan ARS Results.pptx"
-    _deck(out / n1, "Sugar River")
+    n1 = "1038-2026.09-ARS-Client 1038 ARS Results.pptx"
+    n2 = "1204-2026.09-ARS-Client 1204 ARS Results.pptx"
+    _deck(out / n1, "Client 1038")
     _deck(out / n2, "First State")
-    _stage(tmp_path, "1038", n1, _deck(tmp_path / "a.pptx", "Sugar River v2"))
+    _stage(tmp_path, "1038", n1, _deck(tmp_path / "a.pptx", "Client 1038 v2"))
     _stage(tmp_path, "1204", n2, _deck(tmp_path / "b.pptx", "First State v2"))
 
     real_move = shutil.move
@@ -160,7 +160,7 @@ def test_one_blocked_client_does_not_stop_the_others(tmp_path, monkeypatch):
 
     rc = P.main([str(tmp_path / "stage"), "--apply", "--outputs", str(out)])
     assert rc == 1, "a blocked client must be carried in the exit code"
-    assert "Sugar River" in Presentation(str(out / n1)).slides[0].shapes[0].text_frame.text
+    assert "Client 1038" in Presentation(str(out / n1)).slides[0].shapes[0].text_frame.text
     delivered = R.client_outputs("1204", root=out) / n2
     assert "First State v2" in Presentation(str(delivered)).slides[0].shapes[0].text_frame.text
 
@@ -174,7 +174,7 @@ def test_main_writes_where_it_is_told(tmp_path):
     before = sorted(p.name for p in real.iterdir() if p.is_file())
 
     out = _outputs(tmp_path)
-    name = "1038-2026.09-ARS-Sugar River Bank ARS Results.pptx"
+    name = "1038-2026.09-ARS-Client 1038 ARS Results.pptx"
     _deck(out / name, "old")
     _stage(tmp_path, "1038", name, _deck(tmp_path / "new.pptx", "new"))
 
@@ -192,12 +192,12 @@ def test_main_writes_where_it_is_told(tmp_path):
 # period per client, and organize them into folders per client." Older decks are MOVED to
 # a review folder, never deleted — the share has no Recycle Bin — and PDFs never move.
 @pytest.mark.parametrize("name,expect", [
-    ("1038-2026.09-ARS-Sugar River Bank ARS Results (superseded 2026-09-11-2).pptx",
-     ("1038", "2026.09", ("ARS",), "Sugar River Bank", "pptx")),
-    ("1509-2026.09-ARS-ICS-Texas Bay Credit Union Results.pptx",
-     ("1509", "2026.09", ("ARS", "ICS"), "Texas Bay Credit Union", "pptx")),
-    ("1539-2026.09-CP-Marine Federal Credit Union CashPlease Module (superseded 2026-09-14).pdf",
-     ("1539", "2026.09", ("CP",), "Marine Federal Credit Union", "pdf")),
+    ("1038-2026.09-ARS-Client 1038 ARS Results (superseded 2026-09-11-2).pptx",
+     ("1038", "2026.09", ("ARS",), "Client 1038", "pptx")),
+    ("1509-2026.09-ARS-ICS-Client 1509 Results.pptx",
+     ("1509", "2026.09", ("ARS", "ICS"), "Client 1509", "pptx")),
+    ("1539-2026.09-CP-Client 1539 Federal Credit Union CashPlease Module (superseded 2026-09-14).pdf",
+     ("1539", "2026.09", ("CP",), "Client 1539 Federal Credit Union", "pdf")),
 ])
 def test_archive_names_are_parsed(name, expect):
     i = P.parse_deck_name(name)
@@ -207,16 +207,16 @@ def test_archive_names_are_parsed(name, expect):
 
 def test_a_superseded_deck_is_archived_in_its_clients_folder(tmp_path):
     out = _outputs(tmp_path)
-    name = "1038-2026.09-ARS-Sugar River Bank ARS Results.pptx"
+    name = "1038-2026.09-ARS-Client 1038 ARS Results.pptx"
     _deck(out / name, "old")
     src = _stage(tmp_path, "1038", name, _deck(tmp_path / "new.pptx", "new"))
     n, _ = P.promote_one(str(src), out, out / "Archive", "2026-09-14", apply=True, log=lambda *_: None)
     assert n == 1
     # Filed INSIDE the client's CSM folder (Aaron, 2026-10-15: "Move the Archive under each CSM's
     # folder in outputs rather than in the root Outputs folder"); by CSM under the root since 2026-09-15.
-    folder = out / (R.client_csm("1038") or R.UNASSIGNED_CSM) / "Archive" / "1038 Sugar River Bank"
+    folder = out / (R.client_csm("1038") or R.UNASSIGNED_CSM) / "Archive" / "1038 Client 1038"
     assert [p.name for p in folder.iterdir()] == [
-        "1038-2026.09-ARS-Sugar River Bank ARS Results (superseded 2026-09-14).pptx"]
+        "1038-2026.09-ARS-Client 1038 ARS Results (superseded 2026-09-14).pptx"]
     assert not list((out / "Archive").rglob("*")), "nothing goes to the root archive now"
 
 
@@ -224,9 +224,9 @@ def test_an_existing_client_folder_under_a_csm_is_reused(tmp_path):
     """A folder an older copy of the code left under the root archive is still reused, so one
     client never splits across two places."""
     out = _outputs(tmp_path)
-    existing = out / "Archive" / "Some CSM" / "1539 Marine FCU"
+    existing = out / "Archive" / "Some CSM" / "1539 Client 1539"
     existing.mkdir(parents=True)
-    assert P.client_folder(out / "Archive", "1539", "Marine Federal Credit Union") == existing
+    assert P.client_folder(out / "Archive", "1539", "Client 1539 Federal Credit Union") == existing
 
 
 def test_the_csm_archive_wins_over_a_leftover_under_the_root(tmp_path, monkeypatch):
@@ -236,72 +236,72 @@ def test_the_csm_archive_wins_over_a_leftover_under_the_root(tmp_path, monkeypat
     out = _outputs(tmp_path)
     arch = out / "Archive"
     assert P.csm_archive(arch, "1539") == out / "Some CSM" / "Archive"
-    fresh = P.client_folder(arch, "1539", "Marine FCU")
-    assert fresh == out / "Some CSM" / "Archive" / "1539 Marine FCU" and not fresh.exists()
-    mine = out / "Some CSM" / "Archive" / "1539 Marine Federal Credit Union"
+    fresh = P.client_folder(arch, "1539", "Client 1539")
+    assert fresh == out / "Some CSM" / "Archive" / "1539 Client 1539" and not fresh.exists()
+    mine = out / "Some CSM" / "Archive" / "1539 Client 1539 Federal Credit Union"
     mine.mkdir(parents=True)
-    (arch / "Some CSM" / "1539 Marine FCU").mkdir(parents=True)
-    assert P.client_folder(arch, "1539", "Marine FCU") == mine
+    (arch / "Some CSM" / "1539 Client 1539").mkdir(parents=True)
+    assert P.client_folder(arch, "1539", "Client 1539") == mine
     assert P.review_root(arch, mine) == out / "Some CSM" / "Archive" / P.REVIEW_DIRNAME
-    assert P.review_root(arch, arch / "Some CSM" / "1539 Marine FCU") == arch / P.REVIEW_DIRNAME
+    assert P.review_root(arch, arch / "Some CSM" / "1539 Client 1539") == arch / P.REVIEW_DIRNAME
 
 
 def test_promotion_into_the_csm_archive_tidies_beside_it(tmp_path, monkeypatch):
     monkeypatch.setattr(R, "client_csm", lambda cid: "Some CSM")
     out = _outputs(tmp_path)
-    name = "1038-2026.09-ARS-Sugar River Bank ARS Results.pptx"
-    folder = out / "Some CSM" / "Archive" / "1038 Sugar River Bank"
+    name = "1038-2026.09-ARS-Client 1038 ARS Results.pptx"
+    folder = out / "Some CSM" / "Archive" / "1038 Client 1038"
     folder.mkdir(parents=True)
-    old = folder / "1038-2026.09-ARS-Sugar River Bank ARS Results (superseded 2026-09-10).pptx"
+    old = folder / "1038-2026.09-ARS-Client 1038 ARS Results (superseded 2026-09-10).pptx"
     _deck(old, "oldest")
     os.utime(old, (1000, 1000))
     _deck(out / name, "live")
     src = _stage(tmp_path, "1038", name, _deck(tmp_path / "new.pptx", "new"))
     P.promote_one(str(src), out, out / "Archive", "2026-10-15", apply=True, log=lambda *_: None)
     assert [p.name for p in folder.iterdir()] == [
-        "1038-2026.09-ARS-Sugar River Bank ARS Results (superseded 2026-10-15).pptx"]
-    assert (out / "Some CSM" / "Archive" / P.REVIEW_DIRNAME / "1038 Sugar River Bank" / old.name).exists()
+        "1038-2026.09-ARS-Client 1038 ARS Results (superseded 2026-10-15).pptx"]
+    assert (out / "Some CSM" / "Archive" / P.REVIEW_DIRNAME / "1038 Client 1038" / old.name).exists()
     assert not list((out / "Archive").rglob("*"))
 
 
 def test_the_review_folder_mirrors_the_csm_layout(tmp_path):
     arch = tmp_path / "Archive"
-    folder = arch / "Aaron Burgard" / "1204 First State Bank"
+    folder = arch / "Aaron Burgard" / "1204 Client 1204"
     folder.mkdir(parents=True)
-    base = "1204-2026.09-ARS-First State Bank - Michigan ARS Results"
+    base = "1204-2026.09-ARS-Client 1204 ARS Results"
     for nm, t in ((base + " (superseded 2026-09-10).pptx", 100), (base + " (superseded 2026-09-11).pptx", 200)):
         (folder / nm).write_bytes(b"x")
         os.utime(folder / nm, (t, t))
     moves = P.tidy_client_archive(folder, arch / P.REVIEW_DIRNAME, apply=True, log=lambda *_: None)
-    assert [d for _, d in moves] == [arch / P.REVIEW_DIRNAME / "Aaron Burgard" / "1204 First State Bank"
+    assert [d for _, d in moves] == [arch / P.REVIEW_DIRNAME / "Aaron Burgard" / "1204 Client 1204"
                                      / (base + " (superseded 2026-09-10).pptx")]
     assert (moves[0][1]).exists()
 
 
 def test_an_existing_client_folder_is_reused_whatever_its_name(tmp_path):
-    """Delivery names differ by program ("Marine FCU" vs "Marine Federal Credit Union");
+    """Delivery names differ by program ("Client 1539" vs "Client 1539 Federal Credit Union");
     the id is the key, so one client never splits across two folders."""
     out = _outputs(tmp_path)
-    (out / "Archive" / "1539 Marine FCU").mkdir()
-    name = "1539-2026.09-CP-Marine Federal Credit Union CashPlease Module.pptx"
+    (out / "Archive" / "1539 Client 1539").mkdir()
+    name = "1539-2026.09-CP-Client 1539 Federal Credit Union CashPlease Module.pptx"
     _deck(out / name, "old")
     src = _stage(tmp_path, "1539", name, _deck(tmp_path / "new.pptx", "new"))
     P.promote_one(str(src), out, out / "Archive", "2026-09-14", apply=True, log=lambda *_: None)
-    assert sorted(d.name for d in (out / "Archive").iterdir()) == ["1539 Marine FCU"]
-    assert len(list((out / "Archive" / "1539 Marine FCU").iterdir())) == 1
+    assert sorted(d.name for d in (out / "Archive").iterdir()) == ["1539 Client 1539"]
+    assert len(list((out / "Archive" / "1539 Client 1539").iterdir())) == 1
 
 
 def test_only_the_newest_deck_per_period_and_kind_is_kept(tmp_path):
-    folder = tmp_path / "Archive" / "1204 First State Bank"
+    folder = tmp_path / "Archive" / "1204 Client 1204"
     folder.mkdir(parents=True)
     review = tmp_path / "Archive" / P.REVIEW_DIRNAME
-    base = "1204-2026.09-ARS-First State Bank - Michigan ARS Results"
+    base = "1204-2026.09-ARS-Client 1204 ARS Results"
     files = {
         base + " (superseded 2026-09-09).pptx": 100,
         base + " (superseded 2026-09-10).pptx": 200,
         base + " (superseded 2026-09-11).pptx": 300,      # newest of Sept ARS: kept
         base + " (superseded 2026-09-10).pdf": 150,       # a PDF: never moved
-        "1204-2026.08-ARS-First State Bank - Michigan ARS Results (superseded 2026-09-04).pptx": 50,
+        "1204-2026.08-ARS-Client 1204 ARS Results (superseded 2026-09-04).pptx": 50,
         "1204-2026.09-CP-First State CashPlease Module (superseded 2026-09-10).pptx": 120,  # other kind
     }
     for nm, t in files.items():
@@ -312,23 +312,23 @@ def test_only_the_newest_deck_per_period_and_kind_is_kept(tmp_path):
                                                       base + " (superseded 2026-09-10).pptx"])
     assert sorted(p.name for p in folder.iterdir()) == sorted([
         base + " (superseded 2026-09-11).pptx", base + " (superseded 2026-09-10).pdf",
-        "1204-2026.08-ARS-First State Bank - Michigan ARS Results (superseded 2026-09-04).pptx",
+        "1204-2026.08-ARS-Client 1204 ARS Results (superseded 2026-09-04).pptx",
         "1204-2026.09-CP-First State CashPlease Module (superseded 2026-09-10).pptx"])
     assert sorted(p.name for p in (review / folder.name).iterdir()) == sorted(s.name for s, _ in moves)
 
 
 def test_promotion_tidies_older_decks_of_the_same_period_after_delivering(tmp_path):
     out = _outputs(tmp_path)
-    name = "1038-2026.09-ARS-Sugar River Bank ARS Results.pptx"
-    folder = out / "Archive" / "1038 Sugar River Bank"
+    name = "1038-2026.09-ARS-Client 1038 ARS Results.pptx"
+    folder = out / "Archive" / "1038 Client 1038"
     folder.mkdir()
-    old = folder / "1038-2026.09-ARS-Sugar River Bank ARS Results (superseded 2026-09-10).pptx"
+    old = folder / "1038-2026.09-ARS-Client 1038 ARS Results (superseded 2026-09-10).pptx"
     _deck(old, "oldest")
     os.utime(old, (1000, 1000))
     _deck(out / name, "live")
     src = _stage(tmp_path, "1038", name, _deck(tmp_path / "new.pptx", "new"))
     P.promote_one(str(src), out, out / "Archive", "2026-09-14", apply=True, log=lambda *_: None)
     assert [p.name for p in folder.iterdir()] == [
-        "1038-2026.09-ARS-Sugar River Bank ARS Results (superseded 2026-09-14).pptx"]
-    assert (out / "Archive" / P.REVIEW_DIRNAME / "1038 Sugar River Bank" / old.name).exists()
+        "1038-2026.09-ARS-Client 1038 ARS Results (superseded 2026-09-14).pptx"]
+    assert (out / "Archive" / P.REVIEW_DIRNAME / "1038 Client 1038" / old.name).exists()
     assert "new" in Presentation(str(out / name)).slides[0].shapes[0].text_frame.text

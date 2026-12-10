@@ -34,7 +34,7 @@ class AnalysisResult:
     period: str                        # "2026-08" (file period)
     status: str = "ok"                 # ok | warning | error
 
-    client_name: str | None = None     # "FNB Alaska"
+    client_name: str | None = None     # "Client 1441"
     data_month: str | None = None      # "2026-07" -- lags period by one
 
     metrics: dict[str, Any] = field(default_factory=dict)

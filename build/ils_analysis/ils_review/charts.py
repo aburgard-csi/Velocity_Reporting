@@ -135,7 +135,7 @@ def bar(slide, x, y, w, h, labels, values, *, series_name="Value", color=T.NAVY,
 
 
 def _zero_base(chart, values, number_format):
-    """Bars start at zero: PowerPoint's automatic axis began Dannemora FCU's activation bars at 81% and its
+    """Bars start at zero: PowerPoint's automatic axis began client 1781's activation bars at 81% and its
     volatility bars at 0.30, which turned a few points into a bar twice the length of its neighbour; a percent
     axis also stops at 100 instead of reading 102%."""
     vals = [v for v in values if v is not None]

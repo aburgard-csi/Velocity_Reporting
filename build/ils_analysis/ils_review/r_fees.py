@@ -88,7 +88,7 @@ def kpi_rollup(fr, ref=None):
     lo = asof - pd.Timedelta(days=365)
     cols = {}
     for t in ("Business", "Personal"):
-        d = fr.segment(t)                  # a third type counts here by IsPersonal (Northwest's Private Banking)
+        d = fr.segment(t)                  # a third type counts here by IsPersonal (Client 1245's Private Banking)
         if d.empty:
             continue
         o = d[d["acctstatus"].astype(str).str.upper() == "O"]
@@ -425,7 +425,7 @@ def paid_vs_returned(fr, out_dir, size=(7.2, 3.3), ref=None):
 
 
 # ═════════════════════════════ percent of items not repaid ══════════════════
-# The analysis notebook's rule ('ILS Analysis - Python Script.ipynb' cells 30-34, 70, 86-87; William's Dannemora
+# The analysis notebook's rule ('ILS Analysis - Python Script.ipynb' cells 30-34, 70, 86-87; William's client 1781
 # FCU review, 2026-10): a charged-off account's 'fatal' notice is its notice nearest the account's last positive
 # date (the largest Last_Positive_Date over its notices; the earliest notice on a tie). The chart is the daily
 # share of notices that are fatal over the scoring window (425 to 60 days before the newest notice) with a lowess
@@ -680,7 +680,7 @@ def exception_treemap(fr, accttype, out_dir, size=(5.9, 3.3), ref=None):
         big = w * h > 0.05
         cnt = f"{_k(r_['items'])} items"
         if w < 0.12 or h < 0.16:
-            # Dannemora FCU: CHK and ATM labels ran over each other in slivers; a sliver is named below the chart
+            # Client 1781: CHK and ATM labels ran over each other in slivers; a sliver is named below the chart
             tiny.append(f"{r_['channel']} {cnt}")
             continue
         ax.text(x + 0.012, y + 0.02, r_["channel"], ha="left", va="top", color=ink, fontsize=15 if big else 9.5,

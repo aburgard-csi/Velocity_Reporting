@@ -116,7 +116,7 @@ def test_notes_carry_a_source_line_naming_the_client(tmp_path):
     first = add(deck(), tmp_path)[0]
     notes = first.notes_slide.notes_text_frame.text
     assert notes.startswith("Source: peer comparison for client 9999 Union Test Bank")
-    assert "ODD extract 9999" in notes and "CoastLife" not in notes and "1705" not in notes
+    assert "ODD extract 9999" in notes and "Client 1705" not in notes and "1705" not in notes
     assert "Reg E opt-in, open personal accounts:" in notes and "middle half" in notes
 
 

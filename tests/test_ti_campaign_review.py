@@ -1,4 +1,4 @@
-"""Sheila's 1798 FirstLight slide review (2026-10-30), Campaign and Economics: the defects that slipped
+"""Sheila's 1798 slide review (2026-10-30), Campaign and Economics: the defects that slipped
 past the gate, pinned so they cannot come back.
 
 * v5's "Jun24" month labels failed the month-axis guard, the chart was refused and the slide shipped

@@ -198,7 +198,7 @@ def newest_deck_period(names, cid, period):
 # ------------------------------------------------------------------ roster
 def roster_clients():
     """{id: client record} for every roster client, CashPlease included."""
-    roster, _skipped = read_roster(str(REPO / "clients.md"))
+    roster, _skipped = read_roster()
     clients = {}
     for cid, name, mmsm, progs in roster:
         clients[cid] = {"id": cid, "name": name, "path": mmsm, "programs": [],
@@ -232,7 +232,7 @@ def page_clients(period, work, weekly, packs, log=print, workbook_names=None):
     An inferred client is on ARS when this month's share carries its workbook OR Inputs
     holds one from the last ARS_WORKBOOK_LAG months (Aaron, 2026-09-15). The data team
     lands a cycle's workbooks over days, and a roster client without this month's (1075
-    Austin Bank) already shows last month's, tagged with its period. Reading this month's
+    Client 1075) already shows last month's, tagged with its period. Reading this month's
     share alone dropped the ARS row for seven clients in exactly that state (1100, 1121,
     1126, 1147, 1403, 1554, 1743). The window keeps a client whose ARS ended long ago, and
     whose lone old workbook the pruner never removes, off the ARS section.
@@ -240,7 +240,7 @@ def page_clients(period, work, weekly, packs, log=print, workbook_names=None):
     clients = roster_clients()
     for c in clients.values():
         c["programs_from"] = "clients.md"
-    _active, skipped = read_roster(str(REPO / "clients.md"))
+    _active, skipped = read_roster()
     stopped = {row[0] for row in skipped} - set(clients)
     current, folder = PC.current_clients(period, work, reports_share(), log=log)
     cp_ids = {f.name.split("_")[0] for f in Path(packs).glob("*_cashplease.json")} if packs else set()
@@ -279,7 +279,7 @@ def cashplease_roster(path=None):
     from the page. A missing or empty table is no CashPlease clients, not a failed refresh.
     """
     try:
-        rows = read_cashplease_roster(str(path or REPO / "clients.md"))
+        rows = read_cashplease_roster(str(path) if path else None)
     except SystemExit:
         return {}
     return {r["client_id"]: {"name": r["client_name"], "csm": r.get("csm") or None}
@@ -969,7 +969,7 @@ def build_dataset(period, work, log=print, csm_name=None):
     for cid, c in clients.items():
         c["overview"] = overview.get(cid)
     # Only current programs (Aaron, 2026-09-14). A program INFERRED from data with no loans or
-    # enrollments in six complete months is dropped: 1487 Orsa's CashPlease last booked a loan
+    # enrollments in six complete months is dropped: 1487's CashPlease last booked a loan
     # in Sep 2025. A clients.md program stays, because that file decides, and is tagged.
     for cid, c in clients.items():
         for prog, key, rows, gen, val in (

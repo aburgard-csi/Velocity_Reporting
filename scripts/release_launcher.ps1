@@ -6,8 +6,9 @@ Claude or a Python install (Aaron, 2026-09-15).
 
 What it writes under <Root>:
   Tools\RPE\        the code the launcher runs: build\, scripts\, validation\, templates\, fonts\,
-                    clients.md, requirements.txt  (re-run after any change, including clients.md
-                    edits — the launcher reads the released copy, not the repo)
+                    requirements.txt  (re-run after any code change — the launcher reads the
+                    released copy, not the repo). The roster is NOT shipped: every copy reads
+                    <Root>\clients.md, so a roster edit needs no release.
   Tools\rpe-runtime.zip, Tools\rpe-runtime.txt
                     with -Runtime: this machine's Python plus the repo .venv's libraries, zipped,
                     and the stamp that tells each PC to unpack it again (scripts\launchers\runtime.cmd
@@ -144,7 +145,8 @@ foreach ($d in 'build', 'scripts', 'validation', 'templates', 'fonts', 'sheila_m
     robocopy (Join-Path $repo $d) (Join-Path $code $d) /MIR /NFL /NDL /NJH /NJS /NP /R:2 /W:2 /XD __pycache__ .pytest_cache | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "robocopy failed for $d ($LASTEXITCODE)" }
 }
-foreach ($f in 'clients.md', 'requirements.txt', 'CHANGELOG.md', 'VERSION') { Copy-Item (Join-Path $repo $f) (Join-Path $code $f) -Force }
+# clients.md is not shipped: the roster lives at <RPE_DATA_ROOT>\clients.md (Aaron, 2026-12-09).
+foreach ($f in 'requirements.txt', 'CHANGELOG.md', 'VERSION') { Copy-Item (Join-Path $repo $f) (Join-Path $code $f) -Force }
 $commit = (git -C $repo rev-parse --short HEAD) 2>$null
 $source = if ($VenvRepo -ne $repo) { 'origin/main (release worktree)' } else { "working tree $repo" }
 $stampNote = if ($problems.Count) { ' FORCED: ' + (($problems | ForEach-Object { ($_ -split "`n")[0] }) -join '; ') } else { ' (on origin/main, clean)' }

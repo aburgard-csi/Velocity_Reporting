@@ -29,34 +29,34 @@ def test_the_runner_lists_every_step_script_that_exists():
 
 
 def test_a_file_is_its_kind_by_name_not_by_folder():
-    """2026-10-13: Marine's and Texas Bay's October DCOs were copied into ARS Workbooks/ by hand and the
+    """2026-10-13: Client 1539's and client 1509's October DCOs were copied into ARS Workbooks/ by hand and the
     gaps page took them for October workbooks, clearing a real 'no 2026.10 ARS workbook' blocker."""
     import common as C
-    assert C.kind_matches("Workbook", "1539-2026.09-Marine FCU-Workbook_v2_1_0.xlsx")
-    assert not C.kind_matches("Workbook", "1539-2026.10-Marine FCU-DCO v2_2.xlsx")
-    assert not C.kind_matches("Workbook", "1539-2026.10-MRPC-Marine FCU-MRPCPM_Analysis_v10.xlsx")
-    assert C.kind_matches("DCO", "1509-2026.10-Texas Bay Credit Union-DCO v2_2.xlsx")
-    assert not C.kind_matches("DCO", "1509-2026.10-Texas Bay Credit Union-Workbook_v2_1_0.xlsx")
-    assert C.kind_matches("MRPCPM", "1539-2026.10-MRPC-Marine FCU-MRPCPM_Analysis_v10.xlsx")
-    assert C.kind_matches("ICS workbook", "1100-2026.09-Rally CU-Invitation Checking Workbook v1.7.1-DM.xlsx")
-    assert not C.kind_matches("ICS workbook", "1075-2026.07-Austin-Workbook_v2_1_0.xlsx")
+    assert C.kind_matches("Workbook", "1539-2026.09-Client 1539-Workbook_v2_1_0.xlsx")
+    assert not C.kind_matches("Workbook", "1539-2026.10-Client 1539-DCO v2_2.xlsx")
+    assert not C.kind_matches("Workbook", "1539-2026.10-MRPC-Client 1539-MRPCPM_Analysis_v10.xlsx")
+    assert C.kind_matches("DCO", "1509-2026.10-Client 1509-DCO v2_2.xlsx")
+    assert not C.kind_matches("DCO", "1509-2026.10-Client 1509-Workbook_v2_1_0.xlsx")
+    assert C.kind_matches("MRPCPM", "1539-2026.10-MRPC-Client 1539-MRPCPM_Analysis_v10.xlsx")
+    assert C.kind_matches("ICS workbook", "1100-2026.09-Client 1100-Invitation Checking Workbook v1.7.1-DM.xlsx")
+    assert not C.kind_matches("ICS workbook", "1075-2026.07-Client 1075-Workbook_v2_1_0.xlsx")
     assert C.kind_matches("Charts", "anything.xlsx")          # a kind with no token is taken as filed
 
 
 def test_the_share_history_scan_finds_every_file_and_only_ars_workbooks(tmp_path):
     import missing_wb_history as H
-    for rel in ["2026.08/Jordan Berkowitz/1805-2026.08-Texar FCU-DCO v2_2.xlsx",
-                "2026.09/Jordan Berkowitz/1805-2026.09-Texar FCU-Workbook_v2_1_0.xlsx",
-                "2026.09/Jordan Berkowitz/1805-2026.09-Texar FCU-Invitation Checking Workbook v1.7.1.xlsx",
-                "2026.09/Jordan Berkowitz/1799-2026.09-Central Bank-Workbook_v2_1_0.xlsx",
-                "Archive/Jordan Berkowitz/1805-2025.01-Texar FCU-Workbook_v2_1_0.xlsx"]:
+    for rel in ["2026.08/Jordan Berkowitz/1805-2026.08-Client 1805-DCO v2_2.xlsx",
+                "2026.09/Jordan Berkowitz/1805-2026.09-Client 1805-Workbook_v2_1_0.xlsx",
+                "2026.09/Jordan Berkowitz/1805-2026.09-Client 1805-Invitation Checking Workbook v1.7.1.xlsx",
+                "2026.09/Jordan Berkowitz/1799-2026.09-Client 1799-Workbook_v2_1_0.xlsx",
+                "Archive/Jordan Berkowitz/1805-2025.01-Client 1805-Workbook_v2_1_0.xlsx"]:
         p = tmp_path / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(b"")
     out = H.scan(str(tmp_path), ["1805"])
     assert out["months"] == ["2026.08", "2026.09"], "a folder that is not a month is not scanned"
     assert len(out["all"]["1805"]) == 3 and "1799" not in out["all"]
-    assert [h[2] for h in out["hits"]["1805"]] == ["1805-2026.09-Texar FCU-Workbook_v2_1_0.xlsx"]
+    assert [h[2] for h in out["hits"]["1805"]] == ["1805-2026.09-Client 1805-Workbook_v2_1_0.xlsx"]
 
 
 def test_notes_copies_put_the_charset_first(tmp_path):

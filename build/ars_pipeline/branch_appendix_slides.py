@@ -134,7 +134,7 @@ def rege_new_rows(M):
 
 
 # ----------------------------------------------------------------------------- slides
-# The table never runs past the slide's 0.5in side margins. Austin Bank 1075, 2026.11: "Online Account
+# The table never runs past the slide's 0.5in side margins. 1075, 2026.11: "Online Account
 # Opening" took the first column to 2.05in, and fourteen 0.78in columns (11 months, Cards, Elig, Take%) made
 # the Take Rate table 12.97in wide from 0.50in, to 13.47in on a 13.33in slide (3 FAIL, the deck held back).
 _MAX_W = 13.333 - 2 * 0.5

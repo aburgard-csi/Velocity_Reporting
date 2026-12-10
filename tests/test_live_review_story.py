@@ -102,7 +102,7 @@ def test_the_storyline_runs_through_every_section_and_every_ref_resolves(tmp_pat
 def test_a_view_with_no_data_is_a_run_this_first_state_never_an_empty_chart(tmp_path):
     make_pack(tmp_path)
     make_companion(tmp_path)
-    make_ti(tmp_path, txn=False)          # Marine's case: a TI pack with no transaction files and no deposits extract
+    make_ti(tmp_path, txn=False)          # Client 1539's case: a TI pack with no transaction files and no deposits extract
     model, _t, _p = build(tmp_path, ("ars", "analysis", "ti"))
     ti = next(e for e in model["programs"] if e["key"] == "ti")
     comp = next(s for s in ti["screens"] if s["id"] == "competition")
