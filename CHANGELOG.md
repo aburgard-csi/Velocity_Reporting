@@ -15,6 +15,14 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-10 — The source watchdog's retry ends the stuck run first
+
+Summary: When the 08:00 source watch gets stuck, its watchdog now makes sure the stuck run has really ended before it starts the watch again. On 2026-12-10 its three retries did nothing, and the files were copied only by a hand start at 11:36. No deck, figure or slide changes.
+
+- **What happened:** the 08:00 fire (PID 78632) was created suspended. `watch_task_watchdog.ps1` logged "killed PID 78632" at 08:10, 08:13 and 08:16, and each time the same PID was still there three minutes later. The task still read Running and is `MultipleInstances IgnoreNew`, so every `Start-ScheduledTask` was dropped and it gave up at 08:20.
+- **The fix:** before each retry, `Clear-TaskInstance` waits up to 60 s (`StateWaitSeconds`) for the killed processes to go and the task to leave Running. It logs any PID still present, and ends a task instance still Running with `Stop-ScheduledTask`. The number of attempts and the timing between them are unchanged.
+- Tests in `tests/test_watchdog_single_process.py`; `docs/OPERATIONS-source-watch.md` records the morning.
+
 ## 2026-12-10 — Transaction Intelligence: branches are named for clients with a hand-built config entry (`build/ars_pipeline/ti/config.py`)
 
 Summary: Transaction Intelligence and Attrition & Retention slides name a client's branches, rather than "Branch 180", whenever the branch-name dataset knows them. Until now a client with an entry in `ti_clients_config.json` got names only if that entry carried its own, and 12 of its 317 entries did.

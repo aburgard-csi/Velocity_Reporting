@@ -60,6 +60,13 @@
     Total tries (the original firing counts as attempt 1). Default 3, so at
     most 2 kill-and-retry cycles before giving up and logging for a human.
 
+.PARAMETER StateWaitSeconds
+    After the kill, how long to wait for the killed processes to go and the task to leave Running
+    before ending the task's instance with Stop-ScheduledTask. Default 60. On 2026-12-10 the
+    watchdog logged "killed PID 78632" three times and the same suspended PID was there each time
+    three minutes later: the kill did not take, the task still read Running, and the task is
+    MultipleInstances IgnoreNew, so each Start-ScheduledTask was dropped. The retry never ran.
+
 .PARAMETER WaitBetweenAttemptsSeconds
     How long to wait, after retrying, before checking whether the retry itself
     is healthy or also stuck. Default 200 (a healthy run takes 1-3 minutes; this
@@ -78,7 +85,8 @@ param(
     [int]$MinAgeSecondsToJudge = 240,
     [int]$MaxAgeSecondsAlive = 10800,
     [int]$MaxAttempts = 3,
-    [int]$WaitBetweenAttemptsSeconds = 200
+    [int]$WaitBetweenAttemptsSeconds = 200,
+    [int]$StateWaitSeconds = 60
 )
 
 $ErrorActionPreference = "Stop"
@@ -207,6 +215,30 @@ function Kill-StuckRoots($stuck) {
     foreach ($r in $roots) { Kill-ProcessTree -rootPid $r.ProcessId }
 }
 
+# A retry is only a retry if the task can start. Stop-Process on a suspended process can report
+# success and leave it there (PID 78632, 2026-12-10, three times), and while the task reads Running
+# a start is silently dropped (IgnoreNew). Wait for the killed processes to go and the task to
+# leave Running; whatever remains is logged, and a task still Running has its instance ended.
+function Clear-TaskInstance([int[]]$killedPids) {
+    $left = @()
+    $waited = 0
+    while ($true) {
+        $left = @($killedPids | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+        $running = (Get-ScheduledTask -TaskName $MainTaskName).State -eq "Running"
+        if ($left.Count -eq 0 -and -not $running) { return }
+        if ($waited -ge $StateWaitSeconds) { break }
+        Start-Sleep -Seconds 5
+        $waited += 5
+    }
+    if ($left.Count -gt 0) {
+        Write-Log ("  still present {0} s after the kill: PID {1}" -f $waited, ($left -join ", "))
+    }
+    if ((Get-ScheduledTask -TaskName $MainTaskName).State -eq "Running") {
+        Write-Log "  '$MainTaskName' still reads Running: ending that instance (Stop-ScheduledTask)"
+        Stop-ScheduledTask -TaskName $MainTaskName
+    }
+}
+
 # ---------------------------------------------------------------- main
 if (Watch-RanToday) {
     # The common case, every healthy morning: say nothing, touch nothing. The one
@@ -228,6 +260,7 @@ while ($attempt -le $MaxAttempts) {
     if ($stuck.Count -gt 0) {
         Write-Log ("attempt {0}: found {1} stuck process(es) for '{2}':" -f $attempt, $stuck.Count, $MainTaskName)
         Kill-StuckRoots $stuck
+        Clear-TaskInstance @($stuck | ForEach-Object { $_.ProcessId })
         Write-Log "attempt ${attempt}: retrying '$MainTaskName' now"
         Start-ScheduledTask -TaskName $MainTaskName
     } elseif ($attempt -eq 1) {
