@@ -15,6 +15,21 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-10 — A watchdog for the 08:20 ILS analysis landing
+
+Summary: A new scheduled task, "RPE ILS Analysis Landing Watchdog" (08:35), checks each morning that the ILS analysis landing actually ran. If the landing never started, it clears the stuck process and runs the landing once more. No deck, figure or slide changes. The task still has to be registered on Aaron's machine.
+
+- **Why:** every 08:20 fire from 2026-12-05 to 12-09 was ended at its 50-minute limit (result 267014) without reaching `main()`. `landing_latest.md` and `Inputs/ILS Analysis/_schedule/pulls.json` stayed dated 2026-12-04, and CSM Sheila showed client 1607's ILS Review card as waiting for ILS data while a 2026-12-02 pull sat on the analysts' share (1191, 1587 and 1832 also had current pulls unlanded). Nothing noticed for five days. This is the same class as the 08:00 watch's suspended fires, so it is watched the same way, from outside.
+- **`scripts/ils_landing_watchdog.ps1`**, a sibling of `watch_task_watchdog.ps1`. The run is healthy when `landing_latest.md` was written after the landing task's own LastRunTime, not merely today, because a hand `--apply` earlier in the day would otherwise hide a fire that never ran.
+  - **Suspended process:** a `land_ils_analysis.py` with the suspended signature (near-zero CPU and handles, at least four minutes old) is killed from its roots, and the task is started **once**.
+  - **Ended without a report:** the same one retry is made when today's fire ended without writing its report.
+  - **Live process:** a live landing process is never killed and never has a second copier started beside it.
+  - **After the retry:** a retry that is also suspended is killed and logged for a human, with no second start.
+  - **Off the VPN:** exit 2, nothing touched.
+  - **Log:** `Build Artifacts/ils_analysis/landing_watchdog.log`.
+- **`scripts/register_ils_landing_watchdog_task.ps1`** registers it at 08:35 with a `-Repo` for the tasks checkout. Not registered by this change.
+- `tests/test_ils_landing_watchdog.py` runs the real functions with the scheduler stubbed. `docs/OPERATIONS-source-watch.md`, `docs/ILS-ANALYSIS-INPUTS.md`, `docs/FILE-MAP.md`, CLAUDE.md and the `tasks-health` skill name the fourth task.
+
 ## 2026-12-09 — No client names in the repository; the QA gate checks for them
 
 Summary: Client names are gone from the code, tests, docs and this log; clients are named by their id. The two lists the code needs (the CashPlease weekly's cut sheet names and the gate's reference clients) moved to `CSM_Reporting\client_names.json`, and the QA gate now fails when a client name is in a file git tracks. No figure, slide or deck name changes.
