@@ -23,6 +23,20 @@ Summary: The business matrix slides printed the personal deposit-band labels aga
 - **Table rows** (`client_slides.table`): a row is never set shorter than its font needs (`min_row_h`: one line plus the cell margins). A 24-row table squeezed into 2.45 in was set at 0.1 in a row and PowerPoint grew it; the bottom edge the function returns is now where the table really ends. `table_fits` tells a caller beforehand. Test: `test_a_table_is_never_set_shorter_than_its_rows_need`.
 - **Status-code appendix** (`_eligibility_detail`): unchanged when the code list fits in its 2.45 in. A longer list goes on its own slide, "Appendix: every overdraft status code, <type>" (in two halves side by side when one column is taller than the slide body), and the item segments on "Appendix: every NSF/OD item segment, <type>". Client 1607: 23 personal and 18 business codes, so its deck grows by two slides (82).
 - **Status-code slide caption**: names the codes left out of the chart by number only (the table beside it names them), and `caption()` sets a caption smaller, down to 11 pt, when it measures too wide for its one line. Client 1607's caption named two codes in full and wrapped into the footer.
+## 2026-12-10 — A watchdog for the 08:20 ILS analysis landing
+
+Summary: A new scheduled task, "RPE ILS Analysis Landing Watchdog" (08:35), checks each morning that the ILS analysis landing actually ran. If the landing never started, it clears the stuck process and runs the landing once more. No deck, figure or slide changes. The task still has to be registered on Aaron's machine.
+
+- **Why:** every 08:20 fire from 2026-12-05 to 12-09 was ended at its 50-minute limit (result 267014) without reaching `main()`. `landing_latest.md` and `Inputs/ILS Analysis/_schedule/pulls.json` stayed dated 2026-12-04, and CSM Sheila showed client 1607's ILS Review card as waiting for ILS data while a 2026-12-02 pull sat on the analysts' share (1191, 1587 and 1832 also had current pulls unlanded). Nothing noticed for five days. This is the same class as the 08:00 watch's suspended fires, so it is watched the same way, from outside.
+- **`scripts/ils_landing_watchdog.ps1`**, a sibling of `watch_task_watchdog.ps1`. The run is healthy when `landing_latest.md` was written after the landing task's own LastRunTime, not merely today, because a hand `--apply` earlier in the day would otherwise hide a fire that never ran.
+  - **Suspended process:** a `land_ils_analysis.py` with the suspended signature (near-zero CPU and handles, at least four minutes old) is killed from its roots, and the task is started **once**.
+  - **Ended without a report:** the same one retry is made when today's fire ended without writing its report.
+  - **Live process:** a live landing process is never killed and never has a second copier started beside it.
+  - **After the retry:** a retry that is also suspended is killed and logged for a human, with no second start.
+  - **Off the VPN:** exit 2, nothing touched.
+  - **Log:** `Build Artifacts/ils_analysis/landing_watchdog.log`.
+- **`scripts/register_ils_landing_watchdog_task.ps1`** registers it at 08:35 with a `-Repo` for the tasks checkout. Not registered by this change.
+- `tests/test_ils_landing_watchdog.py` runs the real functions with the scheduler stubbed. `docs/OPERATIONS-source-watch.md`, `docs/ILS-ANALYSIS-INPUTS.md`, `docs/FILE-MAP.md`, CLAUDE.md and the `tasks-health` skill name the fourth task.
 
 ## 2026-12-09 — Live Review: "Compare with" on the peer strips (all clients, Fed district, regulator, region) (`build/review_page/peer_groups.py`, `peers.py`, `programs/*.py`, `static/live.js`, `live.css`)
 
