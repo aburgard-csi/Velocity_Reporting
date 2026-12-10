@@ -74,16 +74,15 @@ fee slides need ILS-wide data and are labelled placeholders.
 
 ## Definitions that differ from the analysis team's README (all stated on the Data Notes slide)
 
-* **Scoring Summary rate: % Fatal Notices** (Aaron, 2026-11-30: "switch it to % Fatal Notices"). On the default basis
-  (`default_basis="notebook"`) each band shows fatal notices over all notices, a fatal notice being a charged-off
-  account's ONE notice nearest its last positive date: the R scripts' `FATAL2`, the same flag as the not-repaid slides.
-  Losses are the account's `Chargeoff_Amt_365`, once, on that notice; the window is 425 to 60 days before the newest
-  notice, notices with a limit at or under the matrix maximum (the notebook's `risk_set`). Fatal notice rates run 2% or
-  less at the highest limits and higher at the lower ones (Aaron). From 2026-11-13 to 2026-11-30 this basis showed a
-  "Default Rate" from the notebook's `CURE` flag instead, every notice on or after the last positive date, which
-  reproduced Tim Barrett's 1245 tables band for band but ran four to ten times the fatal rate (1174's
-  2,000+ personal band: 4.98% against 0.44% fatal). The 40-day fit (`--default-basis deck`) and the README rule
-  (`--default-basis readme`) remain as options and keep the "Default Rate" label.
+* **Scoring Summary rate: Default Rate** (Tim Barrett via Aaron, 2026-12-10: "show default rate instead of the fatal
+  notice rate"). On the default basis (`default_basis="notebook"`) a notice on a charged-off account dated on or after
+  the account's last positive date (the largest `Last_Positive_Date` over all its notices) is a default: the analysis
+  notebook's `CURE` flag, which reproduces Tim Barrett's 1245 tables band for band. Losses are the account's
+  `Chargeoff_Amt_365`, once, on the notice nearest that date; the window is 425 to 60 days before the newest notice,
+  notices with a limit at or under the matrix maximum (the notebook's `risk_set`). From 2026-11-30 to 2026-12-10 this
+  basis showed % Fatal Notices instead (the R scripts' `FATAL2`, one notice per charged-off account), four to ten times
+  lower (1174's 2,000+ personal band: 0.44% fatal against 4.98% default). The 40-day fit (`--default-basis deck`) and
+  the README rule (`--default-basis readme`) remain as options.
 * **Not repaid (fatal notices).** The notebook's `FATAL2` (cells 30-34, `MasterQueryReordered2025.R` in R): a
   charged-off account's ONE notice nearest its last positive date. The monthly table is its `198_NEWTS_BETA`; on 1781
   all twelve months equal William's slide 35 on a pull cut at his data date. The 60-day cure slides (`performing`) are

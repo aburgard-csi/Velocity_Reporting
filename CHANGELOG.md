@@ -34,6 +34,16 @@ Summary: The Scoring Summary slides in the ILS analysis deck show a Default Rate
 - **Unchanged:** the window (425 to 60 days before the newest notice), the population (limit at or under the matrix maximum) and the losses (the account's charge-off amount, once, on its fatal notice). The not-repaid slides (`r_fees.not_repaid`) keep `FATAL2`.
 - Tests: `tests/test_ils_analysis.py` (two defaulted notices of four read 50%, labelled Default Rate; losses still counted once).
 
+## 2026-12-10 — ILS Scoring Summary: Default Rate in place of % Fatal Notices (`build/ils_analysis/ils_review/scoring_summary.py`)
+
+Summary: The Scoring Summary slides in the ILS analysis deck show a Default Rate again, in place of % Fatal Notices, as Tim Barrett asked. A default is any notice a charged-off account had on or after its last positive balance, so the rates are four to ten times higher than the fatal notice rates. The not-repaid slides still show the fatal notice rate.
+
+- Aaron, 2026-12-10: "Update the risk slides to show default rate instead of the fatal notice rate, per Tim". This reverses the 2026-11-30 entry below.
+- **The measure:** on the default basis (`notebook`), every notice of a charged-off account on or after the account's last positive date counts as a default. This is the analysis notebook's `CURE` flag, which reproduces Tim's 1245 tables band for band. Example from 1174: the 2,000+ personal band reads 4.98% against 0.44% fatal, and all personal notices read 7.43% against 1.17%.
+- **The labels:** the table column, the chart title and axis, the speaker notes, the source line and the Data Notes slide all say "Default Rate".
+- **Unchanged:** the window (425 to 60 days before the newest notice), the population (limit at or under the matrix maximum) and the losses (the account's charge-off amount, once, on its fatal notice). The not-repaid slides (`r_fees.not_repaid`) keep `FATAL2`.
+- Tests: `tests/test_ils_analysis.py` (two defaulted notices of four read 50%, labelled Default Rate; losses still counted once).
+
 ## 2026-12-10 — The CSM_Reporting root is tidied: data files in Config/, older launchers in Tools/, "Drop Folder" loses its dash (`build/rpe_env.py`, `scripts/release_launcher.ps1`, `scripts/launchers/`)
 
 Summary: The CSM_Reporting folder now shows only CSM Sheila App.bat and the user guide. The roster, CSM list and contact cards are in Config, the other two launchers are in Tools\Launchers, the Claude extension is in Tools, and the drop folder is "Drop Folder". No deck changes.

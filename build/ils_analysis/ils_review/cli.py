@@ -62,7 +62,7 @@ def main(argv=None):
     ap.add_argument("--retail-branches", default="")
     ap.add_argument("--exclude-digital", action="store_true")
     ap.add_argument("--default-basis", choices=("notebook", "deck", "readme"), default="notebook",
-                    help="Scoring Summary rate: %% Fatal Notices (a charged-off account's one notice nearest its last positive date, the R scripts' FATAL2), the 40-day default fit, or the README's default")
+                    help="Scoring Summary default rate: the analysis notebook's (a charged-off account's notices on or after its last positive date), the 40-day fit, or the README's")
     ap.add_argument("--all-branch-slides", action="store_true",
                     help="every branch slide the analysis team's deck carries (overdraft activity, growth, deposit-health "
                          "tiers, repayment trend), not only the overview and the three ranked charts")
