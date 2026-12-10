@@ -28,6 +28,67 @@ Aaron, 2026-12-10: "the live review site is too dark. Let's lighten the mood. Us
 - **Not changed:** the highlight stays the finance dashboard's blue (Aaron, 2026-11-06: "i don't like the orange highlight"), so CSI orange is still not used. Also unchanged: the chart palette, the product colours on each screen's eyebrow, every figure and the decks.
 - Tests: `tests/test_live_review_glass.py` (10). Both themes define every surface token. Nothing follows the OS setting. Light carries the CSI web values. Text keeps 4.5:1 on the page, on cards, on the bar (including over a navy tile scrolling under it) and on the selected item, in both themes. The no-blur and less-transparency fallbacks are solid.
 - Checked on client 1539, 2026.11: the summary, a branch chart in present mode with its footer, the peers screen in dark, and the phone layout.
+## 2026-12-10 — Transaction Intelligence: branches are named for clients with a hand-built config entry (`build/ars_pipeline/ti/config.py`)
+
+Summary: Transaction Intelligence and Attrition & Retention slides name a client's branches, rather than "Branch 180", whenever the branch-name dataset knows them. Until now a client with an entry in `ti_clients_config.json` got names only if that entry carried its own, and 12 of its 317 entries did.
+
+- **What was wrong.** `client_config` returned a v5-shaped entry as stored, and the names in `Inputs/Branch Names/branch_names.csv` were read only on the derived path. Most entries carry a profile, self-names and competitors but no `BranchMapping`, so their branch slides read numbers. Raised by Daniel Wood on client 1100's 2026.11 Attrition & Retention deck (slide 19, asking to send a branch list); the dataset already held 25 of its branches.
+- **Now.** An entry with no `BranchMapping` takes the dataset's names and is marked `_branch_source: branch_names.csv`. A `BranchMapping` the entry carries is kept as stored. A branch the dataset does not name still reads "Branch <n>".
+- **What moves.** Branch labels on every branch slide. Branch tables group by display name (`subsets.branch_names`), so where the dataset gives two of a client's codes one name they now read as one branch, as they already did on the derived path. Client 1100's 25 names are all different, so none of its figures moves.
+- Eligibility codes are NOT filled the same way: that moves figures for most clients and is the open decision in `ti/PORTING.md` rule 3. Tests: `tests/test_ti_config.py`.
+
+## 2026-12-10 — ILS Scoring Summary: Default Rate in place of % Fatal Notices (`build/ils_analysis/ils_review/scoring_summary.py`)
+
+Summary: The Scoring Summary slides in the ILS analysis deck show a Default Rate again, in place of % Fatal Notices, as Tim Barrett asked. A default is any notice a charged-off account had on or after its last positive balance, so the rates are four to ten times higher than the fatal notice rates. The not-repaid slides still show the fatal notice rate.
+
+- Aaron, 2026-12-10: "Update the risk slides to show default rate instead of the fatal notice rate, per Tim". This reverses the 2026-11-30 entry below.
+- **The measure:** on the default basis (`notebook`), every notice of a charged-off account on or after the account's last positive date counts as a default. This is the analysis notebook's `CURE` flag, which reproduces Tim's 1245 tables band for band. Example from 1174: the 2,000+ personal band reads 4.98% against 0.44% fatal, and all personal notices read 7.43% against 1.17%.
+- **The labels:** the table column, the chart title and axis, the speaker notes, the source line and the Data Notes slide all say "Default Rate".
+- **Unchanged:** the window (425 to 60 days before the newest notice), the population (limit at or under the matrix maximum) and the losses (the account's charge-off amount, once, on its fatal notice). The not-repaid slides (`r_fees.not_repaid`) keep `FATAL2`.
+- Tests: `tests/test_ils_analysis.py` (two defaulted notices of four read 50%, labelled Default Rate; losses still counted once).
+
+## 2026-12-10 — ILS Scoring Summary: Default Rate in place of % Fatal Notices (`build/ils_analysis/ils_review/scoring_summary.py`)
+
+Summary: The Scoring Summary slides in the ILS analysis deck show a Default Rate again, in place of % Fatal Notices, as Tim Barrett asked. A default is any notice a charged-off account had on or after its last positive balance, so the rates are four to ten times higher than the fatal notice rates. The not-repaid slides still show the fatal notice rate.
+
+- Aaron, 2026-12-10: "Update the risk slides to show default rate instead of the fatal notice rate, per Tim". This reverses the 2026-11-30 entry below.
+- **The measure:** on the default basis (`notebook`), every notice of a charged-off account on or after the account's last positive date counts as a default. This is the analysis notebook's `CURE` flag, which reproduces Tim's 1245 tables band for band. Example from 1174: the 2,000+ personal band reads 4.98% against 0.44% fatal, and all personal notices read 7.43% against 1.17%.
+- **The labels:** the table column, the chart title and axis, the speaker notes, the source line and the Data Notes slide all say "Default Rate".
+- **Unchanged:** the window (425 to 60 days before the newest notice), the population (limit at or under the matrix maximum) and the losses (the account's charge-off amount, once, on its fatal notice). The not-repaid slides (`r_fees.not_repaid`) keep `FATAL2`.
+- Tests: `tests/test_ils_analysis.py` (two defaulted notices of four read 50%, labelled Default Rate; losses still counted once).
+
+## 2026-12-10 — The CSM_Reporting root is tidied: data files in Config/, older launchers in Tools/, "Drop Folder" loses its dash (`build/rpe_env.py`, `scripts/release_launcher.ps1`, `scripts/launchers/`)
+
+Summary: The CSM_Reporting folder now shows only CSM Sheila App.bat and the user guide. The roster, CSM list and contact cards are in Config, the other two launchers are in Tools\Launchers, the Claude extension is in Tools, and the drop folder is "Drop Folder". No deck changes.
+
+- Aaron, 2026-12-10: "Only CSM Sheila App.bat, and the user guide need to stay. Everything else should get sorted into proper folders", and "also remove the dash from '-Drop Folder'".
+- `rpe_env.config_file()` resolves `clients.md`, `client_names.json`, `Client CSM List.csv` and `CSM Contacts.csv` in `Config/`. While a file has not been moved yet, its root copy is read, so this release can go out before the share is tidied and nothing ever reads two copies. `gl_data_ingest.client_names`, `sheila_mcp/who.py`, `branch_names.morning_update` and four `scripts/issue_pages/` helpers built those paths themselves and now go through the resolvers.
+- `rpe_env.drop_folder()` reads `Drop Folder/`, and `-Drop Folder/` until the share's folder is renamed.
+- The release writes `CSM Sheila App.bat` and the guide to the root, `ARS Deck Builder GUI.bat` and `Build ARS Deck CLI.bat` to `Tools\Launchers\` (they now find the root two folders up), and `CSM Sheila.mcpb` to `Tools\`.
+- `ARS ICS Escalation Dates.xlsx`, which no code reads, is in `Notes\`.
+- After the release, the four data files, the two launchers and the .mcpb are moved by hand and `-Drop Folder` renamed. The root fallbacks come out in a later change.
+## 2026-12-10 — ILS Analysis: business matrix bands carry their own labels; long status-code lists no longer overflow
+
+Summary: The business matrix slides printed the personal deposit-band labels against the business factors, so they named the wrong band where a factor peaks; they now print the business bands. A client with a long list of overdraft status codes failed the gate because the appendix table ran over the table below it; such a list now gets its own appendix slide, and the segment table the next one.
+
+- **Business band labels** (`matrix_data.range_grid`): personal and business ranges share range indexes but not labels, and the grid took each row's label from whichever account type came first (personal), even when asked for business only. Client 1607's business "Monthly deposits ($)" slide said the factor reached $2,000 at "800.49 to $850"; the extract has it at "$15,001+". The grid now reads only the account types it is given. Affects the business "limits and how the score is built" slide and the business matrix appendix, for any client whose business bands differ from its personal ones. Test: `test_business_factor_table_carries_the_business_band_labels`.
+- **Table rows** (`client_slides.table`): a row is never set shorter than its font needs (`min_row_h`: one line plus the cell margins). A 24-row table squeezed into 2.45 in was set at 0.1 in a row and PowerPoint grew it; the bottom edge the function returns is now where the table really ends. `table_fits` tells a caller beforehand. Test: `test_a_table_is_never_set_shorter_than_its_rows_need`.
+- **Status-code appendix** (`_eligibility_detail`): unchanged when the code list fits in its 2.45 in. A longer list goes on its own slide, "Appendix: every overdraft status code, <type>" (in two halves side by side when one column is taller than the slide body), and the item segments on "Appendix: every NSF/OD item segment, <type>". Client 1607: 23 personal and 18 business codes, so its deck grows by two slides (82).
+- **Status-code slide caption**: names the codes left out of the chart by number only (the table beside it names them), and `caption()` sets a caption smaller, down to 11 pt, when it measures too wide for its one line. Client 1607's caption named two codes in full and wrapped into the footer.
+## 2026-12-10 — A watchdog for the 08:20 ILS analysis landing
+
+Summary: A new scheduled task, "RPE ILS Analysis Landing Watchdog" (08:35), checks each morning that the ILS analysis landing actually ran. If the landing never started, it clears the stuck process and runs the landing once more. No deck, figure or slide changes. The task still has to be registered on Aaron's machine.
+
+- **Why:** every 08:20 fire from 2026-12-05 to 12-09 was ended at its 50-minute limit (result 267014) without reaching `main()`. `landing_latest.md` and `Inputs/ILS Analysis/_schedule/pulls.json` stayed dated 2026-12-04, and CSM Sheila showed client 1607's ILS Review card as waiting for ILS data while a 2026-12-02 pull sat on the analysts' share (1191, 1587 and 1832 also had current pulls unlanded). Nothing noticed for five days. This is the same class as the 08:00 watch's suspended fires, so it is watched the same way, from outside.
+- **`scripts/ils_landing_watchdog.ps1`**, a sibling of `watch_task_watchdog.ps1`. The run is healthy when `landing_latest.md` was written after the landing task's own LastRunTime, not merely today, because a hand `--apply` earlier in the day would otherwise hide a fire that never ran.
+  - **Suspended process:** a `land_ils_analysis.py` with the suspended signature (near-zero CPU and handles, at least four minutes old) is killed from its roots, and the task is started **once**.
+  - **Ended without a report:** the same one retry is made when today's fire ended without writing its report.
+  - **Live process:** a live landing process is never killed and never has a second copier started beside it.
+  - **After the retry:** a retry that is also suspended is killed and logged for a human, with no second start.
+  - **Off the VPN:** exit 2, nothing touched.
+  - **Log:** `Build Artifacts/ils_analysis/landing_watchdog.log`.
+- **`scripts/register_ils_landing_watchdog_task.ps1`** registers it at 08:35 with a `-Repo` for the tasks checkout. Not registered by this change.
+- `tests/test_ils_landing_watchdog.py` runs the real functions with the scheduler stubbed. `docs/OPERATIONS-source-watch.md`, `docs/ILS-ANALYSIS-INPUTS.md`, `docs/FILE-MAP.md`, CLAUDE.md and the `tasks-health` skill name the fourth task.
 
 ## 2026-12-09 — Live Review: "Compare with" on the peer strips (all clients, Fed district, regulator, region) (`build/review_page/peer_groups.py`, `peers.py`, `programs/*.py`, `static/live.js`, `live.css`)
 
@@ -64,6 +125,7 @@ Summary: A Transaction Intelligence build draws its decks about 40% faster and m
 - **The financial-services matcher tries only categories that can match** (`classify_strings`). A text was tested against every category before the categories whose patterns cannot open with any of its words were skipped. It now looks up the categories its own words can open (`_opened_by`) and tries them in the same order. On 1776: 20.0 to 15.5 s over the three passes.
 - **Parity:** full builds of 1217 and 1776 from local copies of their inputs, old code against new: 0 of 33,102 and 0 of 65,082 pack values differ. No slide differs either (text, notes, positions and every chart image's bytes, across all six decks), and all six validate at exit 0.
 - Tests: `tests/test_ti_speedups.py`. Trying every category gives the same classifications. A kept text width equals a fresh measure. Charts measured with a full draw give the same image bytes. Laying out without painting measures what painting measured.
+
 ## 2026-12-09 — No client names in the repository; the QA gate checks for them
 
 Summary: Client names are gone from the code, tests, docs and this log; clients are named by their id. The two lists the code needs (the CashPlease weekly's cut sheet names and the gate's reference clients) moved to `CSM_Reporting\client_names.json`, and the QA gate now fails when a client name is in a file git tracks. No figure, slide or deck name changes.

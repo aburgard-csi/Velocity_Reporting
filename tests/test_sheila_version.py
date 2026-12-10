@@ -48,4 +48,18 @@ def test_the_corner_carries_the_version(monkeypatch, tmp_path):
 def test_the_release_script_copies_the_version_file_with_the_code():
     ps = (REPO / "scripts" / "release_launcher.ps1").read_text(encoding="utf-8")
     assert "'VERSION'" in ps
-    assert "'clients.md'" not in ps, "the roster lives at <RPE_DATA_ROOT>/clients.md and is never shipped with the code"
+    assert "'clients.md'" not in ps, "the roster lives at <RPE_DATA_ROOT>/Config/clients.md and is never shipped with the code"
+
+
+def test_only_sheila_app_and_the_guide_are_released_to_the_root():
+    """Aaron, 2026-12-10: "Only CSM Sheila App.bat, and the user guide need to stay" at the CSM_Reporting root.
+    The other launchers go to Tools\\Launchers and must find the data root two folders up."""
+    ps = (REPO / "scripts" / "release_launcher.ps1").read_text(encoding="utf-8")
+    assert "$atRoot = @('CSM Sheila App.bat', 'ARS Deck User Guide.html')" in ps
+    assert "(Join-Path $Root 'CSM Sheila.mcpb')" not in ps
+    for bat in (REPO / "scripts" / "launchers").glob("*.bat"):
+        text = bat.read_text(encoding="ascii")
+        if bat.name == "CSM Sheila App.bat":
+            assert 'set "ROOT=%~dp0"' in text
+        else:
+            assert 'for %%I in ("%~dp0..\\..") do set "ROOT=%%~fI\\"' in text, bat.name

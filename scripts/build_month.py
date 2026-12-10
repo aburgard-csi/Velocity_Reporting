@@ -33,7 +33,7 @@ import ics_local_sheet as LOCAL_ICS                            # noqa: E402
 PY = sys.executable
 ARSP = os.path.join(REPO, "build", "ars_pipeline")
 TPL = os.path.join(REPO, "templates")
-# The roster is <RPE_DATA_ROOT>/clients.md, never a file in this repo (Aaron, 2026-12-09):
+# The roster is <RPE_DATA_ROOT>/Config/clients.md, never a file in this repo (Aaron, 2026-12-09):
 # resolved per call by rpe_env.roster_file(), so RPE_ROSTER set after import still applies.
 # Clients built at once by main() (2026-09-25). Three, not the 22 cores: every build reads its ODD
 # extract from the share, which delivers about 3 MB/s, so the big extracts compete for it.
@@ -70,14 +70,14 @@ _SECTION_PATTERNS = [
 
 
 def _roster_lines(path=None):
-    """The roster's lines: `path`, else `rpe_env.roster_file()` (<RPE_DATA_ROOT>/clients.md).
+    """The roster's lines: `path`, else `rpe_env.roster_file()` (<RPE_DATA_ROOT>/Config/clients.md).
 
     A missing roster is an error, never an empty build list: off VPN the share is
     unreachable, and an empty roster would read as "nothing to build"."""
     p = path or R.roster_file()
     if not os.path.isfile(p):
         raise FileNotFoundError(
-            f"client roster not found at {p}. It lives in CSM_Reporting (<RPE_DATA_ROOT>/clients.md), "
+            f"client roster not found at {p}. It lives in CSM_Reporting (<RPE_DATA_ROOT>/Config/clients.md), "
             "never in the repo: check the VPN and RPE_DATA_ROOT.")
     return open(p, encoding="utf-8").read().splitlines()
 

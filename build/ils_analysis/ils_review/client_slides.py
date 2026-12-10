@@ -50,11 +50,26 @@ def _src(cfg, fr, *kinds, extra=""):
     return f"Source: {s}{(' ' + extra) if extra else ''}"
 
 
+def min_row_h(fs):
+    """The shortest row a one-line cell at `fs` pt can be drawn at: one line (1.2 x the size) plus shapes.add_table's
+    2 pt top and bottom margins. PowerPoint grows a row set any shorter, so the table runs past where it was placed."""
+    return (1.2 * fs + 4) / 72
+
+
+def table_fits(n_rows, max_h, fs=10):
+    """True when a table of `n_rows` body rows and a two-line header fits `max_h` inches at `fs` pt."""
+    return (n_rows + 1.75) * min_row_h(fs) <= max_h
+
+
 def table(slide, tbl, L, T0, W, max_h, *, colw=None, highlight_last=False, first_w=None, max_fs=12):
     """A native table from a {"headers", "rows"} dict. Row height and font fit the box (STYLE.md: a dense
     table is the declared exception to the 16 pt floor, 10-12 pt here). Column widths come from the
     measured text (textfit) so no cell wraps and the table cannot grow past the box; header cells may
-    wrap onto two lines. -> bottom edge in inches."""
+    wrap onto two lines. -> bottom edge in inches.
+
+    A row is never set shorter than its font needs (`min_row_h`): a table with more rows than `max_h` holds comes
+    out taller than `max_h`, and the bottom edge returned is where it really ends (2026-12-09: a 24-row table squeezed
+    into 2.45 in was set at 0.1 in a row and grew over the table under it). Check `table_fits` first."""
     from textfit import text_width_in
     data = [tbl["headers"]] + [[str(c) for c in r] for r in tbl["rows"]]
     n, nc = len(data), len(data[0])
@@ -78,6 +93,7 @@ def table(slide, tbl, L, T0, W, max_h, *, colw=None, highlight_last=False, first
         mins = [m * W / sum(mins) for m in mins]
     extra = (W - sum(mins))
     colw = [m + extra * m / sum(mins) for m in mins]
+    row_h = max(row_h, min_row_h(fs))
     wrap_head = any(text_width_in(data[0][j], fs, "Carlito", True) + 0.22 > colw[j] for j in range(nc))
     head_h = row_h * (1.75 if wrap_head else 1.0)
     hi = (n - 1,) if highlight_last else ()
@@ -208,9 +224,20 @@ def say_first(slide, text):
     slide.notes_slide.notes_text_frame.text = f"Say first: {text}\n" + slide.notes_slide.notes_text_frame.text
 
 
+CAPTION_MIN_PT = 11
+
+
 def caption(slide, text, *, T0=6.42, size=13, L=LEFT, W=10.3):
-    """A 'how to read it' under the content, kept clear of the client's logo at the bottom right (10.3 in wide)."""
-    shapes.textbox(slide, L, T0, W, 0.5, "How to read it: " + text, size, T.SUBTLE, False, PP_ALIGN.LEFT, T.BODY, MSO_ANCHOR.TOP)
+    """A 'how to read it' under the content, kept clear of the client's logo at the bottom right (10.3 in wide).
+
+    The box holds ONE line (the slide's bottom edge is under it). A caption measured too wide for one line at `size` is
+    set smaller, half a point at a time down to CAPTION_MIN_PT, so it never wraps into the footer (2026-12-09: a client
+    whose status-code names are long wrapped this caption and failed the gate)."""
+    import textfit
+    full = "How to read it: " + text
+    while size > CAPTION_MIN_PT and not textfit.fits_one_line(full, W, size, T.BODY):
+        size -= 0.5
+    shapes.textbox(slide, L, T0, W, 0.5, full, size, T.SUBTLE, False, PP_ALIGN.LEFT, T.BODY, MSO_ANCHOR.TOP)
 
 
 def compact_money(v):
@@ -458,7 +485,8 @@ def add_eligibility(dk, cfg, fr, *, section, progress=None):
         all_open = (f"{RA._yes(allo['CanOverdraft']).mean() * 100:.1f}% of all {len(allo):,} open {t.lower()} accounts"
                     if len(allo) and "CanOverdraft" in allo.columns else "the share of all open accounts")
         drawn = set((res.numbers.get("by_segment_and_code") or {}).get("USER", {}))
-        off = [label(r[0]) for r in body if r[0] not in drawn]
+        # by code only: the table beside it names each code, and a name can be 30 characters ("31 – OPT-OUT OF PMT OF OD")
+        off = [("no status code" if r[0] == "Blank" else str(r[0])) for r in body if r[0] not in drawn]
         # the population is stated with its eligibility rate, so this slide and "who is eligible" (all open accounts)
         # cannot be read as one figure two ways
         s = dk.content(title, f"Open active {t.lower()} accounts ({tabs['population']:,}), by overdraft status code; "
@@ -483,20 +511,44 @@ def add_eligibility(dk, cfg, fr, *, section, progress=None):
 def _eligibility_detail(dk, cfg, fr, t, tabs, first=True):
     """One appendix slide per account type: every status code (the notebook's OD_BETA), and the NSF/OD item segments
     (its HU_BETA, every column) below it."""
-    s = dk.content(f"Appendix: every overdraft status code and item segment, {t.lower()}",
-                   f"Open active {t.lower()} accounts ({tabs['population']:,}).", section="appendix",
-                   source=_src(cfg, fr, "za", extra=OPEN_ACTIVE + " A blank 33- or 365-day deposit counts as $0 in the medians, "
-                               "as the analysis notebook reads it. 'Opted in, cannot overdraft' is the notebook's REGE_OUT, "
-                               "which the hand-built deck heads 'Reg E Opt Out'."))
-    bottom = table(s, tabs["codes"], LEFT, BODY_T, 7.6, 2.45, highlight_last=True, max_fs=11)
-    T.bullets_real(s, 8.35, BODY_T, 4.48, min(2.45, bottom - BODY_T + 0.1), [
-        "Reg E opt in counts every opted-in account; 'opted in, cannot overdraft' is the part of them with no ILS limit.",
-        "A blank deposit counts as $0 in the medians.",
-        "Pay rate: paid items over items presented in 365 days."], size=12, min_size=10)
-    table(s, tabs["segments"], LEFT, max(bottom, BODY_T + 2.0) + 0.2, FULL_W, BODY_B - max(bottom, BODY_T + 2.0) - 0.25,
-          highlight_last=True, max_fs=11)
-    say_first(s, "Reference tables behind the status code and heavy-user slides.")
-    return [s]
+    sub = f"Open active {t.lower()} accounts ({tabs['population']:,})."
+    src = _src(cfg, fr, "za", extra=OPEN_ACTIVE + " A blank 33- or 365-day deposit counts as $0 in the medians, "
+               "as the analysis notebook reads it. 'Opted in, cannot overdraft' is the notebook's REGE_OUT, "
+               "which the hand-built deck heads 'Reg E Opt Out'.")
+    bullets = ["Reg E opt in counts every opted-in account; 'opted in, cannot overdraft' is the part of them with no ILS limit.",
+               "A blank deposit counts as $0 in the medians.",
+               "Pay rate: paid items over items presented in 365 days."]
+    codes, segs = tabs["codes"], tabs["segments"]
+    if table_fits(len(codes["rows"]), 2.45):
+        s = dk.content(f"Appendix: every overdraft status code and item segment, {t.lower()}", sub, section="appendix",
+                       source=src)
+        bottom = table(s, codes, LEFT, BODY_T, 7.6, 2.45, highlight_last=True, max_fs=11)
+        T.bullets_real(s, 8.35, BODY_T, 4.48, min(2.45, bottom - BODY_T + 0.1), bullets, size=12, min_size=10)
+        table(s, segs, LEFT, max(bottom, BODY_T + 2.0) + 0.2, FULL_W, BODY_B - max(bottom, BODY_T + 2.0) - 0.25,
+              highlight_last=True, max_fs=11)
+        say_first(s, "Reference tables behind the status code and heavy-user slides.")
+        return [s]
+    # A long code list (Client 1607: 23 personal codes) cannot share a slide with the segments: the codes get their own
+    # slide, in two halves side by side when one column is taller than the body, and the segments the next one.
+    body_h = BODY_B - BODY_T
+    s = dk.content(f"Appendix: every overdraft status code, {t.lower()}", sub, section="appendix", source=src)
+    rows = codes["rows"]
+    if table_fits(len(rows), body_h):
+        table(s, codes, LEFT, BODY_T, FULL_W, body_h, highlight_last=True, max_fs=11)
+    else:
+        body, total = rows[:-1], rows[-1:]
+        half = (len(body) + 1) // 2
+        gap = 0.3
+        w = (FULL_W - gap) / 2
+        table(s, {"headers": codes["headers"], "rows": body[:half]}, LEFT, BODY_T, w, body_h, max_fs=11)
+        table(s, {"headers": codes["headers"], "rows": body[half:] + total}, LEFT + w + gap, BODY_T, w, body_h,
+              highlight_last=True, max_fs=11)
+    say_first(s, "Reference table behind the status code slide: every code, largest first.")
+    s2 = dk.content(f"Appendix: every NSF/OD item segment, {t.lower()}", sub, section="appendix", source=src)
+    bottom = table(s2, segs, LEFT, BODY_T, FULL_W, 3.2, highlight_last=True, max_fs=11)
+    T.bullets_real(s2, LEFT, bottom + 0.3, FULL_W, min(1.4, BODY_B - bottom - 0.35), bullets, size=12, min_size=10)
+    say_first(s2, "Reference table behind the heavy-user slide.")
+    return [s, s2]
 
 
 # ═════════════════════════════ branch summary ═══════════════════════════════

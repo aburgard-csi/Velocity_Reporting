@@ -56,11 +56,11 @@ disk (a cancelled client's leftover data kept producing a section). Check it bef
 when a program starts or stops (the `add-client-to-roster` skill).
 
 **Client names live in CSM_Reporting only, never in git (Aaron, 2026-12-09; the repo is public).** The
-roster is `<RPE_DATA_ROOT>/clients.md`, read only through `rpe_env.roster_file()`; there is no copy in the
+roster is `<RPE_DATA_ROOT>/Config/clients.md`, read only through `rpe_env.roster_file()`; there is no copy in the
 repo and no fallback to one. The unit suite reads `tests/fixtures/clients_roster.md`, the same tables with
 "Client <id>" for every name. In code, tests, docs, CHANGELOG entries and commit messages, name a client
 by its id. Names the CODE needs (the CashPlease weekly's cut sheet names, the gate's reference clients) are in
-`<RPE_DATA_ROOT>/client_names.json`, read through `rpe_env.client_names()`. `validation/name_leaks.py`, a step
+`<RPE_DATA_ROOT>/Config/client_names.json`, read through `rpe_env.client_names()`. `validation/name_leaks.py`, a step
 of `qa_all.py`, fails on any client name in a tracked file; it reads the names from the share, so off the VPN
 (and in CI) it is SKIPPED, and says so.
 
@@ -82,6 +82,11 @@ Detail: `docs/PIPELINE-NOTES.md`, File locations (the full Inputs table, VIP Dat
   figures shipped and validated.
 - **Inputs are filed in a folder per KIND (Aaron, 2026-09-09).** The names live in `rpe_env.INPUT_KIND_DIRS`
   and nowhere else; readers glob `rpe_env.report_dirs()` / `report_files()`, never a literal folder.
+- **The root holds only `CSM Sheila App.bat` and `ARS Deck User Guide.html` (Aaron, 2026-12-10)**; everything
+  else is in a folder. The data files the code reads by name (`clients.md`, `client_names.json`, `Client CSM
+  List.csv`, `CSM Contacts.csv`) are in `Config/`, read only through `rpe_env.config_file()` and its resolvers;
+  the other launchers are in `Tools/Launchers/`, `CSM Sheila.mcpb` in `Tools/`, and `release_launcher.ps1`
+  writes them there. Until the share's files are moved, a file not yet in `Config/` is read from the root.
 - **Write hazard on mounted folders.** Some mounts allow creating and copying files but NOT
   deleting. If a file must be replaced or removed, ask Aaron. Confirm the writable target per session.
 
@@ -101,7 +106,8 @@ The main folders under `RPE_DATA_ROOT` (the full table, with each kind's naming 
 | ILS: deposits; analysis pulls; pre-go-live; kickoff; finished reviews; FedFis institution profile (`sql/ils_fi_profile_all_clients.sql`, saved by a person) | `Inputs/Deposits/`, `Inputs/ILS Analysis/`, `Inputs/ILS PGL/<id>/`, `Inputs/ILS Kickoff/<id>/`, `Inputs/ILS Reviews/<id>/`, `Inputs/ILS FI Profile/` |
 | REMS responses; GL data; branch names; market reference; logos | `Inputs/REMS/`, `Inputs/GL Data/`, `Inputs/Branch Names/`, `Inputs/Market Reference/`, `Inputs/Logos/` |
 | Anything unrecognised (read, never written) | `Inputs/ARS & MRPC Reports/` |
-| Files a person drops by hand (swept by the 08:00 file get) | `-Drop Folder/` at the root |
+| The roster, client names, CSM list and CSM contact cards | `Config/` |
+| Files a person drops by hand (swept by the 08:00 file get) | `Drop Folder/` (no dash since 2026-12-10) |
 | Build evidence, launcher working files (NOT deliverables) | `Build Artifacts/`, `Build Artifacts/launcher/<period>/<id>/` |
 | The peer reference | `Peer Reference/` |
 | Template shells | the repo's `templates/` |
@@ -168,7 +174,7 @@ the cohort window (Aaron, 2026-10-13). Direct-mail accounts get their own slide 
 referral counts.
 
 **Contact Us = the managing CSM (Aaron, 2026-09-16).** Every Contact card is the client's CSM with their row in
-`<RPE_DATA_ROOT>/CSM Contacts.csv` (`rpe_env.csm_contact`). Never hardcode a person's card. No CSM or no
+`<RPE_DATA_ROOT>/Config/CSM Contacts.csv` (`rpe_env.csm_contact`). Never hardcode a person's card. No CSM or no
 contacts row stops the build — add the row, never fall back to another CSM. Standalone ICS decks add the ICS
 program contact (`rpe_env.ICS_PROGRAM_CONTACT`) as a second card.
 
@@ -203,7 +209,7 @@ speaker notes: the source file or dashboard (ODD extract + pull date, workbook t
 Charts, MRPCPM Analysis, …) and the selection/period behind the numbers. No slide ships without a source line.
 The notes name **the client being built** — its id, name, ODD pull stamp and workbook filename — derived from
 the data pack, never hardcoded and never the reference/template client. **Verify every build:** grep the
-finished deck's notes for the reference clients (the names in `<RPE_DATA_ROOT>/client_names.json`, and their ids) — zero hits required — and confirm
+finished deck's notes for the reference clients (the names in `<RPE_DATA_ROOT>/Config/client_names.json`, and their ids) — zero hits required — and confirm
 the client id, pull stamp, workbook name and MM-vs-SM tab wording.
 
 **Standardized category values (every build, every client).** Normalize to one fixed vocabulary — never
@@ -402,7 +408,9 @@ powershell -ExecutionPolicy Bypass -File scripts\register_watch_task.ps1 \
   with a timeout anywhere here.** Each sender may supply only their own kinds; an attachment whose name
   does not match is parked and reported, never guessed at.
 - `--issues` runs here because `gh` is authenticated on this machine only. `--ils-analysis` lists, never
-  copies; `land_ils_analysis.py --apply` is its own 08:20 task, registered by Aaron (never run for him).
+  copies; `land_ils_analysis.py --apply` is its own 08:20 task, registered by Aaron (never run for him),
+  watched from outside by "RPE ILS Analysis Landing Watchdog" (08:35, `ils_landing_watchdog.ps1`): it kills a suspended
+  fire and starts the task ONCE, never beside a live landing process (2026-12-10).
   Transaction files are landed by hand (`land_txn_files.py`), never by the watch.
 
 ### The performance dashboard artifact
@@ -457,7 +465,7 @@ Detail: `docs/FILE-MAP.md` (`ars_launcher.py`, `ars_launcher_web.py`, `sheila_hu
 - **Live Review** (`scripts/live_review.py`, `build/review_page/`) is run by hand or from Sheila; it is never
   in Outputs or `deliveries.json`, and its traceability audit is a hard refusal.
 - **The launcher runs the released copy: re-run `release_launcher.ps1` after any code change (a roster
-  edit needs none: every copy reads `<RPE_DATA_ROOT>/clients.md`). A release ships origin/main and nothing else (Aaron, 2026-10-07).** Nothing merges or releases
+  edit needs none: every copy reads `<RPE_DATA_ROOT>/Config/clients.md`). A release ships origin/main and nothing else (Aaron, 2026-10-07).** Nothing merges or releases
   without Aaron's word (the `merge-and-release` skill). Bump `VERSION` by hand in the commit that adds a
   major feature.
 - **RPE Decks and ILS Decks** (Aaron, 2026-11-25): Sheila's sidebar lists RPE clients (any RPE program) under RPE

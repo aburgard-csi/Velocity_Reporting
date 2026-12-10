@@ -229,7 +229,7 @@ def client_names():
     import rpe_env
     out = {}
     try:
-        with open(rpe_env.data_root() / "Client CSM List.csv", encoding="utf-8-sig", newline="") as f:
+        with open(rpe_env.csm_list_file(), encoding="utf-8-sig", newline="") as f:
             for r in csv.DictReader(f):
                 if r.get("client_id"):
                     out[str(r["client_id"]).strip()] = (r.get("client_name") or "").strip()

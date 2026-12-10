@@ -824,7 +824,7 @@ def settings_csm(cid):
 
 
 def csm_list(path=None):
-    """{client id: CSM} from the Client CSM List (`<RPE_DATA_ROOT>/Client CSM List.csv`, the
+    """{client id: CSM} from the Client CSM List (`<RPE_DATA_ROOT>/Config/Client CSM List.csv`, the
     file every deck's Contact card and Outputs folder are resolved from), or {} when it is
     absent or unreadable (reported). A row with a blank CSM is not an assignment."""
     p = Path(path) if path else R.csm_list_file()
