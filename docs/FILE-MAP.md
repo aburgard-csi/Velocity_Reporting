@@ -219,6 +219,8 @@ This is the readme index — update it whenever files are added, removed, or mov
   the zip is unchanged and only if it reads back identical; NUL characters are taken out before the csv is parsed);
   `ti/libraries.py` logs the pandas, numpy and pyarrow in use and stops the build when one is not the version in `requirements.txt`; `ti/config.py` the client config the analyses
   read (a v5-shaped file when supplied, else derived from `ars_code_tables.json`, and said so);
+  `ti/book.py` which ODD rows a client's decks count when its config entry sets `BookProductCodes` / `BookStatusCodes` /
+  `BookActiveMonths` (opt-in; closed rows kept on product alone; what is left out stated in the log and the notes);
   `ti/lens.py` the ARS and ICS lens groups, with the ICS lists found in `Inputs/ICS Direct Mail`
   and `Inputs/ICS Referrals` and joined onto the ODD by v5's `ti/monthly_analysis/ics_sources.py`;
   `ti/parity.py` + `scripts/ti_parity.py` check each ported analysis against a v5 run's own figures

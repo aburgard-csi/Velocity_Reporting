@@ -169,7 +169,11 @@ def closures_by_month(h, t):
     if path:
         h["chart_left"](s, path, top, right, max_h=NOTE_Y - 0.08 - top)
     edge = c["closed"] - sum(r[1] for r in full)
-    _note(h, s, f"Every account not closed counts, whatever its status or balance. Card use is read in the {t['anr_scope']['split_months']} months before {first}."
+    from ti import book
+    rule = book.rule_words(t.get("book"))
+    counted = (f"Open accounts counted: {rule}; closed ones on product." if rule
+               else "Every account not closed counts, whatever its status or balance.")
+    _note(h, s, f"{counted} Card use is read in the {t['anr_scope']['split_months']} months before {first}."
                 + (f" {edge:,} more closed on the first day or just after {last}; they are in the total, not the chart." if edge else ""))
     return None
 
