@@ -17,7 +17,7 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else work_dir() / "gaps.json"
 root, I, BA = R.data_root(), R.inputs(), R.build_artifacts()
 ds = json.load(open(BA / "perf_dashboard" / "dataset.json", encoding="utf-8"))
 period = ds["period"]
-csv_rows = {r["client_id"]: r for r in csv.DictReader(open(root / R.CSM_LIST_NAME, encoding="utf-8-sig"))}
+csv_rows = {r["client_id"]: r for r in csv.DictReader(open(R.csm_list_file(), encoding="utf-8-sig"))}
 former = [r for r in csv_rows.values() if r["notes"].startswith("ODD only in older months")]
 
 roster, stopped = BM.read_roster()

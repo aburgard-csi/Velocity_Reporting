@@ -1,4 +1,4 @@
-<!-- Synthetic test roster: the real clients.md lives at <RPE_DATA_ROOT>/clients.md and never in git.
+<!-- Synthetic test roster: the real clients.md lives at <RPE_DATA_ROOT>/Config/clients.md and never in git.
      Same headings and table shapes; every client name is replaced by "Client <id>". -->
 
 # Client roster (synthetic test copy)

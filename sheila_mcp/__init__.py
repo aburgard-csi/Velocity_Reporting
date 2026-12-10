@@ -2,7 +2,7 @@
 
 Every tool calls the function Sheila's page calls for the same button (`scripts/ars_launcher_web.py`), so
 the page and Claude can never disagree. `python -m sheila_mcp` runs the server. A CSM gets it in Claude by
-installing the "CSM Sheila" extension (`CSM Sheila.mcpb`, packed by `pack_extension.py` from `extension/`);
+installing the "CSM Sheila" extension (`Tools\\CSM Sheila.mcpb` on the share, packed by `pack_extension.py` from `extension/`);
 Sheila's launchers never touch Claude.
 """
 import sys

@@ -1,9 +1,9 @@
 """Pack the "CSM Sheila" Claude Desktop extension: `CSM Sheila.mcpb`, the one file a CSM installs in Claude.
 
 James Gilmore, 2026-10-30: none of the Claude set-up belongs in Sheila's launcher; Sheila reaches Claude as
-a Claude Desktop extension. The release runs this and puts the file in the CSM_Reporting folder:
+a Claude Desktop extension. The release runs this and puts the file in CSM_Reporting\\Tools:
 
-    python sheila_mcp/pack_extension.py --out "M:\\CSM_Reporting\\CSM Sheila.mcpb"
+    python sheila_mcp/pack_extension.py --out "M:\\CSM_Reporting\\Tools\\CSM Sheila.mcpb"
 
 The extension carries no Sheila code. Its start script (`extension/server/sheila.cmd`) refreshes Python and
 the code from the share as Sheila's page does, then serves `python -m sheila_mcp` from the PC's copy, so a

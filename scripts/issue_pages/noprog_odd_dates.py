@@ -15,7 +15,7 @@ S = work_dir()
 d = json.load(open(S / "gaps.json", encoding="utf-8"))
 C = {c["id"]: c for c in d["clients"]}
 ids = sorted({i["id"] for i in d["issues"] if "no program inputs" in i["issue"] and C[i["id"]]["odd_current"]})
-LIST = {r["client_id"]: r for r in csv.DictReader(open(R.data_root() / R.CSM_LIST_NAME, encoding="utf-8-sig"))}
+LIST = {r["client_id"]: r for r in csv.DictReader(open(R.csm_list_file(), encoding="utf-8-sig"))}
 I = R.inputs()
 out = []
 for cid in ids:

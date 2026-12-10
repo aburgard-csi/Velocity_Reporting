@@ -376,7 +376,7 @@ def morning_update(dry_run=False, today=None):
     try:
         import csv
         import rpe_env as R
-        with open(str(R.data_root() / R.CSM_LIST_NAME), newline="", encoding="utf-8-sig") as fh:
+        with open(str(R.csm_list_file()), newline="", encoding="utf-8-sig") as fh:
             clients = [(r["client_id"], r["client_name"]) for r in csv.DictReader(fh)
                        if r.get("client_id") and r.get("client_name")]
         index_path = str(R.input_dir(DATASET_KIND) / CHARTS_INDEX_NAME)
