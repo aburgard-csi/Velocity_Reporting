@@ -250,3 +250,12 @@ def test_no_difference_is_not_told_as_a_finding(tmp_path, tier, head):
     at = [row("ANY depository competitor", 19000, 576, 2.98, 3.0, 0.99), row("Digital", 2857, closed, pct, 2.91, rr)]
     _deck, said = _draw(tmp_path, {"cl_attrition": at, "cl_base": {"accounts": 120000}}, [lambda h, t: L.layers_attrition(h, t, 120000)])
     assert head in "\n".join(said.values())
+
+
+def test_the_accounts_compared_say_not_closed_not_open(tmp_path):
+    """1100 (2026.11): a reader took "open on April 30" for the status Open and expected about 150k, not
+    186,639. The count is every account with no close date by then, whatever its status or balance."""
+    _deck, said = _draw(tmp_path, _m(), [R.closures_by_month])
+    words = said["Closures by month"].replace("\x0b", "\n")
+    assert "Accounts compared\n10,000\nnot closed on" in words and "open on" not in words
+    assert "whatever its status or balance" in words

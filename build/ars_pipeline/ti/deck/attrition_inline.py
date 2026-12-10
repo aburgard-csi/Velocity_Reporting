@@ -148,11 +148,25 @@ def attrition_branch_and_group(h, m) -> str | None:
     path = h["chart"]("attrition_branch", charts.branch_bars, _rated(ab), m.get("attrition_rate") or 0.0)
     if path:
         h["chart_left"](s, path, top, table_left - 0.25)
+    # At risk is a 12-month base (open at the window start or opened in it), not the Attrition &
+    # Retention deck's six-month one: 1100 (2026.11) read 202,367 here against 186,639 on the slide
+    # before, and the reviewer asked why. Say which accounts it is.
     h["text"](s, h["MARGIN_L"] + 0.02, FOOT_Y, h["CONTENT_W"], 0.3,
-              "Bars: 12-month closure rate by branch; only branches with 150+ at risk "
-              "are charted. Table: groups overlap, so they do not sum to the book.",
+              f"At risk: every account open at some point {_window_words(m)}. Bars: 12-month closure "
+              "rate, branches with 150+ at risk. Groups overlap, so they do not sum to the book.",
               size=FOOT_PT, color=h["GREY"])
     return None
+
+
+def _window_words(m) -> str:
+    """The 12-month window as words ("from Nov 2025 to Oct 2026"), "in the last 12 months" without one."""
+    import datetime as _dt
+    w = m.get("attrition_window") or []
+    try:
+        a, b = (_dt.datetime.strptime(x, "%Y-%m").strftime("%b %Y") for x in w[:2])
+    except (TypeError, ValueError):
+        return "in the last 12 months"
+    return f"from {a} to {b}"
 
 
 def survival_by_tenure(h, m) -> str | None:
