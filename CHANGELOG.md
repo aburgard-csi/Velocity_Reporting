@@ -15,6 +15,20 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-10 — Live Review is light by default, in the CSI web style (`build/review_page/static/live.css`, `live.js`)
+
+Summary: Live Review now opens light whatever the PC's own setting: a light grey page, white cards, a white top bar and side list, and navy for the selected item. The dark theme is still there on the moon button (or D). No figure, chart colour or chart moved.
+
+Aaron, 2026-12-10: "the live review site is too dark. Let's lighten the mood. Use the standard CSI style guide."
+
+- **What was dark.** Three things, even in the light theme: a navy-to-teal gradient behind everything, a frosted sheet over it, and a dark glass top bar, side rail and presenter footer (the 2026-11-04 "liquid glass" look). And a PC set to dark mode got the dark theme with no choice made.
+- **Light now follows the CSI web page** (`.claude/skills/velocity-artifact-design/assets/velocity-page.css`): a flat `#F5F7FA` ground with no gradient and no frosted sheet. Cards are white with a `#E4EAF1` hairline and the house's soft shadow. The bar, rail and footer are translucent white with navy text. The selected item (program, screen, the small switches) is navy `#00274C` with white text.
+- **Light is the default.** The `prefers-color-scheme` rules are gone from the stylesheet and the theme button. Dark is only what the moon button, D or `?theme=dark` picks, and the choice is still remembered.
+- **Dark keeps the glass look.** The bar, rail and selected-state colours are now theme tokens (`--ch-*`, `--sel-*`, `--bar-solid`, `--stage-shadow`) instead of fixed dark values. The one change in dark: the selected item's gradient ends at `#2A8FD0`, not `#1F86C9`, because its dark text was 4.24:1 on the old end, under 4.5:1.
+- **Not changed:** the highlight stays the finance dashboard's blue (Aaron, 2026-11-06: "i don't like the orange highlight"), so CSI orange is still not used. Also unchanged: the chart palette, the product colours on each screen's eyebrow, every figure and the decks.
+- Tests: `tests/test_live_review_glass.py` (10). Both themes define every surface token. Nothing follows the OS setting. Light carries the CSI web values. Text keeps 4.5:1 on the page, on cards, on the bar (including over a navy tile scrolling under it) and on the selected item, in both themes. The no-blur and less-transparency fallbacks are solid.
+- Checked on client 1539, 2026.11: the summary, a branch chart in present mode with its footer, the peers screen in dark, and the phone layout.
+
 ## 2026-12-09 — Live Review: "Compare with" on the peer strips (all clients, Fed district, regulator, region) (`build/review_page/peer_groups.py`, `peers.py`, `programs/*.py`, `static/live.js`, `live.css`)
 
 Summary: Every "How you compare" strip in Live Review now has a Compare with switch: all clients, the client's Fed district, its regulator or its Census region. One click moves every strip on the screen. A group with fewer than five peers is stated, not shown. Fed district, and the regulator of a bank, show as "not on file" until the FedFis institution profile is saved to the share. The decks are unchanged.
