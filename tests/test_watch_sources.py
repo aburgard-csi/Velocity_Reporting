@@ -1043,7 +1043,7 @@ def test_copy_plan_copies_small_files_first_and_odd_extracts_last(tmp_path):
 
 # ------------------------------------------------------------------ the Drop Folder sweep
 # Aaron, 2026-11-16: "Drop folder during a file get". A person drops input files in
-# `<root>/-Drop Folder`; `--copy` files each one into Inputs/ by the same naming the share copy
+# `<root>/Drop Folder`; `--copy` files each one into Inputs/ by the same naming the share copy
 # and the mail step use, takes it out of the folder, and leaves anything it cannot place.
 @pytest.mark.parametrize("name,kind,client", [
     ("1038_ODDD.zip", "ODDD", "1038"),
@@ -1072,7 +1072,7 @@ def test_every_drop_kind_has_an_inputs_folder():
 
 @pytest.fixture
 def drop(tmp_path):
-    d = tmp_path / "-Drop Folder"; inp = tmp_path / "Inputs"
+    d = tmp_path / "Drop Folder"; inp = tmp_path / "Inputs"
     d.mkdir(); inp.mkdir()
     return d, inp
 
@@ -1264,7 +1264,7 @@ def test_a_file_still_arriving_is_not_filed_or_removed(drop, monkeypatch):
 
 def test_copy_flag_sweeps_the_drop_folder_and_dry_run_touches_nothing(shares, tmp_path, monkeypatch, capsys):
     oddd, reports, held = shares
-    d = tmp_path / "-Drop Folder"; d.mkdir()
+    d = tmp_path / "Drop Folder"; d.mkdir()
     _land(d, "CashPleaseSummaryV1_261115_064539.xlsx")
     monkeypatch.setattr(W, "_drop_dir", lambda: str(d))
     monkeypatch.setattr(W.R, "build_artifacts", lambda: tmp_path / "ba"); (tmp_path / "ba").mkdir()
@@ -1285,7 +1285,7 @@ def test_copy_flag_sweeps_the_drop_folder_and_dry_run_touches_nothing(shares, tm
 
 def test_without_copy_the_drop_folder_is_not_touched(shares, tmp_path, monkeypatch, capsys):
     oddd, reports, held = shares
-    d = tmp_path / "-Drop Folder"; d.mkdir()
+    d = tmp_path / "Drop Folder"; d.mkdir()
     _land(d, "CashPleaseSummaryV1_261115_064539.xlsx")
     monkeypatch.setattr(W, "_drop_dir", lambda: str(d))
     monkeypatch.setattr(W.R, "build_artifacts", lambda: tmp_path / "ba"); (tmp_path / "ba").mkdir()
@@ -1300,7 +1300,7 @@ def test_a_missing_drop_folder_is_one_line_not_a_failure(shares, tmp_path, monke
     monkeypatch.setattr(W.R, "build_artifacts", lambda: tmp_path / "ba"); (tmp_path / "ba").mkdir()
     monkeypatch.setattr(W, "_roster", lambda: {})
     assert W.main(["--period", "2026.09", "--copy"]) == 0
-    assert "Not swept: -Drop Folder is not reachable." in capsys.readouterr().out
+    assert "Not swept: Drop Folder is not reachable." in capsys.readouterr().out
 
 
 def test_an_empty_drop_folder_adds_nothing_to_the_report(drop):
@@ -1312,4 +1312,12 @@ def test_the_drop_folder_is_resolved_under_the_data_root(tmp_path, monkeypatch):
     monkeypatch.setenv("RPE_DATA_ROOT", str(tmp_path))
     assert W.R.drop_folder() is None                    # never created
     (tmp_path / W.R.DROP_FOLDER_DIRNAME).mkdir()
+    assert W.R.drop_folder() == tmp_path / "Drop Folder"
+
+
+def test_the_old_dashed_drop_folder_is_read_until_it_is_renamed(tmp_path, monkeypatch):
+    monkeypatch.setenv("RPE_DATA_ROOT", str(tmp_path))
+    (tmp_path / "-Drop Folder").mkdir()
     assert W.R.drop_folder() == tmp_path / "-Drop Folder"
+    (tmp_path / "Drop Folder").mkdir()
+    assert W.R.drop_folder() == tmp_path / "Drop Folder"

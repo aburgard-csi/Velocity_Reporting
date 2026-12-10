@@ -174,10 +174,17 @@ def categories(S):
 
 
 def range_grid(S, category, types):
-    """[{'label': ..., <type>: factor, ...}] sorted by range index."""
+    """[{'label': ..., <type>: factor, ...}] sorted by range index, for the account types in `types` only.
+
+    Each account type has its own bands: on one range index the business "Deposits $" band can be "$2,001 to $3,000"
+    while the personal one is "$100.49 to $150". Rows are keyed by range index, so a type left out of `types` must not
+    supply a row's label (2026-12-09: the business factor tables printed the personal labels)."""
     g = {}
+    wanted = set(types or ())
     for r in section(S, "RANGES AND FACTORS"):
         if r.get("Category") != category:
+            continue
+        if wanted and r.get("Account Type") not in wanted:
             continue
         key = ridx(r["Range"])
         g.setdefault(key, {"label": clean_range(r["Range"])})[r["Account Type"]] = r["Factor"]

@@ -1,4 +1,4 @@
-"""The client roster is <RPE_DATA_ROOT>/clients.md and never a repo file (Aaron, 2026-12-09).
+"""The client roster is <RPE_DATA_ROOT>/Config/clients.md and never a repo file (Aaron, 2026-12-09).
 
 "make sure client names are only stored in CSM_Reporting, not in github": the repo is public,
 so the roster moved to the share and `rpe_env.roster_file()` is its one resolver.
@@ -20,10 +20,30 @@ def test_rpe_roster_replaces_the_path(monkeypatch, tmp_path):
     assert R.roster_file() == f
 
 
-def test_the_default_is_clients_md_at_the_data_root(monkeypatch, tmp_path):
+def test_the_default_is_clients_md_in_config(monkeypatch, tmp_path):
     monkeypatch.delenv("RPE_ROSTER", raising=False)
     monkeypatch.setenv("RPE_DATA_ROOT", str(tmp_path))
-    assert R.roster_file() == tmp_path / "clients.md"
+    assert R.roster_file() == tmp_path / "Config" / "clients.md"
+
+
+@pytest.mark.parametrize("env, fn, name", [
+    ("RPE_ROSTER", "roster_file", "clients.md"),
+    ("RPE_CLIENT_NAMES", "client_names_file", "client_names.json"),
+    ("RPE_CSM_LIST", "csm_list_file", "Client CSM List.csv"),
+    ("RPE_CSM_CONTACTS", "csm_contacts_file", "CSM Contacts.csv"),
+])
+def test_config_files_are_read_from_config_and_from_the_root_until_moved(monkeypatch, tmp_path, env, fn, name):
+    """Aaron, 2026-12-10: the root keeps only CSM Sheila App.bat and the user guide. Until a file is moved
+    into Config/, its root copy is read; once it is in Config/, Config/ wins. One copy either way."""
+    monkeypatch.delenv(env, raising=False)
+    monkeypatch.setenv("RPE_DATA_ROOT", str(tmp_path))
+    resolve = getattr(R, fn)
+    assert resolve() == tmp_path / "Config" / name
+    (tmp_path / name).write_text("x", encoding="utf-8")
+    assert resolve() == tmp_path / name
+    (tmp_path / "Config").mkdir()
+    (tmp_path / "Config" / name).write_text("x", encoding="utf-8")
+    assert resolve() == tmp_path / "Config" / name
 
 
 def test_a_missing_roster_raises_rather_than_reading_as_nothing_to_build(monkeypatch, tmp_path):

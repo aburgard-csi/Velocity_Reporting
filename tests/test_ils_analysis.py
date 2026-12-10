@@ -190,6 +190,22 @@ def test_all_zero_factor_tables_are_left_out():
     assert [c for c, _ in MP.factor_tables(S, "Personal")] == ["Age of Account"]
 
 
+def test_business_factor_table_carries_the_business_band_labels():
+    """Personal and business bands share range indexes but not labels. The business table printed the personal labels
+    (2026-12-09), so the matrix slide said the business deposit factor peaked in a personal band."""
+    from ils_review import matrix_prep_slides as MP
+    S = _S(**{"RANGES AND FACTORS": [
+        {"Account Type": "Personal", "Category": "Deposits $", "Range": "[00] - 0 to $50 (0.00, 50.00)", "Factor": "0"},
+        {"Account Type": "Personal", "Category": "Deposits $", "Range": "[01] - $50.49 to $100 (50.49, 100.00)", "Factor": "25"},
+        {"Account Type": "Business", "Category": "Deposits $", "Range": "[00] - $0 to $100 (0.00, 100.00)", "Factor": "0"},
+        {"Account Type": "Business", "Category": "Deposits $", "Range": "[01] - $15,001+ (15001.00, 999999999)", "Factor": "2000"}]})
+    (cat, rows), = MP.factor_tables(S, "Business")
+    labels = " | ".join(b for b, _ in rows)
+    assert cat == "Deposits $" and "15,001" in labels and "50.49" not in labels
+    (_, prows), = MP.factor_tables(S, "Personal")
+    assert "50.49" in " | ".join(b for b, _ in prows)
+
+
 def _long_overrides(n_rules):
     """`n_rules` overrides, every third one long enough to wrap in the panel, with sub-conditions on others."""
     rows = []
@@ -599,11 +615,11 @@ def test_the_default_story_sits_in_the_agenda_parts():
     assert [p for i, p in enumerate(order) if i == 0 or p != order[i - 1]] == [
         C.PART_INDUSTRY, C.PART_PERFORMANCE, C.PART_OBSERVATIONS, C.PART_BUSINESS, C.PART_APPENDIX]
 
-def test_the_scoring_summary_shows_fatal_notices_one_per_charged_off_account():
-    """Aaron, 2026-11-30: "switch it to % Fatal Notices". The notebook basis counted every notice on or after a
-    charged-off account's last positive date (CURE), four to ten times the fatal rate. Account 2 here is charged off with
-    TWO notices after its last positive date (11-01 and 12-01): CURE counted both, % Fatal Notices counts the one
-    nearest that date, so four notices in the window give 25%, not 50%."""
+def test_the_scoring_summary_shows_the_default_rate_every_notice_after_the_last_positive_date():
+    """Tim Barrett via Aaron, 2026-12-10: "show default rate instead of the fatal notice rate". The notebook basis counts
+    every notice of a charged-off account on or after its last positive date (CURE, Tim's 1245 tables). Account 2 here is
+    charged off with TWO notices after its last positive date (11-01 and 12-01): the default rate counts both, so four
+    notices in the window give 50% (% Fatal Notices, one per account, read 25%). Losses stay once, on the fatal notice."""
     ld = _loaded()
     extra = pd.DataFrame({
         "acctid": ["2", "1"], "noticedate": pd.to_datetime(["2025-12-01", "2026-03-01"]), "Items": [1, 1], "PD": [1, 1],
@@ -618,8 +634,8 @@ def test_the_scoring_summary_shows_fatal_notices_one_per_charged_off_account():
     fr = R.Frame(ld)
     res = SS.compute_predictor(SS.predictors("deck")[0], fr, Cfg, "Personal")
     assert sum(res.notices) == 4                                  # 09-01, 10-01, 11-01, 12-01; 03-01 is past the window
-    assert res.avg_default_rate == 25.0                           # one fatal notice of four (CURE read 50%)
-    assert res.rate_label == SS.FATAL_LABEL == "% Fatal Notices"
+    assert res.avg_default_rate == 50.0                           # two defaulted notices of four (% Fatal read 25%)
+    assert res.rate_label == SS.DEFAULT_LABEL == "Default Rate"
     assert sum(res.losses) == 15.0                                # the charge-off once, on the fatal notice
 
 
@@ -632,7 +648,7 @@ def test_the_command_line_parses(capsys):
     assert "scoring_personal" in capsys.readouterr().out
 
 
-def test_the_other_bases_keep_the_default_rate_label():
+def test_the_other_bases_show_the_default_rate_label():
     class Cfg:
         default_basis = "deck"
     res = SS.compute_predictor(SS.predictors("deck")[0], R.Frame(_loaded()), Cfg, "Personal")
@@ -884,3 +900,21 @@ def test_a_section_that_vanishes_silently_or_a_missing_contact_slide_is_reported
         "Contact Us slide not added: no CSM for client 1", "Pulling back: a note that is fine"]}), encoding="utf-8")
     found = DC.index_findings(str(idx))
     assert [lvl for lvl, _ in found] == ["REVIEW", "REVIEW"]
+
+
+def test_a_table_is_never_set_shorter_than_its_rows_need():
+    """A 24-row status-code table squeezed into 2.45 in was set at 0.1 in a row; PowerPoint grew it over the table
+    below it and the deck failed the gate (2026-12-09). Rows now keep their one-line height and the bottom edge returned
+    is where the table really ends, and `table_fits` tells the caller beforehand."""
+    from pptx import Presentation
+    from pptx.util import Inches
+    from ils_review import client_slides as CS
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    tbl = {"headers": ["OD Status Code", "Accounts", "Pay Rate"], "rows": [[str(i), f"{i * 10:,}", "90%"] for i in range(24)]}
+    assert not CS.table_fits(24, 2.45) and CS.table_fits(5, 2.45)
+    bottom = CS.table(slide, tbl, 0.5, 1.7, 7.6, 2.45, highlight_last=True, max_fs=11)
+    rows = list(slide.shapes)[-1].table.rows
+    assert min(r.height for r in list(rows)[1:]) / 914400 >= CS.min_row_h(10) - 1e-6
+    assert bottom - 1.7 >= 24 * CS.min_row_h(10)

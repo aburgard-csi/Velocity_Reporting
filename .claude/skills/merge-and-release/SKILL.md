@@ -73,7 +73,7 @@ git push origin backup-<YYYY-MM-DD>-release[-N]
 ```
 
 A release reaches each PC the next time its launcher starts (the .bat copies `Tools\RPE` to `%LOCALAPPDATA%\RPE\Code` when the
-stamp changes), so tell Aaron to close and reopen Sheila. The roster is not shipped: every PC reads `<RPE_DATA_ROOT>/clients.md`
+stamp changes), so tell Aaron to close and reopen Sheila. The roster is not shipped: every PC reads `<RPE_DATA_ROOT>/Config/clients.md`
 on the share (2026-12-09), so a roster edit needs no release. Use `-Runtime` only when the libraries changed.
 
 ## 3. Test like CI
@@ -113,6 +113,6 @@ Use the repo `.venv` (the Store `python` has no pytest). A change to `templates/
 - **Auto-fix and old heads:** an Auto-fix conflict or failure event can arrive for a PR already merged, or for a head already
   replaced; check `gh pr view <N> --json state,headRefOid` before acting, and say so when there is nothing to do.
 - **No client data in git, no hardcoded paths** (`rpe_env` resolves everything).
-- **The roster is not in the repo or the release** (2026-12-09): it is `<RPE_DATA_ROOT>/clients.md`, and no client name goes in
+- **The roster is not in the repo or the release** (2026-12-09): it is `<RPE_DATA_ROOT>/Config/clients.md`, and no client name goes in
   a commit, a PR or the CHANGELOG (the repo is public; name a client by its id).
 - A merged PR's branch worktrees can be removed (`git worktree remove`) once nothing else needs them.
