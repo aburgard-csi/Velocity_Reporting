@@ -57,8 +57,11 @@ CashPlease divider survives into a combined deck.
 The four content slides: **Program Overview** (KPI tiles, cumulative growth curve, peer
 read-out) · **Loan Volume by Month** (navy bars, last complete month orange, partial month
 hatched steel, principal as a teal line) · **Loan Portfolio by Status** (status table with
-an orange total row, ranked status bars) · **Peer Comparison** (pill layout plus an index
-chart where the median current client is 100).
+an orange total row, ranked status bars) · **Charge-Offs by Month Made** (charged off over
+completed loans, by the month the loans were made, only months in which every loan is
+completed, with a 12-month average; left out, and said so, for a client with no such month
+yet; Aaron, 2026-12-11) · **Peer Comparison** (pill layout plus an index chart where the
+median current client is 100).
 
 **Program Settings** — only for a client with a settings record, placed after the
 Overview (eleven slides). Loan terms beside eligibility and controls, production values

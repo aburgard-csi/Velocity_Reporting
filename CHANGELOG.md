@@ -15,6 +15,19 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-11 — CashPlease: new slide, Charge-Offs by Month Made (`build/cashplease_pipeline/build_cp_gen.py`, `cp_charts.py`, `cp_extract.py`)
+
+Summary: CashPlease decks gain a slide showing, for each month, the share of that month's loans that ended up charged off. It counts completed loans only (paid off or charged off), and shows only months in which every loan is completed, with a 12-month average line.
+
+- **Why.** Aaron, 2026-12-11: he wanted to see how the loss rate changes over time, "calculated only on completed loans", and chose to show "only months fully completed". The deck's only loss figure was the tab's Charge Off % (L9), a program-to-date figure.
+- **Why only completed months.** A loan is charged off months after it is made: the median is about 280 days in client 1750's loan history. So a month with loans still open reads low, because its finished loans are mostly early payoffs. 1750's April 2026 read 0.6% with 86% of its loans completed, against about 7% for its settled months.
+- **What the slide shows.** Up to the 24 most recent months in which no loan is pending, processing, funded or overdue. The series stops at the first month with an open loan. Each bar is charged off ÷ (paid off + charged off), and the teal line is the 12-month average.
+- **Tiles and notes.** Three tiles: the latest shown month, the 12-month average, and the loans still open in the months left out. The notes list every month left out, with its figures.
+- **No data.** A client with no fully completed month gets no slide, and the build log prints `slide left out (no data)`.
+- **Data.** `cp_extract` now also keeps each month's Pending, Processing and Closed counts (columns C, D and H of the 'Created Date' series), which the completed-month test needs. No existing figure changes.
+- **Cross-check.** For every fully completed month, the weekly's counts matched client 1750's loan-level history from its ILS data pull (`cp_loanHistory_20261130.csv`).
+- Tests: `tests/test_cp_charge_offs.py` (seven tests, all failing on the old code). 1750 built from this branch into a scratch folder: 14 slides, 0 FAIL, 0 REVIEW.
+
 ## 2026-12-11 — ILS branch charts and tables: a shared bank prefix no longer swallows every branch label, and bubble labels no longer overlap (`build/ils_analysis/ils_review/r_accounts.py`, `branch_slides.py`)
 
 Summary: Where a client's core names every branch "<bank name> - <branch>", the ILS branch bubble charts, the accounts-opened chart and the branch tables now show the branch part ("CEDAR GROVE", "PINE RIDGE"), not the same cut-off bank name on every label.

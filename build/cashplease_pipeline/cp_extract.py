@@ -134,9 +134,12 @@ def read_sheet(ws):
             "loans": int(_num(ws.cell(r, 12).value)),
             "principal": _num(ws.cell(r, 10).value),
             "interest": _num(ws.cell(r, 11).value),
+            "pending": int(_num(ws.cell(r, 3).value)),
+            "processing": int(_num(ws.cell(r, 4).value)),
             "funded": int(_num(ws.cell(r, 5).value)),
             "paid_off": int(_num(ws.cell(r, 6).value)),
             "overdue": int(_num(ws.cell(r, 7).value)),
+            "closed": int(_num(ws.cell(r, 8).value)),
             "charged_off": int(_num(ws.cell(r, 9).value)),
         }
         (monthly if label.endswith("*") else daily).append(row)
