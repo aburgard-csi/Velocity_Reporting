@@ -15,6 +15,15 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-11 — ILS analysis: the appendix matrix detail pages are dropped, and a long Custom Inclusion criterion fits its card (`build/ils_analysis/ils_review/matrix_prep_slides.py`)
+
+Summary: The ILS Program Analysis deck no longer adds the dense "Appendix: matrix detail, every factor and override" pages (and their "overrides continued" pages); the review prep deck's matrix slides do that job. On the matrix overview slide that stays, a custom inclusion rule too long for its card (such as a list of branch codes) now shows a short form, with the full rule in the notes.
+
+- **Appendix pages dropped.** Aaron, 2026-12-11: "drop Tim's appendix matrix slides from the deck … the matrix slides from our 'ILS review prep' setup are better". `add_matrix_detail_slides` (the page built against the 2026.11 client 1245 review) and the helpers only it used are removed; `add_matrix_prep_slides` queues nothing for the appendix. Its overrides slide shows the first 11 rows, as before. The rows past those used to point at the appendix page; they are now listed, in order, in that slide's notes, and the slide says so.
+- **Custom Inclusion card.** The card printed the criterion as it is, shrinking only to 12 pt. Client 1191's criterion is a chain of seven `Branch = '...' OR` terms: 11.2 in at 12 pt on a 2 in card. It wrapped over its label and the gate failed the analysis build (7 FAILs; the ILS Review with prep slides leaves the matrix section out, so its delivered deck was not affected). `inclusion_text` keeps the criterion as it is when it fits at 12 pt. Otherwise a one-field OR chain becomes "<Field> in <codes>" (runs of three or more consecutive codes collapsed to a range), then "<Field>: N values"; anything else reads "See notes". Whenever the card is shortened, the full criterion is added to the slide's notes.
+- **Card values keep room in hand.** PowerPoint sets bold Montserrat a little wider than `textfit` measures it, and the gate measures the same way: rendered, "Branch: 7 values" measured 1.84 in at 16 pt against 1.87 in of room and wrapped. `_value_pt` now keeps 8% of the room in hand (`CARD_FIT = 0.92`; slide titles keep 12%), so a value that only just fitted drops a point size. No figure changes.
+- Tests: `tests/test_ils_analysis.py::test_the_matrix_section_adds_no_appendix_matrix_pages_and_long_override_lists_go_to_the_notes` (replaces the appendix overrides test), `::test_a_long_custom_inclusion_chain_is_shortened_to_fit_its_card_and_kept_whole_in_the_notes`, `::test_collapse_codes_keeps_short_runs_and_odd_values_as_they_are`, `::test_a_card_value_keeps_room_in_hand_so_powerpoint_does_not_wrap_it` (fail on the old code).
+
 ## 2026-12-11 — CashPlease: new slide, Charge-Offs by Month Made (`build/cashplease_pipeline/build_cp_gen.py`, `cp_charts.py`, `cp_extract.py`)
 
 Summary: CashPlease decks gain a slide showing, for each month, the share of that month's loans that ended up charged off. It counts completed loans only (paid off or charged off), and shows only months in which every loan is completed, with a 12-month average line.
