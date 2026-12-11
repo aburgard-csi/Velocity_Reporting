@@ -15,6 +15,15 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-11 — ILS branch charts and tables: a shared bank prefix no longer swallows every branch label, and bubble labels no longer overlap (`build/ils_analysis/ils_review/r_accounts.py`, `branch_slides.py`)
+
+Summary: Where a client's core names every branch "<bank name> - <branch>", the ILS branch bubble charts, the accounts-opened chart and the branch tables now show the branch part ("CEDAR GROVE", "PINE RIDGE"), not the same cut-off bank name on every label.
+
+- **What was wrong.** Labels were cut at 16 characters (bubbles), 14 (the accounts-opened ticks) and 22 (the branch tables) from the front of the name. For client 1587 every branch begins "<BANK NAME> - ", so all 26 bubbles read the same truncated bank name and the table rows could not be told apart (Aaron, 2026-12-11: "fix the 1587 bubble labels").
+- **Now.** `r_accounts.branch_labels(names, n)` works over the whole set of names: a leading "<head> - " shared by two or more branches is dropped, and a name still too long loses a trailing BRANCH / BR / OFFICE before it is cut. Names without the shared head (a loan office, a department) keep their own text. Bubbles, ticks and the ranked-bar tables all use it.
+- **Bubble labels no longer sit on each other.** With 26 distinct labels, the dense middle of 1587's charts put labels on labels. `r_accounts.place_bubble_labels` labels the largest bubbles first and tries eight spots round each bubble (above first, where labels used to sit), taking the one clear of other labels, the plot edge and, where it can, other bubbles; each label carries a thin white halo so it reads where it has to cross a bubble. A bubble on its own keeps its label above, as before. No figure changes; clients whose branch names do not share a head only see the trailing BRANCH / BR / OFFICE dropped, and only where a name was already being cut.
+- Tests: `tests/test_ils_analysis.py::test_branch_labels_drop_a_shared_bank_prefix_so_every_branch_reads_apart`, `::test_branch_labels_keep_a_head_that_only_one_branch_carries`, `::test_bubble_labels_in_a_tight_cluster_do_not_cover_each_other` (all fail on the old code).
+
 ## 2026-12-11 — ILS limit distribution chart: the key sits under the chart, not over the bars (`build/ils_analysis/ils_review/r_scoring.py`)
 
 Summary: On the ILS "Scoring summary — limit distribution and heat map" slide, the left chart's key (Non-user, User, Heavy user) now sits in one row under the chart instead of over the tallest bar.

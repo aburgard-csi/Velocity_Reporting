@@ -19,6 +19,9 @@ extract cannot support is skipped with the reason in `skipped`.
 """
 from __future__ import annotations
 
+import re
+from collections import Counter
+
 import numpy as np
 import pandas as pd
 
@@ -309,8 +312,7 @@ def branch_bubbles(fr, accttype, out_dir, size=(6.1, 4.55), rep=None):
         ax.scatter(x, y, s=s, c=sz, cmap=_ramp(), alpha=0.9, edgecolors="white", linewidths=0.8, zorder=3)
         ax.axvline(rep["portfolio"][xc] * scale_x, color=R.ORANGE, linestyle="--", linewidth=1.4, zorder=2)
         ax.axhline(rep["portfolio"][yc] * 100, color=R.ORANGE, linestyle="--", linewidth=1.4, zorder=2)
-        for nm, xi, yi in zip(gg.index, x, y):
-            ax.annotate(_short(nm), (xi, yi), (0, 8), textcoords="offset points", ha="center", fontsize=7.5, color=R.TICK)
+        labels = branch_labels(gg.index)
         R.style_axes(ax, grid="both")
         ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
         if scale_x == 100:
@@ -319,6 +321,7 @@ def branch_bubbles(fr, accttype, out_dir, size=(6.1, 4.55), rep=None):
         ax.set_ylabel(yl, fontsize=10, color=R.TICK)
         ax.margins(0.1)
         fig.tight_layout()
+        place_bubble_labels(fig, ax, x, y, s, [labels[str(nm).strip()] for nm in gg.index])
         path = R.save(fig, out_dir, key)
 
         def _f(v, k=1):
@@ -335,6 +338,54 @@ def branch_bubbles(fr, accttype, out_dir, size=(6.1, 4.55), rep=None):
     return outs
 
 
+def place_bubble_labels(fig, ax, xs, ys, areas, texts, fontsize=7.5):
+    """Label each bubble where the label does not cover another label. Each label tries, in order: above the bubble
+    (where every label used to sit), below it, right of it, left of it; it takes the first spot clear of the labels
+    already placed, else the spot with the least overlap. Bubbles are labelled largest first, so a crowded cluster
+    keeps its big branches' labels above. Client 1587 (2026-12-11): 26 branches, a dense middle, labels on labels.
+    Call after tight_layout so the positions are final. -> the Text artists, in the order given."""
+    from matplotlib import patheffects
+    from matplotlib.transforms import Bbox
+    renderer = fig.canvas.get_renderer()
+    px = fig.dpi / 72.0
+    pts = ax.transData.transform(np.column_stack([xs, ys]))
+    bubbles = [Bbox.from_extents(cx - np.sqrt(a) / 2 * px, cy - np.sqrt(a) / 2 * px,
+                                 cx + np.sqrt(a) / 2 * px, cy + np.sqrt(a) / 2 * px)
+               for (cx, cy), a in zip(pts, areas)]
+    halo = [patheffects.withStroke(linewidth=2.2, foreground="white")]
+
+    def _area(a, b):
+        return max(0.0, min(a.x1, b.x1) - max(a.x0, b.x0)) * max(0.0, min(a.y1, b.y1) - max(a.y0, b.y0))
+    placed, out = [], [None] * len(texts)
+    for i in sorted(range(len(texts)), key=lambda k: -float(areas[k])):
+        r = float(np.sqrt(areas[i])) / 2                     # bubble radius in points (scatter s is area in pt^2)
+        d = r * 0.72 + 2
+        spots = [((0, 8), "center", "baseline"), ((0, -(r + 2)), "center", "top"),
+                 ((r + 3, 0), "left", "center"), ((-(r + 3), 0), "right", "center"),
+                 ((d, d), "left", "bottom"), ((-d, d), "right", "bottom"),
+                 ((d, -d), "left", "top"), ((-d, -d), "right", "top")]
+        best = None
+        for off, ha, va in spots:
+            t = ax.annotate(texts[i], (xs[i], ys[i]), off, textcoords="offset points", ha=ha, va=va,
+                            fontsize=fontsize, color=R.TICK, zorder=4, path_effects=halo)
+            bb = t.get_window_extent(renderer).expanded(1.04, 1.10)
+            # Another label is never acceptable to cover; another branch's bubble costs less (the halo keeps
+            # the label legible over it). The label's own bubble is not an obstacle.
+            hit = ((sum(_area(bb, p) for p in placed) + bb.width * bb.height - _area(bb, ax.bbox)) * 20
+                   + sum(_area(bb, b) for j, b in enumerate(bubbles) if j != i))
+            if best is None or hit < best[0]:
+                if best is not None:
+                    best[1].remove()
+                best = (hit, t, bb)
+            else:
+                t.remove()
+            if hit == 0:
+                break
+        placed.append(best[2])
+        out[i] = best[1]
+    return out
+
+
 def _ramp():
     from matplotlib.colors import LinearSegmentedColormap
     return LinearSegmentedColormap.from_list("rpe_blue", [R.STEEL_SOFT, R.STEEL, R.NAVY])
@@ -343,6 +394,31 @@ def _ramp():
 def _short(name, n=16):
     s = str(name).strip()
     return s if len(s) <= n else s[:n - 1] + "."
+
+
+_BRANCH_SEP = re.compile(r"\s+-\s+")
+_BRANCH_TAIL = re.compile(r"\s+(BRANCH|BR\.?|OFFICE|OFC\.?)$", re.IGNORECASE)
+
+
+def branch_labels(names, n=16):
+    """Short labels for a set of branch names, keyed by the stripped name. A core that files branches as
+    "<BANK NAME> - <BRANCH>" gave every label the same truncated bank prefix (Client 1587, 2026-12-11: every
+    bubble read the same cut-off bank name). A leading "<head> - " shared by two or more of the names is dropped, so the
+    label is the part that tells branches apart; a name still too long loses a trailing BRANCH / BR / OFFICE
+    before it is cut. Names without the shared head (a loan office, a department) keep their own text."""
+    names = [str(x).strip() for x in names]
+    heads = Counter(_BRANCH_SEP.split(x, 1)[0].strip().upper() for x in names if _BRANCH_SEP.search(x))
+    shared = {h for h, c in heads.items() if c >= 2}
+    out = {}
+    for x in names:
+        t = x
+        parts = _BRANCH_SEP.split(x, 1)
+        if len(parts) == 2 and parts[0].strip().upper() in shared and parts[1].strip():
+            t = parts[1].strip()
+        if len(t) > n:
+            t = _BRANCH_TAIL.sub("", t).strip() or t
+        out[x] = _short(t, n)
+    return out
 
 
 def branch_tables(fr, accttype, rep=None):
@@ -393,7 +469,8 @@ def branch_opened_regE(fr, accttype, out_dir, size=(12.1, 4.2), rep=None):
         ax.text(b.get_x() + b.get_width() / 2, top * 0.02 if inside else b.get_height() + top * 0.015, f"{int(v):,}",
                 ha="center", va="bottom", fontsize=9, color="white" if inside else R.NAVY, fontweight="bold")
     ax.set_xticks(xs)
-    ax.set_xticklabels([_short(n, 14) for n in g.index], rotation=55, ha="right", fontsize=8, color=R.TICK)
+    tick = branch_labels(g.index, 14)
+    ax.set_xticklabels([tick[str(n).strip()] for n in g.index], rotation=55, ha="right", fontsize=8, color=R.TICK)
     ax.yaxis.set_major_formatter(lambda v, _: f"{v:,.0f}")
     ax.set_ylabel("Accounts opened", fontsize=10, color=R.TICK)
     ax.set_ylim(0, top * 1.18)

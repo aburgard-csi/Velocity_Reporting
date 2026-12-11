@@ -43,11 +43,6 @@ BAR_W = 11.30                       # design inches: about 60% of the slide widt
 KEEP, MUTE = "navy", "steel"
 
 
-def _short(name, n=22):
-    t = str(name).strip()
-    return t if len(t) <= n else t[:n - 1] + "."
-
-
 def ranked_with_panel(dk, slide, df, col, top_n, *, series_name, fmt, fmtv, portfolio, port_label, lower,
                       higher_is_worse, number_format, unit):
     """A horizontal ranked bar chart at about 60% of the slide width and, on its right, the figures the
@@ -84,6 +79,11 @@ def ranked_with_panel(dk, slide, df, col, top_n, *, series_name, fmt, fmtv, port
         if not textfit.fits_one_line(str(v), tw - 0.1, 28, bold=True):
             v = CS.compact_money(v)
         shapes.tile(slide, x0 + (i % 2) * (tw + 0.15), 1.75 + (i // 2) * 1.08, tw, 0.98, v, lab, small_label=True)
+    from .r_accounts import branch_labels
+    lab = branch_labels(df["branchname"], 22)       # the shared "<bank> - " head is dropped across ALL branches
+
+    def _short(name):
+        return lab[str(name).strip()]
     if len(sel) <= 6:
         rows = [[_short(r["branchname"]), f"{int(r['n']):,}", fmtv(r[col])] for _, r in sel.iloc[::-1].iterrows()]
         band = "EVERY BRANCH, HIGHEST FIRST"
