@@ -993,3 +993,47 @@ def test_limit_distribution_key_sits_under_the_chart_not_over_the_bars(tmp_path,
     assert seen["ax_legend"] is None and len(seen["fig_legends"]) == 1           # not inside the axes
     assert seen["leg_top"] <= seen["ax_bottom"]                                  # wholly below the axes and its labels
     assert seen["leg_bottom"] >= 0                                               # and on the canvas
+
+
+def test_branch_labels_drop_a_shared_bank_prefix_so_every_branch_reads_apart():
+    # A core that files branches as "<BANK> - <BRANCH>" gave every bubble the same truncated bank name
+    # (Client 1587, 2026-12-11). Synthetic names; two rows without the prefix, as the real file had.
+    names = ["UNION FINANCIAL BANK - CEDAR GROVE BRANCH", "UNION FINANCIAL BANK -  PINE RIDGE BR",
+             "UNION FINANCIAL BANK - NORTH OFFICE", "UNION FINANCIAL BANK - WILLOW BRANCH",
+             "MORTGAGE LENDING OFFICE", "OPS CENTER"]
+    old = {A._short(n) for n in names[:4]}
+    assert len(old) == 1                                   # the defect: one label for four branches
+    lab = A.branch_labels(names)
+    assert lab["UNION FINANCIAL BANK - CEDAR GROVE BRANCH"] == "CEDAR GROVE"
+    assert lab["UNION FINANCIAL BANK -  PINE RIDGE BR"] == "PINE RIDGE BR"
+    assert lab["UNION FINANCIAL BANK - NORTH OFFICE"] == "NORTH OFFICE"
+    assert lab["OPS CENTER"] == "OPS CENTER"
+    assert lab["MORTGAGE LENDING OFFICE"] == "MORTGAGE LENDING"
+    assert len(set(lab.values())) == len(names)
+    assert all(len(v) <= 16 for v in lab.values())
+
+
+def test_branch_labels_keep_a_head_that_only_one_branch_carries():
+    lab = A.branch_labels(["NORTH - DRIVE UP", "SOUTH", "EAST"])
+    assert lab["NORTH - DRIVE UP"] == "NORTH - DRIVE UP"
+
+
+def test_bubble_labels_in_a_tight_cluster_do_not_cover_each_other():
+    # Client 1587 (2026-12-11): a dense middle of 26 branches put labels on labels. Synthetic cluster of four.
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(6.1, 4.55))
+    xs, ys, s = [50.0, 50.4, 49.6, 50.2, 35.0], [30.0, 30.3, 30.2, 29.7, 10.0], [560.0, 300.0, 200.0, 100.0, 150.0]
+    ax.scatter(xs, ys, s=s)
+    ax.set_xlim(30, 70)
+    ax.set_ylim(0, 45)
+    fig.tight_layout()
+    texts = A.place_bubble_labels(fig, ax, xs, ys, s, ["CEDAR GROVE WEST", "PINE RIDGE", "NORTH OFFICE", "WILLOW", "LONE BRANCH"])
+    r = fig.canvas.get_renderer()
+    boxes = [t.get_window_extent(r) for t in texts]
+    for i in range(len(boxes)):
+        for j in range(i + 1, len(boxes)):
+            assert not boxes[i].overlaps(boxes[j]), (texts[i].get_text(), texts[j].get_text())
+    assert tuple(texts[4].get_position()) == (0, 8)   # a bubble on its own keeps the old spot, above
+    plt.close(fig)
