@@ -15,6 +15,14 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-11 — ILS limit distribution chart: the key sits under the chart, not over the bars (`build/ils_analysis/ils_review/r_scoring.py`)
+
+Summary: On the ILS "Scoring summary — limit distribution and heat map" slide, the left chart's key (Non-user, User, Heavy user) now sits in one row under the chart instead of over the tallest bar.
+
+- **Why.** Aaron, 2026-12-11, on client 1750's deck: "put the key at the bottom for the left chart so the bar and key don't overlap". The key was inside the axes at top right. That is where the tallest bar stands whenever most accounts sit at the matrix maximum.
+- **Now.** `r_scoring.limit_distribution` draws the key as a figure legend in one row under the x-axis label. `tight_layout` keeps a strip (`LEGEND_STRIP`) for it, because `R.save` does not crop. No figure changes.
+- Tests: `tests/test_ils_analysis.py::test_limit_distribution_key_sits_under_the_chart_not_over_the_bars` (fails on the old code).
+
 ## 2026-12-10 — ILS POS / ATM slide: a long top-branch name no longer wraps the title (`build/ils_analysis/ils_review/client_slides.py`, `theme.py`)
 
 Summary: When the top branch's name is too long for the POS / ATM slide's title, the title now gives only the overall share ("POS and ATM items are 56% of personal NSF/OD items"). The branch is still the first row of the slide's top-ten table, and the speaker notes name it.

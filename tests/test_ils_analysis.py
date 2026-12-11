@@ -970,3 +970,26 @@ def test_pos_atm_title_keeps_one_line_when_the_top_branch_name_is_long(tmp_path,
     assert dk.title_fits(title)
     assert textfit.fits_one_line(title, 12.13, 18, "Montserrat", True)            # the gate's own measure
     assert (f"Highest branch: {branch} at 91.7%" in s.notes_slide.notes_text_frame.text) is (not full)
+
+
+def test_limit_distribution_key_sits_under_the_chart_not_over_the_bars(tmp_path, monkeypatch):
+    """Aaron, 2026-12-11: "put the key at the bottom for the left chart so the bar and key don't overlap". The key was
+    inside the axes, top right, over the tallest bar (the matrix maximum). It is now one row under the x-axis label."""
+    from ils_review import r_scoring as RS
+    seen = {}
+    real_save = R.save
+
+    def grab(fig, out_dir, key):
+        fig.canvas.draw()
+        rnd = fig.canvas.get_renderer()
+        ax = fig.axes[0]
+        seen.update(ax_legend=ax.get_legend(), fig_legends=list(fig.legends),
+                    ax_bottom=ax.get_tightbbox(rnd).y0, leg_top=fig.legends[0].get_window_extent(rnd).y1 if fig.legends else None,
+                    leg_bottom=fig.legends[0].get_window_extent(rnd).y0 if fig.legends else None)
+        return real_save(fig, out_dir, key)
+    monkeypatch.setattr(RS.R, "save", grab)
+    res = RS.limit_distribution(R.Frame(_loaded()), "Personal", str(tmp_path))
+    assert res.ok
+    assert seen["ax_legend"] is None and len(seen["fig_legends"]) == 1           # not inside the axes
+    assert seen["leg_top"] <= seen["ax_bottom"]                                  # wholly below the axes and its labels
+    assert seen["leg_bottom"] >= 0                                               # and on the canvas
