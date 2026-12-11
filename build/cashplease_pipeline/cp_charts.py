@@ -188,6 +188,47 @@ def monthly_volume_chart(out_png, months, counts, principal, partial=None,
     return out_png
 
 
+def charge_off_by_month_chart(out_png, months, rates, rolling, box=(8.50, 4.71)):
+    """Share of each month's completed loans that were charged off (navy bars, latest orange),
+    with the 12-month average (teal line) where twelve completed months stand behind it.
+
+    `rates` and `rolling` are fractions; a `rolling` entry of None draws no point. Only
+    months whose loans are ALL completed reach here (build_cp_gen.charge_off_months), so
+    no bar is a part-finished month reading low.
+    """
+    months, rates = list(months), list(rates)
+    fig, ax = plt.subplots(figsize=box)
+    colors = [NAVY] * len(rates)
+    if colors:
+        colors[-1] = ORANGE
+    bars = ax.bar(range(len(rates)), [r * 100 for r in rates], color=colors, width=0.66,
+                  label="Charged off, as a share of completed loans", zorder=2)
+    top = max([r * 100 for r in rates] + [v * 100 for v in rolling if v is not None] + [1.0])
+    if len(rates) <= 14:
+        for b, r in zip(bars, rates):
+            if r * 100 < top * 0.16:
+                continue
+            ax.text(b.get_x() + b.get_width() / 2, top * 0.035, f"{r * 100:.1f}%",
+                    ha="center", va="bottom", fontsize=LABEL_PT, color="white",
+                    weight="bold", zorder=4)
+    pts = [(i, v * 100) for i, v in enumerate(rolling) if v is not None]
+    if pts:
+        ax.plot([p[0] for p in pts], [p[1] for p in pts], color=TEAL, linewidth=2.4,
+                marker="o", markersize=4, zorder=3, label="12-month average")
+    ax.set_xticks(range(len(months)))
+    ax.set_xticklabels(_thin([mon_yy(m) for m in months]),
+                       rotation=AXIS_ROTATION, ha=AXIS_HA, fontsize=AXIS_PT, color=TICK)
+    ax.set_ylim(0, top * 1.16)
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.0f}%"))
+    _frame(ax)
+    h, l = ax.get_legend_handles_labels()
+    ax.legend(h, l, loc="lower left", bbox_to_anchor=(0, 1.01, 1, 0.12), mode="expand",
+              frameon=False, fontsize=AXIS_PT, labelcolor=TICK, ncol=len(l), borderaxespad=0)
+    fig.tight_layout()
+    _letterbox(fig, out_png, *_px(box))
+    return out_png
+
+
 def cumulative_growth_chart(out_png, months, counts, box=(7.40, 2.80)):
     """Cumulative loans booked since the program started — the adoption curve."""
     cum, run = [], 0

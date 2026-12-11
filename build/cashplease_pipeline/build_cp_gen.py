@@ -1093,6 +1093,95 @@ def slide_peer(prs, d, pill_text, art_dir):
 
 
 # ------------------------------------------------------------------ assembly
+CHARGE_OFF_MONTHS_SHOWN = 24      # the most recent fully completed months the chart carries
+OPEN_STATUSES = ("pending", "processing", "funded", "overdue")
+
+
+def charge_off_months(monthly):
+    """The months the charge-off slide may show, oldest first, and the months left out.
+
+    The rate is calculated on COMPLETED loans only (Aaron, 2026-12-11): charged off over
+    paid off plus charged off, by the month the loans were made. A month is shown only
+    when EVERY loan made in it is completed, i.e. none is pending, processing, funded or
+    overdue (Aaron, 2026-12-11, "only months fully completed"). A loan is charged off
+    about nine months after it is made, so a month with loans still open reads low: the
+    loans finished so far are mostly early payoffs. Months with no loans have no rate and
+    are not shown. `monthly` is the extract's completed-calendar-month roll-ups, newest
+    first. Returns (shown, left_out): shown rows carry `rate` and `rolling` (the 12-month
+    average over the twelve shown months ending there, or None); left_out rows carry
+    `open` and `completed` so the notes can state them.
+    """
+    shown, left_out = [], []
+    for r in reversed(monthly):                       # oldest first
+        done = r["paid_off"] + r["charged_off"]
+        still_open = sum(r.get(k, 0) for k in OPEN_STATUSES)
+        if r["loans"] <= 0 or done <= 0:
+            continue
+        if still_open:
+            left_out.append({**r, "open": still_open, "completed": done})
+            continue
+        shown.append({**r, "rate": r["charged_off"] / done, "completed": done})
+    # A month after the first open one is never shown, even if it happens to read fully
+    # completed (a month of a handful of loans all paid early): the series stops where
+    # the first open month starts, so the chart never skips over an unsettled month.
+    if left_out:
+        first_open = left_out[0]["period"]
+        later = [r for r in shown if r["period"] > first_open]
+        shown = [r for r in shown if r["period"] < first_open]
+        left_out = sorted(left_out + [{**r, "open": 0} for r in later], key=lambda r: r["period"])
+    for i, r in enumerate(shown):
+        w = shown[i - 11:i + 1] if i >= 11 else []
+        r["rolling"] = (sum(x["charged_off"] for x in w) / sum(x["completed"] for x in w)) if w else None
+    return shown[-CHARGE_OFF_MONTHS_SHOWN:], left_out
+
+
+def slide_charge_offs(prs, d, pill_text, art_dir):
+    """Charge-offs by the month the loans were made, on completed loans and completed months only."""
+    shown, left_out = charge_off_months(d["monthly"])
+    if not shown:
+        print(f"slide left out (no data): CashPlease Charge-Offs by Month Made - no month in which every loan is "
+              f"paid off or charged off yet, for {d['client_name']} ({d['source_file']}, tab '{d['sheet_name']}')")
+        return None
+    s = new_slide(prs)
+    head(s, "CashPlease Charge-Offs by Month Made",
+         f"Loans charged off as a share of completed loans (paid off or charged off), by the month the loans "
+         f"were made; months in which every loan is completed.", pill_text)
+    png = str(Path(art_dir) / f"{d['client_id']}_cp_chargeoffs.png")
+    cp_charts.charge_off_by_month_chart(png, [r["period_month"] for r in shown], [r["rate"] for r in shown],
+                                        [r["rolling"] for r in shown], box=(8.50, 4.71))
+    fit_picture(s, png, 0.72, 1.72, 8.50, 4.71)
+
+    latest = shown[-1]
+    callout(s, 9.55, 1.90, 3.16, 1.35, pct(latest["rate"]),
+            f"Charged off, loans made in {month_label(latest['period'])}")
+    if latest["rolling"] is not None:
+        first = shown[-12]
+        callout(s, 9.55, 3.50, 3.16, 1.35, pct(latest["rolling"]),
+                f"12-month average, {month_label(first['period'])} to {month_label(latest['period'])}",
+                fill=ORANGE_RGB)
+    if left_out:
+        callout(s, 9.55, 5.10 if latest["rolling"] is not None else 3.50, 3.16, 1.35,
+                f"{sum(r['open'] for r in left_out):,}",
+                f"Loans still open, made {month_label(left_out[0]['period'])} to "
+                f"{month_label(left_out[-1]['period'])}")
+
+    out = "; ".join(f"{month_label(r['period'])}: {r['charged_off']} charged off of {r['completed']:,} completed, "
+                    f"{r['open']:,} still open" for r in left_out)
+    notes(s, f"Source: {d['source_file']}, tab '{d['sheet_name']}', the 'Created Date' series month roll-ups "
+             f"(labelled '*'), columns Paid Off, Charged Off and the open statuses (report generated "
+             f"{d['report_generated']}). Each bar is the loans made that month now Charged Off, over those "
+             f"Paid Off plus Charged Off. A month is shown only when every loan made in it is completed (none "
+             f"pending, processing, funded or overdue): a loan is charged off months after it is made, so a "
+             f"month with open loans reads low. The line is the 12-month average: charged off over completed "
+             f"across the twelve months ending at each point. Shown: {len(shown)} month"
+             f"{'s' if len(shown) != 1 else ''}, {month_label(shown[0]['period'])} to "
+             f"{month_label(latest['period'])}."
+             + (f" Left out, loans still open: {out}." if left_out else "")
+             + f" This differs from the tab's Charge Off % (L9), a program-to-date figure on the Peer "
+               f"Comparison slide.")
+    return s
+
+
 def main():
     if len(sys.argv) not in (4, 5):
         raise SystemExit(__doc__.strip())
@@ -1139,6 +1228,7 @@ def main():
         made.append(slide_settings(prs, d, S, settings_path.name))
     made += [x for x in (slide_volume(prs, d, pill_text, art_dir),       # None: no data, left out
                          slide_status(prs, d, pill_text, art_dir),
+                         slide_charge_offs(prs, d, pill_text, art_dir),     # None: no completed month
                          slide_peer(prs, d, pill_text, art_dir)) if x is not None]
     # How You Compare (Aaron, 2026-11-03): the client against every other CashPlease client, the same comparison
     # Live Review's "How you compare" shows; anonymous. Two comparisons a slide at most; a slide with no measure that has
