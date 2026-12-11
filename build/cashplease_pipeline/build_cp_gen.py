@@ -1093,65 +1093,140 @@ def slide_peer(prs, d, pill_text, art_dir):
 
 
 # ------------------------------------------------------------------ assembly
-CHARGE_OFF_MONTHS_SHOWN = 24      # the most recent fully completed months the chart carries
+CHARGE_OFF_MONTHS_SHOWN = 24      # the most recent settled months the chart carries
 OPEN_STATUSES = ("pending", "processing", "funded", "overdue")
+# A month made at least this many months before the latest complete month is past the point where its loans
+# settle: across every client tab of the 2026-12-06 weekly the open share falls until about month 12 and is
+# flat near 2% after it. Such a month may carry a few open loans and still be shown (Aaron, 2026-12-11).
+CHARGE_OFF_SETTLED_AFTER = 12
+CHARGE_OFF_OPEN_SHARE = 0.02      # ...when no more than this share of its loans is still open,
+CHARGE_OFF_OPEN_LOANS = 1         # ...or just this many loans are, in a month of at least
+CHARGE_OFF_OPEN_LOANS_FLOOR = 10  # ...this many loans (one open loan of two is half the month, not a stray)
+# The slide is left out when its latest settled month is more than this many months behind the latest
+# complete month: a chart ending years ago is not this period's result.
+CHARGE_OFF_STALE_AFTER = 18
 
 
-def charge_off_months(monthly):
+def _month_index(period):
+    """'2025-05-31' -> a month count, so two periods subtract to a number of months."""
+    return int(period[:4]) * 12 + int(period[5:7])
+
+
+def charge_off_months(monthly, latest=None):
     """The months the charge-off slide may show, oldest first, and the months left out.
 
     The rate is calculated on COMPLETED loans only (Aaron, 2026-12-11): charged off over
-    paid off plus charged off, by the month the loans were made. A month is shown only
-    when EVERY loan made in it is completed, i.e. none is pending, processing, funded or
-    overdue (Aaron, 2026-12-11, "only months fully completed"). A loan is charged off
+    paid off plus charged off, by the month the loans were made. A loan is charged off
     about nine months after it is made, so a month with loans still open reads low: the
-    loans finished so far are mostly early payoffs. Months with no loans have no rate and
-    are not shown. `monthly` is the extract's completed-calendar-month roll-ups, newest
-    first. Returns (shown, left_out): shown rows carry `rate` and `rolling` (the 12-month
-    average over the twelve shown months ending there, or None); left_out rows carry
-    `open` and `completed` so the notes can state them.
+    loans finished so far are mostly early payoffs. A month is SETTLED, and shown, when
+
+    - every loan made in it is completed (none pending, processing, funded or overdue), or
+    - it was made at least CHARGE_OFF_SETTLED_AFTER months before the latest complete
+      month and no more than CHARGE_OFF_OPEN_SHARE of its loans is still open, or
+      CHARGE_OFF_OPEN_LOANS loan in a month of at least CHARGE_OFF_OPEN_LOANS_FLOOR
+      (Aaron, 2026-12-11). The first rule alone let one stray open
+      loan from years back end the series: a client's chart stopped in 2018, another's
+      had no month to show. The rate is not redefined: the open loans stay out of it and
+      are stated.
+
+    The series ENDS at the first unsettled month younger than that age: those months are
+    still maturing, and a later month that happens to read fully completed (a handful of
+    loans all paid early) is not shown past them. An OLDER month that is not settled is
+    skipped and the series carries on, as month_complete does for a month that collapses
+    in the middle of an extract. Months with no loans have no rate and are not shown.
+
+    A month with loans open and none completed yet has no rate; it is unsettled like any
+    other and is left out by the same two rules, never dropped unseen. A month with no
+    loans, or whose loans are all closed without being paid off or charged off, has no
+    rate and nothing open, and is not listed.
+
+    `monthly` is the extract's completed-calendar-month roll-ups, newest first. `latest`
+    is the latest complete month as a `_month_index` (the month before the report was
+    generated); without it the newest row stands in, which reads a client that stopped
+    lending as if its last month were this one. Returns
+    (shown, left_out). Shown rows carry `rate`, `completed`, `open` and `rolling` (the
+    12-month average over the twelve consecutive calendar months ending there, or None).
+    Left-out rows carry `open`, `completed` and `why`: 'maturing' (at or after the end of
+    the series) or 'open' (an older month over the allowance).
     """
-    shown, left_out = [], []
+    if not monthly:
+        return [], []
+    newest = latest if latest is not None else max(_month_index(r["period"]) for r in monthly)
+    shown, left_out, ended = [], [], False
     for r in reversed(monthly):                       # oldest first
         done = r["paid_off"] + r["charged_off"]
         still_open = sum(r.get(k, 0) for k in OPEN_STATUSES)
-        if r["loans"] <= 0 or done <= 0:
+        if r["loans"] <= 0 or (done <= 0 and not still_open):
             continue
-        if still_open:
-            left_out.append({**r, "open": still_open, "completed": done})
-            continue
-        shown.append({**r, "rate": r["charged_off"] / done, "completed": done})
-    # A month after the first open one is never shown, even if it happens to read fully
-    # completed (a month of a handful of loans all paid early): the series stops where
-    # the first open month starts, so the chart never skips over an unsettled month.
-    if left_out:
-        first_open = left_out[0]["period"]
-        later = [r for r in shown if r["period"] > first_open]
-        shown = [r for r in shown if r["period"] < first_open]
-        left_out = sorted(left_out + [{**r, "open": 0} for r in later], key=lambda r: r["period"])
+        old = newest - _month_index(r["period"]) >= CHARGE_OFF_SETTLED_AFTER
+        few = (still_open / r["loans"] <= CHARGE_OFF_OPEN_SHARE
+               or (still_open <= CHARGE_OFF_OPEN_LOANS and r["loans"] >= CHARGE_OFF_OPEN_LOANS_FLOOR))
+        settled = done > 0 and (not still_open or (old and few))
+        row = {**r, "open": still_open, "completed": done}
+        if ended or (not settled and not old):
+            ended = True
+            left_out.append({**row, "why": "maturing"})
+        elif not settled:
+            left_out.append({**row, "why": "open"})
+        else:
+            shown.append({**row, "rate": r["charged_off"] / done})
     for i, r in enumerate(shown):
         w = shown[i - 11:i + 1] if i >= 11 else []
+        if w and _month_index(w[-1]["period"]) - _month_index(w[0]["period"]) != 11:
+            w = []                                    # a month is missing from the twelve: no average
         r["rolling"] = (sum(x["charged_off"] for x in w) / sum(x["completed"] for x in w)) if w else None
     return shown[-CHARGE_OFF_MONTHS_SHOWN:], left_out
 
 
+def latest_complete_month(d):
+    """The month before the report was generated, as a `_month_index`; the newest roll-up if the date does not parse."""
+    gen = _gen_date(d.get("report_generated") or "")
+    if gen is None:
+        return max(_month_index(r["period"]) for r in d["monthly"]) if d["monthly"] else None
+    return gen.year * 12 + gen.month - 1
+
+
+def _plural(n, noun):
+    return f"{n:,} {noun}{'' if n == 1 else 's'}"
+
+
 def slide_charge_offs(prs, d, pill_text, art_dir):
-    """Charge-offs by the month the loans were made, on completed loans and completed months only."""
-    shown, left_out = charge_off_months(d["monthly"])
+    """Charge-offs by the month the loans were made, on completed loans and settled months only."""
+    newest = latest_complete_month(d)
+    shown, left_out = charge_off_months(d["monthly"], newest)
+    where = f"for {d['client_name']} ({d['source_file']}, tab '{d['sheet_name']}')"
     if not shown:
-        print(f"slide left out (no data): CashPlease Charge-Offs by Month Made - no month in which every loan is "
-              f"paid off or charged off yet, for {d['client_name']} ({d['source_file']}, tab '{d['sheet_name']}')")
+        print(f"slide left out (no data): CashPlease Charge-Offs by Month Made - no settled month yet (every "
+              f"month still has loans open), {where}")
         return None
+    behind = newest - _month_index(shown[-1]["period"])
+    if behind > CHARGE_OFF_STALE_AFTER:
+        print(f"slide left out (no data): CashPlease Charge-Offs by Month Made - the latest settled month is "
+              f"{month_label(shown[-1]['period'])}, {behind} months before the latest complete month (no "
+              f"month since is settled), {where}")
+        return None
+    latest = shown[-1]
+    maturing = [r for r in left_out if r["why"] == "maturing"]
+    # Older months over the allowance from the first charted month on: the gaps a reader would see.
+    skipped = [r for r in left_out if r["why"] == "open" and r["period"] > shown[0]["period"]]
+    carried = sum(r["open"] for r in shown)
+
     s = new_slide(prs)
-    head(s, "CashPlease Charge-Offs by Month Made",
-         f"Loans charged off as a share of completed loans (paid off or charged off), by the month the loans "
-         f"were made; months in which every loan is completed.", pill_text)
+    # Two lines of the subheading at most: three collide with the chart (the gate FAILed client 1771's build).
+    sub = "Charged off as a share of completed loans, by the month the loans were made; settled months only."
+    if carried and skipped:
+        sub += (f" The months shown carry {_plural(carried, 'open loan')}, not in the rate; "
+                f"{_plural(len(skipped), 'month')} left out.")
+    elif carried:
+        sub += f" The months shown carry {_plural(carried, 'open loan')}, not in the rate."
+    elif skipped:
+        sub += f" {_plural(len(skipped), 'month')} with more loans open left out."
+    head(s, "CashPlease Charge-Offs by Month Made", sub, pill_text)
     png = str(Path(art_dir) / f"{d['client_id']}_cp_chargeoffs.png")
     cp_charts.charge_off_by_month_chart(png, [r["period_month"] for r in shown], [r["rate"] for r in shown],
                                         [r["rolling"] for r in shown], box=(8.50, 4.71))
     fit_picture(s, png, 0.72, 1.72, 8.50, 4.71)
 
-    latest = shown[-1]
     callout(s, 9.55, 1.90, 3.16, 1.35, pct(latest["rate"]),
             f"Charged off, loans made in {month_label(latest['period'])}")
     if latest["rolling"] is not None:
@@ -1159,24 +1234,35 @@ def slide_charge_offs(prs, d, pill_text, art_dir):
         callout(s, 9.55, 3.50, 3.16, 1.35, pct(latest["rolling"]),
                 f"12-month average, {month_label(first['period'])} to {month_label(latest['period'])}",
                 fill=ORANGE_RGB)
-    if left_out:
+    if maturing:
         callout(s, 9.55, 5.10 if latest["rolling"] is not None else 3.50, 3.16, 1.35,
-                f"{sum(r['open'] for r in left_out):,}",
-                f"Loans still open, made {month_label(left_out[0]['period'])} to "
-                f"{month_label(left_out[-1]['period'])}")
+                f"{sum(r['open'] for r in maturing):,}",
+                f"Loans still open, made {month_label(maturing[0]['period'])} to "
+                f"{month_label(maturing[-1]['period'])}")
 
-    out = "; ".join(f"{month_label(r['period'])}: {r['charged_off']} charged off of {r['completed']:,} completed, "
-                    f"{r['open']:,} still open" for r in left_out)
+    def _figs(rows):
+        return "; ".join(f"{month_label(r['period'])}: {r['charged_off']} charged off of {r['completed']:,} "
+                         f"completed, {r['open']:,} still open" for r in rows)
+
+    with_open = [r for r in shown if r["open"]]
     notes(s, f"Source: {d['source_file']}, tab '{d['sheet_name']}', the 'Created Date' series month roll-ups "
              f"(labelled '*'), columns Paid Off, Charged Off and the open statuses (report generated "
              f"{d['report_generated']}). Each bar is the loans made that month now Charged Off, over those "
-             f"Paid Off plus Charged Off. A month is shown only when every loan made in it is completed (none "
-             f"pending, processing, funded or overdue): a loan is charged off months after it is made, so a "
-             f"month with open loans reads low. The line is the 12-month average: charged off over completed "
-             f"across the twelve months ending at each point. Shown: {len(shown)} month"
-             f"{'s' if len(shown) != 1 else ''}, {month_label(shown[0]['period'])} to "
+             f"Paid Off plus Charged Off. A month is shown when every loan made in it is completed (none "
+             f"pending, processing, funded or overdue), or when it was made at least "
+             f"{CHARGE_OFF_SETTLED_AFTER} months before the latest complete month and no more than "
+             f"{CHARGE_OFF_OPEN_SHARE:.0%} of its loans (or {_plural(CHARGE_OFF_OPEN_LOANS, 'loan')} in a month of "
+             f"{CHARGE_OFF_OPEN_LOANS_FLOOR} or more) is still open: a loan is charged off months after it is made, so a month with many open loans reads "
+             f"low. Open loans are not counted in a month's rate, so a shown month that carries one reads "
+             f"slightly low if that loan is later charged off. The line is the 12-month average: charged off "
+             f"over completed across the twelve consecutive months ending at each point. Shown: "
+             f"{_plural(len(shown), 'month')}, {month_label(shown[0]['period'])} to "
              f"{month_label(latest['period'])}."
-             + (f" Left out, loans still open: {out}." if left_out else "")
+             + (f" Shown with loans still open: {_figs(with_open)}." if with_open else "")
+             + (f" Left out from {month_label(shown[0]['period'])} on, more loans open than the allowance: "
+                f"{_figs(skipped)}."
+                if skipped else "")
+             + (f" Left out, still maturing: {_figs(maturing)}." if maturing else "")
              + f" This differs from the tab's Charge Off % (L9), a program-to-date figure on the Peer "
                f"Comparison slide.")
     return s

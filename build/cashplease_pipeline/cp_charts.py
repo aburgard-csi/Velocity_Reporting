@@ -193,8 +193,9 @@ def charge_off_by_month_chart(out_png, months, rates, rolling, box=(8.50, 4.71))
     with the 12-month average (teal line) where twelve completed months stand behind it.
 
     `rates` and `rolling` are fractions; a `rolling` entry of None draws no point. Only
-    months whose loans are ALL completed reach here (build_cp_gen.charge_off_months), so
-    no bar is a part-finished month reading low.
+    SETTLED months reach here (build_cp_gen.charge_off_months: every loan completed, or a
+    month a year old with at most a stray loan open), so no bar is a part-finished month
+    reading low.
     """
     months, rates = list(months), list(rates)
     fig, ax = plt.subplots(figsize=box)
