@@ -167,27 +167,21 @@ def _bar(slide, x, y, w, left, right=""):
         shapes.textbox(slide, x + w * 0.5, y, w * 0.5 - 0.10, 0.36, right, 12, brand.PEACH_RGB, True, PP_ALIGN.RIGHT, brand.HEAD)
 
 
+# PowerPoint sets bold Montserrat a little wider than textfit measures it: "Branch: 7 values" measured 1.84 in at
+# 16 pt against 1.87 in of room and wrapped to two lines over its label (client 1191, 2026-12-11). Card values
+# keep this much of the measured room in hand, as the slide titles do (theme.Deck.content uses 0.88).
+CARD_FIT = 0.92
+
+
 def _value_pt(value, width, start):
     """Largest point size, from `start` down to 12, at which the value fits one line in `width` inches.
     Measured with the bundled Montserrat (textfit), so a long criterion such as "ProdCode = 453" shrinks
     instead of wrapping over its label."""
     from textfit import text_width_in
     pt = start
-    while pt > 12 and text_width_in(str(value), pt, "Montserrat", True) > width - 0.2:
+    while pt > 12 and text_width_in(str(value), pt, "Montserrat", True) > (width - 0.2) * CARD_FIT:
         pt -= 1
     return pt
-
-
-def _card(slide, x, y, w, h, value, label, hot=False):
-    sh = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
-    sh.fill.solid()
-    sh.fill.fore_color.rgb = brand.ORANGE_RGB if hot else brand.ROWALT_RGB
-    sh.line.fill.background()
-    shapes.shadow(sh)
-    ink = brand.WHITE_RGB if hot else brand.NAVY_RGB
-    shapes.textbox(slide, x, y + 0.03, w, h * 0.55, value, _value_pt(value, w, 20), ink, True, PP_ALIGN.CENTER, brand.HEAD)
-    shapes.textbox(slide, x, y + h * 0.56, w, h * 0.38, label, 12, ink if hot else brand.TICK_RGB, False,
-                   PP_ALIGN.CENTER, brand.BODY, MSO_ANCHOR.TOP)
 
 
 def _small_table(slide, x, y, colw, rows, heads, row_h, fs, aligns=None):
@@ -222,67 +216,62 @@ def _end_size(p, fs):
     el.set("sz", str(int(round(fs * 100))))
 
 
-# The overrides panel on the matrix appendix slide runs from OVR_TOP down to the Trend Settings block, which must end
-# above the logo in the bottom-right corner (it starts at 6.78").
-OVR_TOP, PANEL_BOTTOM = 2.12, 6.74
-# The Trend Settings block under the overrides: bar and gap, two rows of chips, then the caveat line.
-TREND_GAP, TREND_CHIPS, TREND_NOTE = 0.08, 1.54, 0.42
-OVR_SIZES = (12, 11, 10, 9, 8)     # 8 pt is the size of the factor tables beside it (STYLE.md 9, dense tables)
+_EQ = re.compile(r"^\s*\(?\s*([A-Za-z_][\w ]*?)\s*=\s*'?([^'()]*?)'?\s*\)?\s*$")
 
 
-def _row_heights(data, colw, fs):
-    """Each row's height as PowerPoint draws it: every cell's text measured in the bundled body font against its
-    column (less the 5 pt + 4 pt side margins shapes.add_table sets), one line at least, the tallest cell wins.
-    Top and bottom margins are 0 (_small_table). The same line height, 1.2 x the size, as validate_deck's
-    table_growth_overlap_findings, so the builder and the gate agree on where the table ends."""
-    import math
+def _collapse_codes(vals):
+    """'0101','0102','0103','0108' -> '0101–0103, 0108': a run of consecutive numeric codes of one width becomes a
+    range; anything else is listed as it is."""
+    out, run = [], []
+
+    def flush():
+        if len(run) >= 3:
+            out.append(f"{run[0]}–{run[-1]}")
+        else:
+            out.extend(run)
+        run.clear()
+    for v in vals:
+        if run and v.isdigit() and run[-1].isdigit() and len(v) == len(run[-1]) and int(v) == int(run[-1]) + 1:
+            run.append(v)
+            continue
+        flush()
+        run.append(v)
+    flush()
+    return ", ".join(out)
+
+
+def inclusion_text(criterion, width, min_pt=12):
+    """What the Custom Inclusion card can show of `criterion` on one line at `min_pt` or more in `width` inches.
+    -> (text, abbreviated). Client 1191 (2026-12-11): a chain of seven "Branch = '<code>' OR ..." terms needed 11.2 in
+    at 12 pt on a 2 in card, wrapped to six lines over its label and failed the gate. In order: the criterion as it
+    is; a one-field OR chain as "<Field> in <codes>" with runs collapsed; "<Field>: N values"; "See notes". The
+    caller puts the full criterion in the notes whenever it is abbreviated."""
     from textfit import text_width_in
-    out = []
-    for row in data:
-        lines = 1
-        for j, val in enumerate(row):
-            text = " ".join(str(val).split())
-            avail = colw[j] - (5 + 4) / 72
-            if text and avail > 0:
-                lines = max(lines, math.ceil(text_width_in(text, fs, "Carlito", False) / avail))
-        out.append(lines * fs * 1.2 / 72)
-    return out
+
+    def fits(s):
+        return text_width_in(s, min_pt, "Montserrat", True) <= (width - 0.2) * CARD_FIT
+    c = str(criterion).strip()
+    if fits(c):
+        return c, False
+    parts = re.split(r"\s+OR\s+", c, flags=re.IGNORECASE)
+    m = [_EQ.match(p) for p in parts]
+    if len(parts) > 1 and all(m) and len({x.group(1).strip().lower() for x in m}) == 1:
+        field, vals = m[0].group(1).strip(), [x.group(2).strip() for x in m]
+        for cand in (f"{field} in {_collapse_codes(vals)}", f"{field}: {len(vals)} values"):
+            if fits(cand):
+                return cand, True
+    return "See notes", True
 
 
-def _fit_overrides(data, colw, note_required=False):
-    """(font size, row heights, caveat on the slide) for the overrides table: the largest size whose rows, drawn at
-    the height they will really take, leave room under them for the Trend Settings block.
-
-    THE DEFECT THIS FIXES: the panel gave the table a fixed 2.55" whatever its length. Client 1125's personal matrix has 17
-    override rows, two of them long enough to wrap ("RDI (33 days) / Deposits (33-days) Non-zero BETWEEN 0.25 AND
-    0.50"), so 10 pt rows set at 0.14" grew to ~5.05" in PowerPoint and ran under the Trend Settings bar at 4.75"
-    (2026-11-25; validate_deck FAILed the build). Sizes step down to 8 pt; past that the caveat line, which the
-    speaker note also carries, leaves the slide to make room, unless the note carries a "†" return or the trend
-    warning (`note_required`). Nothing is dropped from the table."""
-    room = PANEL_BOTTOM - OVR_TOP - TREND_GAP - TREND_CHIPS
-    for keep_note in ((True,) if note_required else (True, False)):
-        budget = room - (TREND_NOTE if keep_note else 0)
-        for fs in OVR_SIZES:
-            hs = _row_heights(data, colw, fs)
-            if sum(hs) <= budget:
-                return fs, hs, keep_note
-    fs = OVR_SIZES[-1]
-    return fs, _row_heights(data, colw, fs), note_required
-
-
-def _cut_at_rule(hs, subs, budget):
-    """How many data rows fit in `budget` (hs[0] is the header), cut only where a rule starts, so a rule is never
-    parted from its sub-conditions. At least one rule, whatever its height."""
-    cut, used = 0, hs[0]
-    for i, h in enumerate(hs[1:]):
-        if used + h > budget:
-            break
-        used += h
-        if i + 1 == len(subs) or not subs[i + 1]:
-            cut = i + 1
-    if cut == 0:
-        cut = next((i for i in range(1, len(subs)) if not subs[i]), len(subs))
-    return cut
+def _fit_inclusion(slide, t, lab, val, width):
+    """The card's value for `lab`; an abbreviated Custom Inclusion criterion is written out in full in the notes."""
+    if lab != "Custom Inclusion" or val == "None":
+        return val
+    shown, cut = inclusion_text(val, width)
+    if cut:
+        from . import client_slides as CS
+        CS.add_note(slide, f"{t} matrix custom inclusion criterion, in full: {val}")
+    return shown
 
 
 def _limits(settings_row):
@@ -293,163 +282,6 @@ def _limits(settings_row):
             ("Max Limit", _money(s.get("Max", "")), True),
             ("Tiered Limits", MD.yesno(s.get("Tiered Limits")), False),
             ("Custom Inclusion", custom if MD._live(custom) else "None", False)]
-
-
-def add_matrix_detail_slides(dk, cfg, S, settings, *, section, fr=None, only=None):
-    """The full prep-deck layout, one dense slide per account type, for the APPENDIX. -> notes."""
-    notes = []
-    mx_name = os.path.basename(str(cfg.matrix_path)) if cfg.matrix_path else "matrix validation extract"
-    pull = ""
-    if fr is not None and fr.loaded.file_date is not None:
-        pull = f", extract pulled {fr.loaded.file_date:%Y-%m-%d}"
-    types = [t for t in ("Personal", "Business") if t in dk.types] + [t for t in dk.types if t not in ("Personal", "Business")]
-    for t in (only or types):
-        s = settings.get(t, {})
-        code = dk.codes.get(t, "")
-        mod = str(s.get("Matrix Modified Date", ""))[:10]
-        states = trend_states(S, t)
-        both = check_trends(states, t)
-        ovr = override_rows(MD.overrides_by_type(S, [t])[t])
-        facs = factor_tables(S, t)
-        src = (f"Source: {mx_name} (ILS matrix validation query 1822{pull}), client {cfg.client_id} {cfg.client_name}, "
-               f"matrix {code} ({t}), matrix modified {mod}: sections ACCOUNT TYPES AND MIN/MAX LIMITS, RANGES AND FACTORS, "
-               f"OVERRIDES, TRENDS. Not in the extract: override enabled / pending flags, trend on/off switches, the 'Default' limit flag. "
-               f"Trend on = grid present with a non-zero factor.")
-        sl = dk.content(f"Appendix: matrix detail, every factor and override — {t}",
-                        f"{t} matrix ({code}), matrix validation query, modified {mod}.", section=section, source=src)
-        # ── limits
-        _bar(sl, LEFT, TOP, 7.75, "Matrix Minimum / Maximum Limits", "Prior to overrides")
-        cards = _limits(s)
-        # The custom-inclusion card is wider than the other four: a criterion such as "ProdCode = 453" does not
-        # fit a 1.3in card on one line even at 12 pt, and the four fixed cards keep their size.
-        cw = 1.3
-        wide = 7.75 - 0.12 * 4 - 4 * cw
-        x = LEFT
-        for lab, val, hot in cards:
-            w_ = wide if lab == "Custom Inclusion" else cw
-            _card(sl, x, 2.12, w_, 0.66, val, lab, hot)
-            x += w_ + 0.12
-        # ── factors
-        _bar(sl, LEFT, 2.88, 7.75, "Scoring Factors", "OD limit contribution by band")
-        top = 3.30
-        if facs:
-            widths = {"Age of Account": [1.55, 0.95], "Actual Monthly Deposits": [1.55, 0.95], "Actual Monthly Deposit Count": [1.05, 0.9]}
-            tot = sum(sum(widths.get(c, [1.4, 0.9])) for c, _ in facs) + 0.12 * (len(facs) - 1)
-            scale = 7.75 / tot
-            x = LEFT
-            tallest = max(len(r) for _, r in facs) + 1
-            row_h = min(0.2, (6.70 - top) / tallest)
-            for cat, rows in facs:
-                cwid = [w * scale for w in widths.get(cat, [1.4, 0.9])]
-                head = {"Actual Monthly Deposits": "Deposits $", "Actual Monthly Deposit Count": "Deposits #"}.get(cat, cat)
-                _small_table(sl, x, top, cwid, rows, [head, "Factor"], row_h, 8,
-                             [PP_ALIGN.LEFT, PP_ALIGN.RIGHT])
-                x += sum(cwid) + 0.12 * scale
-            skipped = [c for c in MD.categories(S) if c not in [f[0] for f in facs]]
-            if skipped:
-                notes.append(f"Matrix {t}: factor table(s) with every band at $0 left off the slide: {', '.join(skipped)}.")
-        else:
-            shapes.textbox(sl, LEFT, top, 7.75, 0.5, "No scoring factors with a non-zero value in the extract.", 14,
-                           brand.TICK_RGB, False, PP_ALIGN.LEFT, brand.BODY)
-        # ── overrides
-        rx, rw = 8.50, RIGHT - 8.50
-        _bar(sl, rx, TOP, rw, "Overrides", "Applied after scoring")
-        keep_note = True
-        rest = []
-        heads = ["#", "Override", "Returns", "Stop"]
-        aligns = [PP_ALIGN.CENTER, PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.CENTER]
-        if ovr:
-            # A worded return ("minus Outstanding Loan Amount") wrapped in this narrow panel and pushed the last rows
-            # under the Trend Settings bar; widening the column squeezed the rules instead (Client 1781, 2026-11).
-            # The cell says "note †" and the expression is written out under the trend chips.
-            long_rets = [o["ret"] for o in ovr if len(str(o["ret"])) > 9]
-            rows = [[o["n"], ("   " if o["sub"] else "") + o["text"],
-                     ("note †" if len(str(o["ret"])) > 9 else o["ret"]), o["stop"]] for o in ovr]
-            retw = 0.95
-            colw = [0.32, rw - 0.32 - retw - 0.5, retw, 0.5]
-            # Every row is drawn at the height PowerPoint will give it, at the largest size that leaves the Trend
-            # Settings block its room (_fit_overrides), so a long list cannot grow under the bar (client 1125, 2026-11-25).
-            fs, hs, keep_note = _fit_overrides([heads] + rows, colw, note_required=bool(long_rets or both))
-            budget = PANEL_BOTTOM - OVR_TOP - TREND_GAP - TREND_CHIPS
-            if sum(hs) > budget - (TREND_NOTE if keep_note else 0):
-                # Too long even at 8 pt: the rules that fit stay here, the rest continue on a slide of their own,
-                # each rule kept whole with its sub-conditions. The caveat stays on this slide and says so.
-                keep_note = True
-                cut = _cut_at_rule(hs, [o["sub"] for o in ovr], budget - TREND_NOTE)
-                rows, rest, hs = rows[:cut], rows[cut:], hs[:cut + 1]
-            else:
-                hs = [max(h, min(0.30, 2.55 / (len(rows) + 1))) for h in hs]      # short lists keep their airy rows
-                if sum(hs) > budget - (TREND_NOTE if keep_note else 0):
-                    hs = _row_heights([heads] + rows, colw, fs)
-            _small_table(sl, rx, OVR_TOP, colw, rows, heads, hs, fs, aligns)
-            ob = OVR_TOP + sum(hs)
-            if not keep_note:
-                notes.append(f"Matrix {t}: {len(rows)} override rows; the line saying the extract has no enabled / "
-                             f"pending flags or trend switches is in the speaker note only, to make room.")
-        else:
-            long_rets = []
-            shapes.textbox(sl, rx, OVR_TOP, rw, 0.4, "No overrides in the extract.", 14, brand.TICK_RGB, False, PP_ALIGN.LEFT, brand.BODY)
-            ob = 2.55
-        # ── trends: On / Off chips only
-        ty = max(ob + TREND_GAP, 4.15)
-        _bar(sl, rx, ty, rw, "Trend Settings", "On or Off only")
-        cw2 = (rw - 0.12) / 2
-        for i, (lab, on) in enumerate(states):
-            cx = rx + (i % 2) * (cw2 + 0.12)
-            cy = ty + 0.42 + (i // 2) * 0.55
-            chip = sl.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(cx), Inches(cy), Inches(cw2), Inches(0.50))
-            chip.fill.solid()
-            chip.fill.fore_color.rgb = brand.NAVY_RGB if on else brand.ROWALT_RGB
-            chip.line.fill.background()
-            shapes.shadow(chip)
-            shapes.textbox(sl, cx, cy + 0.01, cw2, 0.27, lab, 12, brand.WHITE_RGB if on else brand.TICK_RGB, True,
-                           PP_ALIGN.CENTER, brand.HEAD)
-            shapes.textbox(sl, cx, cy + 0.27, cw2, 0.21, "On" if on else "Off", 11,
-                           brand.PEACH_RGB if on else brand.TICK_RGB, False, PP_ALIGN.CENTER, brand.BODY)
-        msg = ("Override enabled / pending flags and trend switches are not in the matrix validation extract; "
-               "every override exported is listed.") if keep_note else ""
-        if long_rets:
-            msg = "† Returns " + "; ".join(dict.fromkeys(str(r) for r in long_rets)) + ". " + msg
-        if both:
-            msg = "Deposit Regularity and Windfall both read as On in the extract; a matrix runs one of them. Check the matrix. " + msg
-            notes.append(f"Matrix {t}: Deposit Regularity and Windfall trending both read as on in the extract (a matrix runs one of them).")
-        if rest:
-            msg = "Overrides continue on the next slide. " + msg
-        if msg.strip():
-            shapes.textbox(sl, rx, ty + TREND_CHIPS, rw, TREND_NOTE, msg.strip(), 11, brand.TICK_RGB, False,
-                           PP_ALIGN.LEFT, brand.BODY, MSO_ANCHOR.TOP)
-        from . import client_slides as CS
-        if rest:
-            CS.say_first(sl, f"This is the {t.lower()} matrix for reference; its overrides run onto the next slide.")
-            n_rest, cw = len(rest), [0.5, RIGHT - LEFT - 0.5 - 2.0 - 0.8, 2.0, 0.8]
-            subs = [o["sub"] for o in ovr][len(ovr) - n_rest:]
-            pages = 0
-            while rest:
-                part, psubs = rest, subs
-                cfs, chs = None, None
-                for size in OVR_SIZES:
-                    h = _row_heights([heads] + rest, cw, size)
-                    if sum(h) <= PANEL_BOTTOM - OVR_TOP:
-                        cfs, chs = size, h
-                        break
-                if cfs is None:                     # still too long at 8 pt on a slide of its own: another page
-                    cfs = OVR_SIZES[-1]
-                    h = _row_heights([heads] + rest, cw, cfs)
-                    cut = _cut_at_rule(h, subs, PANEL_BOTTOM - OVR_TOP)
-                    part, chs = rest[:cut], h[:cut + 1]
-                rest, subs = rest[len(part):], subs[len(part):]
-                more = " They continue on the next slide." if rest else ""
-                cont = dk.content(f"Appendix: matrix detail, overrides continued — {t}",
-                                  f"{t} matrix ({code}), matrix validation query, modified {mod}: overrides "
-                                  f"{part[0][0]} onward.{more}", section=section, source=src)
-                _bar(cont, LEFT, TOP, RIGHT - LEFT, "Overrides, continued", "Applied after scoring")
-                _small_table(cont, LEFT, OVR_TOP, cw, part, heads, chs, cfs, aligns)
-                CS.say_first(cont, f"The rest of the {t.lower()} matrix's overrides, in the order the matrix applies them.")
-                pages += 1
-            notes.append(f"Matrix {t}: {len(ovr)} override rows; {n_rest} continue on {pages} slide(s) of their own.")
-        else:
-            CS.say_first(sl, f"This is the full {t.lower()} matrix on one page, for reference; the next slides show it in plain terms.")
-    return notes
 
 
 # ═════════════════════ the readable matrix: two slides per account type ═════════════════════
@@ -535,7 +367,7 @@ def _src_line(dk, cfg, fr, t, s, code, mod, mx_name, pull, what):
 
 def add_matrix_prep_slides(dk, cfg, S, settings, *, section, fr=None):
     """Per account type: (1) limits and how each scoring factor works, (2) overrides and trends On / Off. Both are
-    legible at 12 pt and above. The dense prep-deck page, with every factor band, goes to the appendix. -> notes."""
+    legible at 12 pt and above. (The dense appendix page with every factor band was dropped on 2026-12-11.) -> notes."""
     from . import client_slides as CS
     notes = []
     mx_name = os.path.basename(str(cfg.matrix_path)) if cfg.matrix_path else "matrix validation extract"
@@ -556,7 +388,7 @@ def add_matrix_prep_slides(dk, cfg, S, settings, *, section, fr=None):
         cards = _limits(s)
         cw = (CS.FULL_W - 4 * 0.14) / 5
         for i, (lab, val, hot) in enumerate(cards):
-            _card_big(sl, LEFT + i * (cw + 0.14), 1.75, cw, 0.95, val, lab, hot)
+            _card_big(sl, LEFT + i * (cw + 0.14), 1.75, cw, 0.95, _fit_inclusion(sl, t, lab, val, cw), lab, hot)
         if facs:
             n = len(facs)
             gw = (CS.FULL_W - (n - 1) * 0.2) / n
@@ -594,8 +426,13 @@ def add_matrix_prep_slides(dk, cfg, S, settings, *, section, fr=None):
             _small_table(s2, LEFT, 2.20, [0.45, lw - 0.45 - retw - 0.8, retw, 0.8], rows, ["#", "Override", "Returns", "Stop"], rh, 13,
                          [PP_ALIGN.CENTER, PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.CENTER])
             if len(ovr) > cap_rows:
+                # The rows past the cap went to an appendix matrix page until 2026-12-11, when Aaron dropped that
+                # page (the review prep deck's matrix slides do that job): they are listed in the notes instead.
                 shapes.textbox(s2, LEFT, 2.25 + rh * (len(shown) + 1), lw, 0.3,
-                               f"and {len(ovr) - cap_rows} more rows in the appendix matrix page", 12, brand.TICK_RGB, False, PP_ALIGN.LEFT, brand.BODY)
+                               f"and {len(ovr) - cap_rows} more rows, listed in the notes", 12, brand.TICK_RGB, False, PP_ALIGN.LEFT, brand.BODY)
+                CS.add_note(s2, f"{t} matrix override rows past the first {cap_rows}, in the order the matrix applies them: " + "; ".join(
+                    f"{o['n'] + ' ' if o['n'] else ''}{o['text']}{' returns ' + o['ret'] if o['ret'] else ''}"
+                    f"{' (stop)' if o['stop'] else ''}" for o in ovr[cap_rows:]) + ".")
         else:
             shapes.textbox(s2, LEFT, 2.25, lw, 0.4, "No overrides in the extract.", 16, brand.TICK_RGB, False, PP_ALIGN.LEFT, brand.BODY)
         rx = LEFT + lw + 0.35
@@ -621,5 +458,4 @@ def add_matrix_prep_slides(dk, cfg, S, settings, *, section, fr=None):
             notes.append(f"Matrix {t}: Deposit Regularity and Windfall trending both read as on in the extract (a matrix runs one of them).")
         shapes.textbox(s2, rx, 4.55, rw, 1.9, msg, 13, brand.TICK_RGB, False, PP_ALIGN.LEFT, brand.BODY, MSO_ANCHOR.TOP)
         CS.say_first(s2, f"After the score is added up, these rules can lower or remove the {t.lower()} limit; the trends are shown only as On or Off.")
-    dk.defer(lambda: add_matrix_detail_slides(dk, cfg, S, settings, section="appendix", fr=fr))
     return notes

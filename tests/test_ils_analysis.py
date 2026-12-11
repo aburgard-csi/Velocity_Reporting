@@ -218,57 +218,34 @@ def _long_overrides(n_rules):
     return rows
 
 
-@pytest.mark.parametrize("n_rules,continued", [(3, False), (8, False), (11, False), (17, True), (40, True)])
-def test_matrix_appendix_overrides_never_grow_under_the_trend_bar(n_rules, continued, tmp_path):
-    """Client 1125 (2026-11-25): 17 override rows at 10 pt, set to 0.14" each, grew to ~5.05" and ran under the Trend
-    Settings bar at 4.75"; validate_deck FAILed the build. The rows are now drawn at the height they take, at the
-    largest size that leaves the trend block its room, and a list too long even at 8 pt continues on a slide of its
-    own (17 rules here make 23 rows, a third of them wrapping)."""
-    from pptx.util import Emu
+@pytest.mark.parametrize("n_rules", [3, 17])
+def test_the_matrix_section_adds_no_appendix_matrix_pages_and_long_override_lists_go_to_the_notes(n_rules, tmp_path):
+    """Aaron, 2026-12-11: drop the appendix matrix detail pages (the review prep deck's matrix slides do that job).
+    The section is two slides per account type and queues nothing for the appendix; override rows past the
+    overrides slide's cap, which the appendix page used to carry, are listed in that slide's notes."""
     from ils_review import matrix_prep_slides as MP, theme as T
-    sys.path.insert(0, str(REPO / "validation"))
-    import validate_deck as VD
     sh = Shell()
     dk = T.Deck(sh, "Demo CU", "September 10, 2026", client_id="9999", types=["Personal"], codes={"Personal": "P"})
+    dk.chart_dir = str(tmp_path)
     S = _S(OVERRIDES=_long_overrides(n_rules),
            **{"RANGES AND FACTORS": [{"Account Type": "Personal", "Category": "Age of Account",
                                       "Range": "[00] - 0 to 30 days (0.00, 30.00)", "Factor": "-100"}]})
-    MP.add_matrix_detail_slides(dk, _cfg(tmp_path), S, {"Personal": {"Calc?": "1", "Min": "0", "Max": "1000"}},
-                                section="appendix")
-    assert VD.table_growth_overlap_findings(sh.prs) == []
+    MP.add_matrix_prep_slides(dk, _cfg(tmp_path), S, {"Personal": {"Calc?": "1", "Min": "0", "Max": "1000"}},
+                              section="matrix")
+    assert dk.deferred == []
+    assert not hasattr(MP, "add_matrix_detail_slides")
     titles = [next(s.text_frame.text for s in sl.shapes if s.has_text_frame) for sl in sh.prs.slides]
-    main = [i for i, x in enumerate(titles) if "every factor and override" in x]
-    cont = [i for i, x in enumerate(titles) if "overrides continued" in x]
-    assert len(main) == 1 and bool(cont) == continued
-    assert cont == list(range(main[0] + 1, main[0] + 1 + len(cont)))   # straight after the matrix slide, in a run
-    tabs = [s for i in main + cont for s in sh.prs.slides[i].shapes
-            if s.has_table and s.table.cell(0, 1).text == "Override"]
-    numbers = [r.cells[0].text for tb in tabs for r in list(tb.table.rows)[1:] if r.cells[0].text]
-    assert numbers == [str(i + 1) for i in range(n_rules)]       # every rule listed once, in order, none dropped
-    for i in cont:                                               # a rule's sub-conditions never start a slide
-        assert [s for s in sh.prs.slides[i].shapes if s.has_table][0].table.cell(1, 0).text
-        bottom = max(Emu(s.top).inches + Emu(s.height).inches for s in sh.prs.slides[i].shapes if s.has_table)
-        assert bottom <= MP.PANEL_BOTTOM + 0.01
-    slide = sh.prs.slides[main[0]]
-    tb = tabs[0]
-    bottom = Emu(tb.top).inches + sum(Emu(r.height).inches for r in tb.table.rows)
-    bar = [s for s in slide.shapes if s.has_text_frame and s.text_frame.text == "Trend Settings"][0]
-    assert bottom <= Emu(bar.top).inches - 0.05
-    # each row is at least one line of its type tall: PowerPoint never draws a row shorter than its text
-    pt = tb.table.cell(1, 1).text_frame.paragraphs[0].runs[0].font.size.pt
-    assert all(Emu(r.height).inches >= pt * 1.2 / 72 - 0.005 for r in tb.table.rows)
-    # an EMPTY cell is drawn at its end mark's size, else 18 pt: every cell carries the table's size there
-    from pptx.oxml.ns import qn
-    for r in tb.table.rows:
-        for c in r.cells:
-            assert c.text_frame.paragraphs[-1]._p.find(qn("a:endParaRPr")).get("sz") == str(int(pt * 100))
-    lowest = max(Emu(s.top).inches + Emu(s.height).inches for s in slide.shapes
-                 if Emu(s.left).inches >= 8.4 and s.shape_type != 13)
-    assert lowest <= MP.PANEL_BOTTOM + 0.01                      # clear of the logo in the corner
-    said = " ".join(s.text_frame.text for s in slide.shapes if s.has_text_frame)
-    assert ("Overrides continue on the next slide" in said) == continued
-    if n_rules <= 8 or continued:
-        assert "not in the matrix validation extract" in said
+    assert not any("Appendix" in t or "matrix detail" in t for t in titles)
+    ovr_slide = [sl for sl, t in zip(sh.prs.slides, titles) if "overrides and trends" in t][0]
+    said = " ".join(s.text_frame.text for s in ovr_slide.shapes if s.has_text_frame)
+    notes = ovr_slide.notes_slide.notes_text_frame.text
+    rows = MP.override_rows(_long_overrides(n_rules))
+    assert "appendix" not in said.lower()
+    if len(rows) > 11:
+        assert f"and {len(rows) - 11} more rows, listed in the notes" in said
+        assert all(o["text"] in notes for o in rows[11:])         # none dropped
+    else:
+        assert "listed in the notes" not in said
 
 
 def test_communication_strategies_only_when_active():
@@ -1037,3 +1014,40 @@ def test_bubble_labels_in_a_tight_cluster_do_not_cover_each_other():
             assert not boxes[i].overlaps(boxes[j]), (texts[i].get_text(), texts[j].get_text())
     assert tuple(texts[4].get_position()) == (0, 8)   # a bubble on its own keeps the old spot, above
     plt.close(fig)
+
+
+def test_a_long_custom_inclusion_chain_is_shortened_to_fit_its_card_and_kept_whole_in_the_notes():
+    # Client 1191 (2026-12-11): seven "Branch = '...' OR" terms wrapped to six lines on a 2 in card and failed the gate.
+    from pptx import Presentation
+    from textfit import text_width_in
+    from ils_review import matrix_prep_slides as MP
+    crit = " OR ".join(f"Branch = '{c}'" for c in ("0101", "0102", "0103", "0104", "0105", "0106", "0108"))
+    assert text_width_in(crit, 12, "Montserrat", True) > 2.07 - 0.2           # the defect: it cannot fit at 12 pt
+    shown, cut = MP.inclusion_text(crit, 3.7)                                  # the overview slide's wider card
+    assert cut and shown == "Branch in 0101–0106, 0108"
+    assert text_width_in(shown, 12, "Montserrat", True) <= 3.7 - 0.2
+    shown, cut = MP.inclusion_text(crit, 2.07)                                 # the detail slide's card: a count
+    assert cut and shown == "Branch: 7 values"
+    assert MP.inclusion_text("ProdCode = 453", 2.07) == ("ProdCode = 453", False)
+    assert MP.inclusion_text("Type = 'A' AND Balance > 100000 AND Status <> 'Closed'", 2.07) == ("See notes", True)
+    prs = Presentation()
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    assert MP._fit_inclusion(s, "Personal", "Custom Inclusion", crit, 2.07) == "Branch: 7 values"
+    assert crit in s.notes_slide.notes_text_frame.text
+    assert MP._fit_inclusion(s, "Personal", "Min. Limit", "$100", 1.3) == "$100"
+
+
+def test_collapse_codes_keeps_short_runs_and_odd_values_as_they_are():
+    from ils_review import matrix_prep_slides as MP
+    assert MP._collapse_codes(["0101", "0102", "0105"]) == "0101, 0102, 0105"
+    assert MP._collapse_codes(["7", "8", "9", "A1"]) == "7–9, A1"
+
+
+def test_a_card_value_keeps_room_in_hand_so_powerpoint_does_not_wrap_it():
+    # Client 1191 (2026-12-11): "Branch: 7 values" measured 1.84 in at 16 pt against 1.87 in of room, and
+    # PowerPoint wrapped it to two lines over its label.
+    from textfit import text_width_in
+    from ils_review import matrix_prep_slides as MP
+    pt = MP._value_pt("Branch: 7 values", 2.07, 20)
+    assert pt < 16
+    assert text_width_in("Branch: 7 values", pt, "Montserrat", True) <= (2.07 - 0.2) * MP.CARD_FIT
