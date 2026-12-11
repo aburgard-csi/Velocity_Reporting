@@ -183,6 +183,9 @@ def notice_crosstab_heatmap(fr, accttype, out_dir, size=(6.4, 4.9), cfg=None):
                                 "labelled 3-10 Yrs here."])
 
 
+LEGEND_STRIP = 0.08          # share of the figure's height under the axes kept for a bottom key
+
+
 def limit_distribution(fr, accttype, out_dir, size=(6.0, 4.8)):
     key = f"limit_distribution_{accttype.lower()}"
     p = fr.active_open(accttype)
@@ -212,8 +215,13 @@ def limit_distribution(fr, accttype, out_dir, size=(6.0, 4.8)):
     ax.set_ylabel("Accounts", fontsize=10, color=R.TICK)
     ax.yaxis.set_major_formatter(lambda v, _: f"{v:,.0f}")
     ax.xaxis.set_major_formatter(lambda v, _: f"${v:,.0f}")
-    ax.legend(frameon=False, fontsize=9.5, labelcolor=R.TICK, loc="upper right")
-    fig.tight_layout()
+    # The key sits in one row under the chart, never over the bars: inside the axes, top right, it covered the tallest
+    # bar (the matrix maximum, where most accounts sit; Aaron, 2026-12-11: "put the key at the bottom"). R.save does
+    # not crop, so tight_layout leaves the bottom strip for it.
+    handles, labels = ax.get_legend_handles_labels()
+    fig.legend(handles, labels, frameon=False, fontsize=9.5, labelcolor=R.TICK, loc="lower center", ncol=3,
+               bbox_to_anchor=(0.5, 0.0))
+    fig.tight_layout(rect=(0, LEGEND_STRIP, 1, 1))
     path = R.save(fig, out_dir, key)
     return ChartResult(key, "ILS limit distribution", path,
                        numbers={"accounts": int(len(p)), "bin_width": step, "by_segment": counts,

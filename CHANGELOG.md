@@ -15,6 +15,22 @@ Format: newest first, dated, with the reason — not just the change.
 
 ---
 
+## 2026-12-11 — ILS limit distribution chart: the key sits under the chart, not over the bars (`build/ils_analysis/ils_review/r_scoring.py`)
+
+Summary: On the ILS "Scoring summary — limit distribution and heat map" slide, the left chart's key (Non-user, User, Heavy user) now sits in one row under the chart instead of over the tallest bar.
+
+- **Why.** Aaron, 2026-12-11, on client 1750's deck: "put the key at the bottom for the left chart so the bar and key don't overlap". The key was inside the axes at top right. That is where the tallest bar stands whenever most accounts sit at the matrix maximum.
+- **Now.** `r_scoring.limit_distribution` draws the key as a figure legend in one row under the x-axis label. `tight_layout` keeps a strip (`LEGEND_STRIP`) for it, because `R.save` does not crop. No figure changes.
+- Tests: `tests/test_ils_analysis.py::test_limit_distribution_key_sits_under_the_chart_not_over_the_bars` (fails on the old code).
+
+## 2026-12-10 — ILS POS / ATM slide: a long top-branch name no longer wraps the title (`build/ils_analysis/ils_review/client_slides.py`, `theme.py`)
+
+Summary: When the top branch's name is too long for the POS / ATM slide's title, the title now gives only the overall share ("POS and ATM items are 56% of personal NSF/OD items"). The branch is still the first row of the slide's top-ten table, and the speaker notes name it.
+
+- **What was wrong.** The title read "POS and ATM items are N% of personal NSF/OD items; <top branch> is at X%". `Deck.content` shrinks a title to 18 pt and no further. Two clients' top branches (long names, in capitals) made it 13.2 in and 14.3 in against a 12.1 in box, so it wrapped into the subtitle. The gate stopped both decks (1191, 1587; `one-line label wraps and collides`) on 2026-12-10.
+- **Now.** `Deck.title_fits(title)` answers with the same measure `content` uses at its smallest size (`Deck.TITLE_MIN_PT`, 18). `add_branch_atm` uses the full title when it fits and the portfolio clause alone when it does not, adding "Highest branch: <name> at X%" to the notes. No figure changes.
+- Tests: `tests/test_ils_analysis.py::test_pos_atm_title_keeps_one_line_when_the_top_branch_name_is_long` (the long-name case fails on the old code). Both clients' decks were rebuilt from this branch into a scratch folder: 0 FAIL.
+
 ## 2026-12-10 — ILS Program Analysis: "how to read it" text moves to the speaker notes (`build/ils_analysis/ils_review/client_slides.py`, `analysis_slides.py`, `story_slides.py`, `branch_slides.py`, `matrix_slides.py`)
 
 Summary: The ILS Program Analysis deck carries less explanatory text. Lines that only told a banker how to read a chart, and subtitle detail such as sample sizes and day-level windows, are now in the speaker notes; findings with figures stay on the slides. No figure changes.
